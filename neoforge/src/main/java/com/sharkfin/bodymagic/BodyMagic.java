@@ -1,11 +1,14 @@
 package com.sharkfin.bodymagic;
 
+import com.sharkfin.bodymagic.client.Updater;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tiers;
+import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -22,6 +25,7 @@ public class BodyMagic {
     public BodyMagic(IEventBus bus) {
         ITEMS.register(bus);
         bus.addListener(this::tab);
+        if (FMLEnvironment.dist == Dist.CLIENT) Updater.register(); // 起動時の更新
     }
 
     private void tab(BuildCreativeModeTabContentsEvent event) {

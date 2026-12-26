@@ -4,7 +4,7 @@ license = "All Rights Reserved"
 
 [[mods]]
 modId = "bodymagic"
-version = "0.1.0"
+version = "${v}"
 displayName = "Body Magic (NeoForge 試作)"
 description = "血の刃をエピックファイトの剣として振る試作"
 

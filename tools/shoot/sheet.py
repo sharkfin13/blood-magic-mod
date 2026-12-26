@@ -13,7 +13,7 @@ for f in glob.glob(f'{src}/**/*.png', recursive=True):
     if m:
         groups.setdefault(f'{m[1]}_{m[2]}', []).append((int(m[3]), f))
 for name, files in groups.items():
-    W, H = 427, 240
+    W, H = (854, 480) if '_c' in name else (427, 240)
     sheet = Image.new('RGB', (W * 3, H * ((len(files) + 2) // 3)))
     for i, (t, f) in enumerate(sorted(files)):
         im = Image.open(f).convert('RGB').resize((W, H))

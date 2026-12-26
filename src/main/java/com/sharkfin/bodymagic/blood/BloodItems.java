@@ -15,6 +15,7 @@ public final class BloodItems {
     public static Item FLUID;
     public static Item CLOT;
     public static Item SPLAT;
+    public static Item EDGE;
 
     public static void register() {
         BLADE = add("blood_blade", new Item.Properties().sword(ToolMaterial.DIAMOND, 3.0F, -2.4F));
@@ -22,6 +23,12 @@ public final class BloodItems {
         FLUID = plain("blood_fluid");
         CLOT = plain("blood_clot");
         SPLAT = plain("blood_splat");
+        EDGE = plain("blood_edge");
+    }
+
+    /** BloodMotionの色番号から絵へ */
+    public static Item tone(int tone) {
+        return tone == BloodMotion.DARK ? CLOT : tone == BloodMotion.RED ? FLUID : EDGE;
     }
 
     private static Item plain(String name) {

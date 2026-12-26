@@ -66,7 +66,8 @@ def shade(x, y, deep, body, shine):
 
 
 for name, colors, frames, time in [('blood_fluid', ((66, 0, 6), (150, 4, 14), (255, 132, 132)), 8, 2),
-                                   ('blood_clot', ((34, 0, 4), (98, 2, 10), (205, 70, 76)), 8, 6)]:
+                                   ('blood_clot', ((48, 0, 6), (88, 1, 10), (120, 8, 18)), 8, 6),
+                                   ('blood_edge', ((205, 8, 28), (255, 36, 52), (255, 170, 160)), 8, 2)]:
     im = Image.new('RGBA', (16, 16 * frames))
     for frame in range(frames):
         for x in range(16):
@@ -103,5 +104,5 @@ write(f'{ASSETS}/models/item/blood_splat.json', {
     'textures': {'s': 'bodymagic:item/blood_splat', 'particle': 'bodymagic:item/blood_splat'},
     'elements': [{'from': [0, 8, 0], 'to': [16, 8, 16], 'faces': {'up': face, 'down': face}}]})
 
-for name in ['blood_fluid', 'blood_clot', 'blood_splat']:
+for name in ['blood_fluid', 'blood_clot', 'blood_splat', 'blood_edge']:
     write(f'{ASSETS}/items/{name}.json', {'model': {'type': 'minecraft:model', 'model': f'bodymagic:item/{name}'}})

@@ -25,6 +25,6 @@ public class EntityRenderDispatcherMixin {
         SlotAccess slot = display.getSlot(0);
         if (slot == null) return;
         ItemStack stack = slot.get();
-        if (stack.is(BloodItems.FLUID) || stack.is(BloodItems.CLOT)) cir.setReturnValue(false);
+        if (stack.is(BloodItems.FLUID) || stack.is(BloodItems.CLOT) || stack.is(BloodItems.EDGE)) cir.setReturnValue(false);
     }
 }

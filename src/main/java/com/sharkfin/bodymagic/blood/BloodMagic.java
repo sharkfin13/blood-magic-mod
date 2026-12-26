@@ -358,10 +358,11 @@ public final class BloodMagic {
             splash(p, p.position(), 14, 2.2, 1.4);
         }
         Vec3 dir = style == Style.BLADE ? forward.add(up.scale(0.75)).normalize() : forward;
-        BloodMotion.Frame frame = new BloodMotion.Frame(hand, dir, right, forward,
-                hand.subtract(right.scale(0.35)), 1.0, 1.0);
-        BloodMotion.draw(frame, style == Style.BLADE, t, (isWeapon, a, b, width, dark) ->
-                (isWeapon ? weapon : shapes).seg(level, a, b, width, dark ? BloodItems.CLOT : BloodItems.FLUID));
+        // 斬撃は斜めに走らせる
+        BloodMotion.Frame frame = new BloodMotion.Frame(hand, dir, right.add(up.scale(0.6)).normalize(), forward,
+                hand.subtract(right.scale(0.35)).add(0, -0.2, 0), 1.0, 1.0);
+        BloodMotion.draw(frame, style == Style.BLADE, t, (isWeapon, a, b, width, tone) ->
+                (isWeapon ? weapon : shapes).seg(level, a, b, width, BloodItems.tone(tone)));
         shapes.end();
         floor.end();
         weapon.end();

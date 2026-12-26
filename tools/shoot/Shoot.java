@@ -35,6 +35,15 @@ public class Shoot implements FabricClientGameTest {
                     for (int next : new int[]{9, 13, 17, 21, 25, 30, 36, 47, 60}) {
                         context.waitTicks(next - t);
                         t = next;
+                        if (view == CameraType.FIRST_PERSON && next == 25) context.runOnClient(mc -> {
+                            for (var e : mc.level.entitiesForRendering()) {
+                                if (e instanceof net.minecraft.world.entity.Display.ItemDisplay d && d.distanceTo(mc.player) < 3.2) {
+                                    var slot = d.getSlot(0);
+                                    System.out.println("[shoot] display " + (slot == null ? "none" : slot.get()) + " age=" + d.tickCount
+                                            + " d=" + d.distanceTo(mc.player) + " y=" + (d.getY() - mc.player.getY()));
+                                }
+                            }
+                        });
                         context.takeScreenshot(name + "_t" + (next < 10 ? "0" : "") + next);
                     }
                     context.waitTicks(100);

@@ -30,9 +30,9 @@ public class ItemInHandRendererMixin {
         float shake = ForgeAnim.shake(t);
         // 口元へ: こぶしを中心に腕を横に倒して、画面の下の中央(口の手前)へ運ぶ。噛んだ瞬間は震える
         float px = 0.35F, py = -0.3F, pz = -0.75F;
-        pose.translate((0.03F - px) * bite + shake * 0.2F, (-0.27F - py) * bite + shake * 0.35F, (-0.62F - pz) * bite);
+        pose.translate((-0.08F - px) * bite + shake * 0.2F, (-0.48F - py) * bite + shake * 0.35F, (-0.66F - pz) * bite);
         pose.translate(px, py, pz);
-        pose.mulPose(Axis.ZP.rotationDegrees(68F * bite + shake * 50F));
+        pose.mulPose(Axis.ZP.rotationDegrees(86F * bite + shake * 50F));
         pose.translate(-px, -py, -pz);
         // 画面の中ほどへ突き出す
         pose.translate(-0.2F * reach + shake * 0.3F, 0.14F * reach + shake * 0.2F, -0.3F * reach);

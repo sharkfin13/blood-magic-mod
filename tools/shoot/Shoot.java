@@ -67,6 +67,33 @@ public class Shoot implements FabricClientGameTest {
                     context.waitTicks(100);
                 }
             }
+            record(context, world);
+        }
+    }
+
+    /** 動画用。3段コンボを1tickごとに撮る(一人称→三人称の後ろ→前) */
+    private void record(ClientGameTestContext context, TestSingleplayerContext world) {
+        world.getServer().runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 5");
+        int frame = 0;
+        for (CameraType view : new CameraType[]{CameraType.FIRST_PERSON, CameraType.THIRD_PERSON_BACK,
+                CameraType.THIRD_PERSON_FRONT}) {
+            System.out.println("[shoot] record " + view);
+            world.getServer().runCommand("clear @a");
+            context.runOnClient(mc -> {
+                mc.options.setCameraType(view);
+                ClientPlayNetworking.send(new Net.Action(1, Style.BLADE.ordinal()));
+            });
+            context.waitTicks(40);
+            context.runOnClient(mc -> ClientPlayNetworking.send(new Net.Action(0, 0)));
+            context.waitTicks(100);
+            for (int step = 0; step < 3; step++) {
+                context.runOnClient(mc -> mc.player.swing(InteractionHand.MAIN_HAND));
+                for (int at = 0; at < (step < 2 ? 11 : 18); at++) {
+                    context.waitTicks(1);
+                    context.takeScreenshot(String.format("mov_%04d", frame++));
+                }
+            }
+            context.waitTicks(60);
         }
     }
 }

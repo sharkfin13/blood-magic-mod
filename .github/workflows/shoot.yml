@@ -18,7 +18,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 9.2.1
-      - run: sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri
+      - run: sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri ffmpeg
       - run: pip install pillow && python tools/gen.py
       - name: Add the shooting code (not part of the released jar)
         run: |
@@ -49,12 +49,13 @@ jobs:
         run: |
           mkdir -p /tmp/out
           python tools/shoot/sheet.py . /tmp/out || true
+          python tools/shoot/movie.py . /tmp/out/combo.mp4 || true
           (echo "commit $GITHUB_SHA status ${{ job.status }}"; grep -E "\[shoot\]|Server thread|error:|symbol:|location:|BUILD|Exception|Caused by|ERROR|Mixin|bodymagic" run.log | head -n 200) > /tmp/out/log.txt || true
           git config user.name ci
           git config user.email ci@example.com
           git checkout --orphan shots
           git rm -rf --cached . -q
           cp /tmp/out/* .
-          git add -f log.txt $(ls *.jpg 2>/dev/null)
+          git add -f log.txt $(ls *.jpg *.mp4 2>/dev/null)
           git commit -qm shots
           git push -f origin shots

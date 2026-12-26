@@ -106,3 +106,64 @@ write(f'{ASSETS}/models/item/blood_splat.json', {
 
 for name in ['blood_fluid', 'blood_clot', 'blood_splat', 'blood_edge']:
     write(f'{ASSETS}/items/{name}.json', {'model': {'type': 'minecraft:model', 'model': f'bodymagic:item/{name}'}})
+
+# 手に持つ武器の立体モデル。縦向きに作って、持ち方で傾ける(上の平らな絵のモデルは置き換える)
+TEX = {'d': 'bodymagic:item/blood_clot', 'r': 'bodymagic:item/blood_fluid', 'e': 'bodymagic:item/blood_edge',
+       'particle': 'bodymagic:item/blood_clot'}
+
+
+def box(cx, y0, y1, w, depth, tex, cz=8):
+    """中心がcx、下がy0、上がy1の直方体"""
+    size = {'north': (w, y1 - y0), 'south': (w, y1 - y0), 'east': (depth, y1 - y0), 'west': (depth, y1 - y0),
+            'up': (w, depth), 'down': (w, depth)}
+    faces = {side: {'uv': [0, 0, round(min(16, a), 3), round(min(16, b), 3)], 'texture': '#' + tex}
+             for side, (a, b) in size.items()}
+    return {'from': [round(cx - w / 2, 3), round(y0, 3), round(cz - depth / 2, 3)],
+            'to': [round(cx + w / 2, 3), round(y1, 3), round(cz + depth / 2, 3)], 'faces': faces}
+
+
+def held(name, elements):
+    write(f'{ASSETS}/models/item/{name}.json', {'textures': TEX, 'elements': elements, 'gui_light': 'front', 'display': {
+        'thirdperson_righthand': {'rotation': [0, -90, 10], 'translation': [0, 4, 0.5], 'scale': [0.85] * 3},
+        'thirdperson_lefthand': {'rotation': [0, 90, -10], 'translation': [0, 4, 0.5], 'scale': [0.85] * 3},
+        'firstperson_righthand': {'rotation': [0, -90, -20], 'translation': [1.13, 3.2, 1.13], 'scale': [0.68] * 3},
+        'firstperson_lefthand': {'rotation': [0, 90, 20], 'translation': [1.13, 3.2, 1.13], 'scale': [0.68] * 3},
+        'gui': {'rotation': [0, 20, -45], 'translation': [-1, -1, 0], 'scale': [0.56] * 3},
+        'ground': {'translation': [0, 2, 0], 'scale': [0.5] * 3},
+        'fixed': {'rotation': [0, 180, -45], 'scale': [0.7] * 3}}})
+
+
+# 血の刃: 柄、反り返った鍔、先が細くなる刃、明るい刃先、根元のとげ
+sword = [box(8, -2.5, -0.5, 2.6, 2.6, 'r'), box(8, -0.5, 4, 1.4, 1.4, 'd'), box(8, 4, 6, 4, 2.2, 'd'),
+         box(8, 4.5, 6.5, 1.6, 2.8, 'e')]
+for side in (-1, 1):
+    sword += [box(8 + side * 2.8, 4.6, 6.2, 1.8, 1.6, 'd'), box(8 + side * 4.1, 5.6, 7.6, 1.4, 1.2, 'd'),
+              box(8 + side * 4.9, 7, 9.4, 0.8, 0.8, 'e')]
+y = 6
+for length, width in [(4, 3.4), (4, 3.0), (4, 3.2), (4, 2.6), (3, 2.0), (2, 1.3), (1.5, 0.7)]:
+    sword.append(box(8, y, y + length, width, 0.9, 'd'))
+    sword.append(box(8, y, y + length, min(0.6, width / 2), 1.1, 'r'))  # 中央の血の筋
+    for side in (-1, 1):
+        sword.append(box(8 + side * (width / 2 + 0.25), y, y + length * 0.92, 0.5, 0.5, 'e'))
+    y += length
+sword += [box(5.6, 9, 10.2, 1.4, 0.6, 'd'), box(4.8, 9.8, 11.8, 0.6, 0.5, 'e'),
+          box(10.4, 13, 14.2, 1.4, 0.6, 'd'), box(11.2, 13.8, 15.8, 0.6, 0.5, 'e')]
+held('blood_blade', sword)
+
+# 血の鞭: 柄と、とぐろを巻きながら先へ細くなる紐
+whip = [box(8, -2.5, -0.5, 2.6, 2.6, 'r'), box(8, -0.5, 5, 1.7, 1.7, 'd'), box(8, 5, 6.2, 2.6, 2.6, 'e')]
+points = [(8, 6), (8, 11), (10.5, 15), (13.5, 17), (13.5, 21), (9, 23), (3.5, 21), (2.5, 16.5), (5.5, 14),
+          (8.5, 16), (8, 19)]
+path = []
+for i in range(len(points) - 1):
+    p0, p1 = points[max(0, i - 1)], points[i]
+    p2, p3 = points[i + 1], points[min(len(points) - 1, i + 2)]
+    for step in range(9):
+        t = step / 9
+        path.append(tuple(0.5 * (2 * p1[k] + (p2[k] - p0[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t
+                                 + (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * t ** 3) for k in (0, 1)))
+for i, (x, y) in enumerate(path):
+    w = 1.5 - 1.0 * i / len(path)
+    whip.append(box(x, y - w / 2, y + w / 2, w, w, 'e' if i % 9 < 2 else 'r' if i % 9 < 5 else 'd'))
+whip.append(box(path[-1][0], path[-1][1], path[-1][1] + 2, 0.5, 0.5, 'e'))
+held('blood_whip', whip)

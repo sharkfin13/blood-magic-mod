@@ -48,23 +48,29 @@ public class Shoot {
                 if (k.getName().contains("epicfight")) System.out.println("[shoot] key " + k.getName() + " " + k.saveString());
             }
         }
-        if (t == 100) shot(mc, "vanilla_first");
-        if (t == 110) {
-            for (KeyMapping k : mc.options.keyMappings) {
-                if (k.getName().contains("epicfight") && k.getName().contains("switch_mode")) KeyMapping.click(k.getKey());
-            }
+        if (t >= 90) mc.gui.getChat().clearMessages(false);
+        // エピックファイトは最初から戦闘モードなので、切り替えない
+        if (t == 100) shot(mc, "idle_first");
+        if (t == 105) {
+            mc.options.fov().set(40);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
         }
-        if (t == 150) shot(mc, "ef_first");
-        if (t == 155) mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-        if (t == 190) shot(mc, "ef_back");
-        if (t == 200 || t == 215 || t == 230) attack(mc, true);
-        if (t == 203 || t == 218 || t == 233) attack(mc, false);
-        if (t > 200 && t <= 248 && t % 4 == 0) shot(mc, "swing_" + t);
-        if (t == 260) mc.options.setCameraType(CameraType.FIRST_PERSON);
-        if (t == 280) attack(mc, true);
-        if (t == 283) attack(mc, false);
-        if (t > 280 && t <= 296 && t % 4 == 0) shot(mc, "first_swing_" + t);
-        if (t == 320) mc.stop();
+        if (t == 140) shot(mc, "idle_front");
+        if (t == 150 || t == 162 || t == 174) attack(mc, true);
+        if (t == 152 || t == 164 || t == 176) attack(mc, false);
+        if (t > 150 && t <= 190 && t % 3 == 0) shot(mc, "front_" + t);
+        if (t == 230) mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        if (t == 250 || t == 262 || t == 274) attack(mc, true);
+        if (t == 252 || t == 264 || t == 276) attack(mc, false);
+        if (t > 250 && t <= 290 && t % 3 == 0) shot(mc, "back_" + t);
+        if (t == 320) {
+            mc.options.fov().set(70);
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+        }
+        if (t == 350) attack(mc, true);
+        if (t == 352) attack(mc, false);
+        if (t > 350 && t <= 366 && t % 3 == 0) shot(mc, "first_" + t);
+        if (t == 390) mc.stop();
     }
 
     private static void attack(Minecraft mc, boolean down) {

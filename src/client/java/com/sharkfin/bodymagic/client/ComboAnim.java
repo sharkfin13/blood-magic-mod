@@ -6,23 +6,64 @@ import com.sharkfin.bodymagic.blood.Combo;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import org.joml.Matrix3f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /** コンボの一人称と、「武器を眺める」の姿勢 */
 public final class ComboAnim {
     private static final float INSPECT = 70;
     private static long inspectStart = -1000;
 
-    // 一人称: {時刻, x, y, z, X回転, Y回転, Z回転, つなぎ方(0=なめらか 1=加速 2=減速)}。ためて、一気に振り抜いて、重く戻す
+    // 一人称は、画面の中の「握る手の位置」と「刃先の向き」を直接決める(x=右, y=上, z=手前)
+    // {時刻, 手x, 手y, 手z, 刃x, 刃y, 刃z}
+    private static final float[] REST = {0, 0.42F, -0.36F, -0.72F, -0.35F, 0.75F, -0.55F};
     private static final float[][][] FIRST = {
-            { // 横斬り(右から左)
-                    {0, 0, 0, 0, 0, 0, 0, 0}, {2, 0.14F, 0.18F, 0.05F, -5, -20, -35, 2}, {4, -0.55F, 0.14F, -0.22F, -35, 25, 50, 1},
-                    {6.5F, -0.68F, 0.05F, -0.15F, -40, 30, 62, 2}, {11, 0, 0, 0, 0, 0, 0, 0}},
-            { // 返し斬り(左から右)
-                    {0, 0, 0, 0, 0, 0, 0, 0}, {2, -0.55F, 0.2F, 0, -10, 20, 50, 2}, {4, 0.05F, 0.16F, -0.22F, -35, -20, -30, 1},
-                    {6.5F, 0.14F, 0.05F, -0.15F, -40, -28, -45, 2}, {11, 0, 0, 0, 0, 0, 0, 0}},
-            { // 振り下ろし
-                    {0, 0, 0, 0, 0, 0, 0, 0}, {2.5F, -0.25F, 0.4F, 0.1F, 35, 0, 0, 2}, {4.5F, -0.4F, 0.05F, -0.4F, -55, 0, 5, 1},
-                    {7.5F, -0.4F, -0.18F, -0.35F, -70, 0, 8, 2}, {11, 0, 0, 0, 0, 0, 0, 0}}};
+            { // 横斬り: 右上に振りかぶって、左下へ
+                    {3, 0.52F, -0.14F, -0.70F, 0.40F, 0.88F, 0.15F}, {4.3F, 0.10F, -0.27F, -0.78F, -0.60F, 0.50F, -0.62F},
+                    {5.6F, -0.30F, -0.44F, -0.70F, -0.92F, -0.05F, -0.40F}, {8, -0.34F, -0.48F, -0.69F, -0.88F, -0.22F, -0.40F}},
+            { // 返し斬り: 左上から右下へ
+                    {3, -0.28F, -0.16F, -0.72F, -0.65F, 0.74F, 0.15F}, {4.3F, 0.12F, -0.28F, -0.80F, 0.25F, 0.66F, -0.70F},
+                    {5.6F, 0.50F, -0.42F, -0.70F, 0.90F, 0.05F, -0.43F}, {8, 0.54F, -0.46F, -0.69F, 0.88F, -0.14F, -0.45F}},
+            { // 振り下ろし: 頭の上から正面の下へ
+                    {3, 0.26F, -0.02F, -0.66F, -0.05F, 0.80F, 0.60F}, {4.3F, 0.20F, -0.14F, -0.82F, -0.12F, 0.65F, -0.75F},
+                    {5.6F, 0.14F, -0.42F, -0.74F, -0.22F, -0.20F, -0.95F}, {8, 0.14F, -0.47F, -0.72F, -0.22F, -0.36F, -0.90F}}};
+    /** 刃の模型の、何も回していない時の刃先の向きと、平らな面の向き */
+    private static final Vector3f BLADE = new Vector3f(0, 0.906F, -0.423F);
+    private static final Vector3f FLAT = new Vector3f(-1, 0, 0);
+
+    private static float[] last = REST;
+    private static float[] from = REST;
+    private static long swingStart = -1;
+
+    /** 今の一人称の手の位置と刃の回し方を入れる。眺めている時は false */
+    public static boolean weaponPose(LivingEntity player, float partial, Vector3f hand, Quaternionf turn) {
+        if (looking(player) >= 0) return false;
+        float[] p = REST;
+        float[] swing = swinging(player);
+        if (swing != null) {
+            long start = Combo.client(player).start();
+            if (start != swingStart) { // 前の振りの途中からでも、今の形からつなぐ
+                swingStart = start;
+                from = last;
+            }
+            float[][] keys = FIRST[(int) swing[0]];
+            float[][] path = {from.clone(), keys[0], keys[1], keys[2], keys[3], REST.clone()};
+            path[0][0] = 0;
+            path[5][0] = Combo.LENGTH;
+            p = sample(path, swing[1]);
+        }
+        last = p;
+        float breath = Mth.sin((player.tickCount + partial) * 0.09F);
+        hand.set(p[1], p[2] + breath * 0.006F, p[3]);
+        Vector3f tip = new Vector3f(p[4], p[5], p[6]).normalize();
+        // 平らな面はなるべくこちらに向けて、刃が細い線に見えないようにする
+        Vector3f face = new Vector3f(-0.25F, 0.15F, 1);
+        face.sub(new Vector3f(tip).mul(face.dot(tip))).normalize();
+        Matrix3f rest = new Matrix3f(BLADE, FLAT, new Vector3f(BLADE).cross(FLAT)).transpose();
+        new Matrix3f(tip, face, new Vector3f(tip).cross(face)).mul(rest).getNormalizedRotation(turn);
+        return true;
+    }
 
     /** 斬った瞬間の視点の揺れ {左右, 上下}。見た目だけで、狙いは変わらない */
     public static float[] shake() {
@@ -30,7 +71,7 @@ public final class ComboAnim {
         if (mc.level == null || mc.player == null || !mc.options.getCameraType().isFirstPerson()) return null;
         float[] s = swinging(mc.player);
         if (s == null) return null;
-        float t = s[1] - 2;
+        float t = s[1] - 3.5F;
         if (t <= 0 || t >= 6) return null;
         float k = Mth.sin(t / 6 * Mth.PI) * (1 - t / 6);
         return switch ((int) s[0]) {
@@ -51,8 +92,7 @@ public final class ComboAnim {
         while (i < keys.length - 2 && t > keys[i + 1][0]) i++;
         float[] a = keys[i], b = keys[i + 1];
         float k = Mth.clamp((t - a[0]) / (b[0] - a[0]), 0, 1);
-        int ease = b.length > 7 ? (int) b[7] : 0;
-        k = ease == 1 ? k * k * k : ease == 2 ? 1 - (1 - k) * (1 - k) * (1 - k) : k * k * (3 - 2 * k);
+        k = k * k * (3 - 2 * k);
         float[] out = new float[a.length];
         for (int j = 0; j < a.length; j++) out[j] = Mth.lerp(k, a[j], b[j]);
         return out;
@@ -87,12 +127,9 @@ public final class ComboAnim {
 
     /** 一人称で手と武器を動かす(他の人から見た全身の動きは AttackAnim) */
     public static void firstPerson(LivingEntity player, PoseStack pose) {
-        float[] swing = swinging(player);
         float look = looking(player);
-        float[] p;
-        if (swing != null) p = sample(FIRST[(int) swing[0]], swing[1]);
-        else if (look >= 0) p = sample(LOOK, look);
-        else return;
+        if (look < 0) return;
+        float[] p = sample(LOOK, look);
         float px = 0.55F, py = -0.45F, pz = -0.75F;
         pose.translate(px + p[1], py + p[2], pz + p[3]);
         pose.mulPose(Axis.ZP.rotationDegrees(p[6]));

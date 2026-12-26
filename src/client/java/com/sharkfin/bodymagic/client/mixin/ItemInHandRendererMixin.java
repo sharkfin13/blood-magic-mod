@@ -12,6 +12,8 @@ import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -42,12 +44,22 @@ public class ItemInHandRendererMixin {
         float t = ForgeAnim.time(player.getId());
         if (t < 0) {
             if (Combo.weapon(player)) {
-                // 同じ動きを別に計算して柄の位置を出し、腕は画面の右下からそこへ伸ばす
-                PoseStack probe = new PoseStack();
-                bodymagic$hold(player, partial, probe);
-                FirstPersonArm.draw(player, probe.last().pose().transformPosition(FirstPersonArm.grip()),
-                        pose, collector, light);
-                bodymagic$hold(player, partial, pose);
+                Vector3f grip = new Vector3f();
+                Quaternionf turn = new Quaternionf();
+                if (ComboAnim.weaponPose(player, partial, grip, turn)) {
+                    FirstPersonArm.draw(player, grip, pose, collector, light);
+                    // 柄の位置を中心に刃を回して、手の位置へ運ぶ
+                    pose.translate(grip.x, grip.y, grip.z);
+                    pose.mulPose(turn);
+                    pose.translate(-0.56F, 0.513F, 0.653F);
+                } else {
+                    // 眺める動き
+                    PoseStack probe = new PoseStack();
+                    bodymagic$hold(player, partial, probe);
+                    FirstPersonArm.draw(player, probe.last().pose().transformPosition(FirstPersonArm.grip()),
+                            pose, collector, light);
+                    bodymagic$hold(player, partial, pose);
+                }
             }
             return;
         }

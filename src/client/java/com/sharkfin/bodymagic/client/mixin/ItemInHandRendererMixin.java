@@ -51,7 +51,7 @@ public class ItemInHandRendererMixin {
                     // 柄の位置を中心に刃を回して、手の位置へ運ぶ
                     pose.translate(grip.x, grip.y, grip.z);
                     pose.mulPose(turn);
-                    pose.scale(1.2F, 1.2F, 1.2F); // 見本のように大きく見せる
+                    pose.scale(1.28F, 1.28F, 1.28F); // 見本のように大きく見せる
                     pose.translate(-0.56F, 0.548F, 0.637F); // 鍔が手に埋まらないよう、柄の下の方を握る
                 } else {
                     // 眺める動き

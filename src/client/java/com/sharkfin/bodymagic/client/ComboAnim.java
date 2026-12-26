@@ -16,18 +16,18 @@ public final class ComboAnim {
     private static long inspectStart = -1000;
 
     // 一人称は、画面の中の「握る手の位置」と「刃先の向き」を直接決める(x=右, y=上, z=手前)
-    // {時刻, 手x, 手y, 手z, 刃x, 刃y, 刃z}
-    private static final float[] REST = {0, 0.52F, -0.45F, -0.72F, 0.64F, 0.74F, -0.20F}; // 刃は右上へ斜め45度くらい
+    // {時刻, 手x, 手y, 手z, 刃x, 刃y, 刃z, ひねり(度)}
+    private static final float[] REST = {0, 0.55F, -0.20F, -0.70F, -0.265F, 0.656F, 0.707F, -95}; // 調整ツールで決めた構え
     private static final float[][][] FIRST = {
             { // 横斬り: 右上に振りかぶって、左下へ
-                    {3, 0.52F, -0.14F, -0.70F, 0.40F, 0.88F, 0.15F}, {4.3F, 0.10F, -0.27F, -0.78F, -0.60F, 0.50F, -0.62F},
-                    {5.6F, -0.24F, -0.30F, -0.72F, -0.90F, 0.15F, -0.42F}, {8, -0.28F, -0.33F, -0.71F, -0.90F, 0.0F, -0.45F}},
+                    {3, 0.52F, -0.14F, -0.70F, 0.40F, 0.88F, 0.15F, 0}, {4.3F, 0.10F, -0.27F, -0.78F, -0.60F, 0.50F, -0.62F, 0},
+                    {5.6F, -0.24F, -0.30F, -0.72F, -0.90F, 0.15F, -0.42F, 0}, {8, -0.28F, -0.33F, -0.71F, -0.90F, 0.0F, -0.45F, 0}},
             { // 返し斬り: 左上から右下へ
-                    {3, -0.28F, -0.16F, -0.72F, -0.65F, 0.74F, 0.15F}, {4.3F, 0.12F, -0.28F, -0.80F, 0.25F, 0.66F, -0.70F},
-                    {5.6F, 0.42F, -0.28F, -0.72F, 0.85F, 0.25F, -0.45F}, {8, 0.46F, -0.31F, -0.71F, 0.85F, 0.08F, -0.50F}},
+                    {3, -0.28F, -0.16F, -0.72F, -0.65F, 0.74F, 0.15F, 0}, {4.3F, 0.12F, -0.28F, -0.80F, 0.25F, 0.66F, -0.70F, 0},
+                    {5.6F, 0.42F, -0.28F, -0.72F, 0.85F, 0.25F, -0.45F, 0}, {8, 0.46F, -0.31F, -0.71F, 0.85F, 0.08F, -0.50F, 0}},
             { // 振り下ろし: 頭の上から正面の下へ
-                    {3, 0.28F, -0.14F, -0.70F, -0.05F, 0.80F, 0.60F}, {4.3F, 0.20F, -0.14F, -0.82F, -0.12F, 0.65F, -0.75F},
-                    {5.6F, 0.14F, -0.28F, -0.76F, -0.38F, 0.20F, -0.90F}, {8, 0.14F, -0.31F, -0.75F, -0.40F, 0.06F, -0.91F}}};
+                    {3, 0.28F, -0.14F, -0.70F, -0.05F, 0.80F, 0.60F, 0}, {4.3F, 0.20F, -0.14F, -0.82F, -0.12F, 0.65F, -0.75F, 0},
+                    {5.6F, 0.14F, -0.28F, -0.76F, -0.38F, 0.20F, -0.90F, 0}, {8, 0.14F, -0.31F, -0.75F, -0.40F, 0.06F, -0.91F, 0}}};
     /** 刃の模型の、何も回していない時の刃先の向きと、平らな面の向き */
     private static final Vector3f BLADE = new Vector3f(0, 0.906F, -0.423F);
     private static final Vector3f FLAT = new Vector3f(-1, 0, 0);
@@ -60,6 +60,7 @@ public final class ComboAnim {
         // 平らな面はなるべくこちらに向けて、刃が細い線に見えないようにする
         Vector3f face = new Vector3f(0, 0, 1);
         face.sub(new Vector3f(tip).mul(face.dot(tip))).normalize();
+        face.rotateAxis(p[7] * Mth.DEG_TO_RAD, tip.x, tip.y, tip.z); // 構えのひねり。振る間は0へ
         Matrix3f rest = new Matrix3f(BLADE, FLAT, new Vector3f(BLADE).cross(FLAT)).transpose();
         new Matrix3f(tip, face, new Vector3f(tip).cross(face)).mul(rest).getNormalizedRotation(turn);
         return true;

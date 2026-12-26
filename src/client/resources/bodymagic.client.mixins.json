@@ -1,1 +1,0 @@
-{"required":true,"package":"com.sharkfin.bodymagic.client.mixin","compatibilityLevel":"JAVA_21","client":["HumanoidModelMixin","ItemInHandRendererMixin","EntityRenderDispatcherMixin","CameraMixin"],"injectors":{"defaultRequire":1}}

@@ -13,7 +13,7 @@ import org.joml.Vector3f;
 public final class FirstPersonArm {
     /** 柄を握る位置(眺める動きの基準)と、手からひじへの向き(画面の右下の外) */
     private static final Vector3f GRIP = new Vector3f(0.56F, -0.513F, -0.653F);
-    private static final Vector3f ELBOW = new Vector3f(0.85F, -0.40F, 0.35F);
+    private static final Vector3f ELBOW = new Vector3f(0.72F, -0.58F, 0.38F);
 
     public static Vector3f grip() {
         return new Vector3f(GRIP);
@@ -30,8 +30,8 @@ public final class FirstPersonArm {
         pose.translate(hand.x, hand.y, hand.z);
         // 腕の模型は+Y側が手先なので、ひじから手へ向ける。長さは変えない(伸ばすと板に見える)
         pose.mulPose(new Quaternionf().rotationTo(new Vector3f(0, 1, 0), new Vector3f(along).normalize()));
-        pose.scale(0.56F, 1.35F, 0.56F);
-        pose.translate(0.375F, -0.7F, 0);
+        pose.scale(0.88F, 1.35F, 0.88F);
+        pose.translate(0.375F, -0.64F, 0); // こぶしが柄の向こう側まで出て、握って見えるように
         renderer.renderRightHand(pose, collector, light, player.getSkin().body().texturePath(),
                 player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE));
         pose.popPose();

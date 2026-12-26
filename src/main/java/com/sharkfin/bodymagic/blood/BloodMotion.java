@@ -44,34 +44,50 @@ public final class BloodMotion {
         }
     }
 
-    /** 振り抜いた血の三日月。そのあと手に吸い込まれる */
+    /** 振り抜いた血の斬撃(厚みのある三日月)。そのあと手に吸い込まれる */
     private static void crescent(Frame f, double t, Sink sink) {
-        double head = smooth((t - SWING) / 4.0);
+        double head = smooth((t - SWING) / 3.0); // 一瞬で振り抜く
         double pull = smooth((t - GATHER) / 5.0);
         if (head <= 0.02) return;
         Vec3 up = f.across.cross(f.bulge).normalize();
-        // 薄い帯に見えるように、細い線を3本並べる(内側は暗く、外の縁は明るい)
-        double[] offset = {-0.13, 0, 0.09};
-        double[] thickness = {0.09, 0.11, 0.035};
-        int[] tone = {DARK, RED, EDGE};
-        Vec3[] last = new Vec3[3];
-        int n = 18;
+        double keep = (1 - pull * 0.55) * (1 - smooth((t - ERUPT) / 2.0));
+        int n = 16, lines = 6;
+        Vec3[] last = new Vec3[lines];
         for (int i = 0; i <= n; i++) {
             double k = head * i / n;
-            Vec3 at = f.center.add(f.across.scale((k - 0.5) * 2 * f.size))
-                    .add(f.bulge.scale(Math.sin(Math.PI * k) * 0.7 * f.size));
+            double arc = Math.sin(Math.PI * k);
+            // 両端がとがり、振り抜く先の方ほど太い
+            double taper = Math.sin(Math.PI * clamp(i / (double) n * 0.92 + 0.04));
+            Vec3 along = f.center.add(f.across.scale((k - 0.5) * 2.7 * f.size));
             Vec3 in = f.hand.add(f.blade.scale(k * 0.3 * f.size));
             double twist = pull * (1 - pull) * f.size;
-            at = at.lerp(in, pull).add(up.scale(Math.sin(k * 14 + t) * twist * 0.8))
-                    .add(f.across.scale(Math.cos(k * 14 + t) * twist * 0.8));
-            // 真ん中が太くて両端がとがる
-            double taper = Math.sin(Math.PI * clamp(i / (double) n * 0.94 + 0.03));
-            double keep = (1 - pull * 0.55) * (1 - smooth((t - ERUPT) / 2.0));
-            for (int s = 0; s < 3; s++) {
-                Vec3 point = at.add(f.bulge.scale(offset[s] * taper * f.size * keep));
-                if (last[s] != null) sink.seg(false, last[s], point, thickness[s] * taper * f.thick * keep, tone[s]);
-                last[s] = point;
+            for (int j = 0; j < lines; j++) {
+                double layer = j / (lines - 1.0);
+                // 内側の弧と外側の弧でふくらみを変えて、三日月の面を作る
+                Vec3 at = along.add(f.bulge.scale(arc * (0.45 + 0.55 * layer) * f.size));
+                at = at.lerp(in, pull).add(up.scale(Math.sin(k * 14 + t + j) * twist * 0.8))
+                        .add(f.across.scale(Math.cos(k * 14 + t + j) * twist * 0.8));
+                int tone = j == lines - 1 ? EDGE : j < 2 ? DARK : RED;
+                double width = (j == lines - 1 ? 0.07 : 0.14) * f.size * taper * keep;
+                if (last[j] != null) sink.seg(false, last[j], at, width, tone);
+                last[j] = at;
             }
+            // 外の縁から後ろへ裂けるとげ
+            if (i % 3 == 2 && pull < 0.3) {
+                Vec3 tip = last[lines - 1].add(f.bulge.scale(0.38 * f.size * taper))
+                        .subtract(f.across.scale(0.32 * f.size));
+                sink.seg(false, last[lines - 1], tip, 0.055 * f.size * taper * keep, RED);
+            }
+        }
+        // 勢いで前へ飛び散る血
+        double fly = (t - SWING - 1) / 6.0;
+        for (int i = 0; i < 9 && fly > 0 && fly < 1; i++) {
+            double k = 0.15 + 0.09 * i;
+            Vec3 out = f.bulge.add(f.across.scale(0.5 + 0.1 * (i % 3))).add(up.scale((i % 3 - 1) * 0.4)).normalize();
+            Vec3 from = f.center.add(f.across.scale((k - 0.5) * 2.7 * f.size))
+                    .add(f.bulge.scale(Math.sin(Math.PI * k) * f.size))
+                    .add(out.scale(fly * (0.7 + 0.15 * (i % 4)) * f.size));
+            sink.seg(false, from, from.add(out.scale(0.22 * f.size * (1 - fly))), 0.06 * f.size * (1 - fly), RED);
         }
     }
 

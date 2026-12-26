@@ -126,8 +126,8 @@ def held(name, elements):
     write(f'{ASSETS}/models/item/{name}.json', {'textures': TEX, 'elements': elements, 'gui_light': 'front', 'display': {
         'thirdperson_righthand': {'rotation': [0, -90, 10], 'translation': [0, 4, 0.5], 'scale': [0.85] * 3},
         'thirdperson_lefthand': {'rotation': [0, 90, -10], 'translation': [0, 4, 0.5], 'scale': [0.85] * 3},
-        'firstperson_righthand': {'rotation': [0, -90, -20], 'translation': [1.13, 3.2, 1.13], 'scale': [0.68] * 3},
-        'firstperson_lefthand': {'rotation': [0, 90, 20], 'translation': [1.13, 3.2, 1.13], 'scale': [0.68] * 3},
+        'firstperson_righthand': {'rotation': [0, -90, -20], 'translation': [1.13, 1.6, 1.13], 'scale': [0.42] * 3},
+        'firstperson_lefthand': {'rotation': [0, 90, 20], 'translation': [1.13, 1.6, 1.13], 'scale': [0.42] * 3},
         'gui': {'rotation': [0, 20, -45], 'translation': [-1, -1, 0], 'scale': [0.56] * 3},
         'ground': {'translation': [0, 2, 0], 'scale': [0.5] * 3},
         'fixed': {'rotation': [0, 180, -45], 'scale': [0.7] * 3}}})

@@ -32,7 +32,7 @@ public class Shoot implements FabricClientGameTest {
                     context.waitTicks(40);
                     context.runOnClient(mc -> ClientPlayNetworking.send(new Net.Action(0, 0)));
                     int t = 0;
-                    for (int next : new int[]{15, 23, 26, 29, 32, 35, 38, 43, 60}) {
+                    for (int next : new int[]{21, 23, 26, 29, 32, 35, 38, 43, 60}) {
                         context.waitTicks(next - t);
                         t = next;
                         context.takeScreenshot(name + "_t" + (next < 10 ? "0" : "") + next);

@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
@@ -41,15 +42,12 @@ public class ItemInHandRendererMixin {
         float t = ForgeAnim.time(player.getId());
         if (t < 0) {
             if (Combo.weapon(player)) {
-                float breath = (float) Math.sin((player.tickCount + partial) * 0.09F);
-                pose.translate(-0.1F, 0.1F + breath * 0.008F, 0); // 腕と柄が見えるように少し内側へ
-                ComboAnim.firstPerson(player, pose);
-                // 構え: 柄を中心に、刃先を画面の内側と奥へ傾ける
-                pose.translate(0.61F, -0.43F, -0.77F);
-                pose.mulPose(Axis.ZP.rotationDegrees(28 + breath));
-                pose.mulPose(Axis.XP.rotationDegrees(-18));
-                pose.translate(-0.61F, 0.43F, 0.77F);
-                FirstPersonArm.draw(player, pose, collector, light);
+                // 同じ動きを別に計算して柄の位置を出し、腕は画面の右下からそこへ伸ばす
+                PoseStack probe = new PoseStack();
+                bodymagic$hold(player, partial, probe);
+                FirstPersonArm.draw(player, probe.last().pose().transformPosition(FirstPersonArm.grip()),
+                        pose, collector, light);
+                bodymagic$hold(player, partial, pose);
             }
             return;
         }
@@ -70,6 +68,19 @@ public class ItemInHandRendererMixin {
         float thrust = ForgeAnim.thrust(t);
         pose.translate(0.32F * out, 0.1F * out - 0.04F * thrust, -0.18F * thrust);
         pose.mulPose(Axis.ZP.rotationDegrees(-32F * out));
+    }
+
+    /** 血の武器の持ち方と動き */
+    @Unique
+    private static void bodymagic$hold(AbstractClientPlayer player, float partial, PoseStack pose) {
+        float breath = (float) Math.sin((player.tickCount + partial) * 0.09F);
+        pose.translate(-0.1F, 0.1F + breath * 0.008F, 0); // 腕と柄が見えるように少し内側へ
+        ComboAnim.firstPerson(player, pose);
+        // 構え: 柄を中心に、刃先を画面の内側と奥へ傾ける
+        pose.translate(0.61F, -0.43F, -0.77F);
+        pose.mulPose(Axis.ZP.rotationDegrees(28 + breath));
+        pose.mulPose(Axis.XP.rotationDegrees(-18));
+        pose.translate(-0.61F, 0.43F, 0.77F);
     }
 
     @Inject(method = "renderArmWithItem", at = @At("RETURN"))

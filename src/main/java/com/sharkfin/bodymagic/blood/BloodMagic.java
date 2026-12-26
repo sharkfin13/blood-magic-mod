@@ -560,40 +560,6 @@ public final class BloodMagic {
         marks.clear();
     }
 
-    /** 武器の右クリック */
-    static boolean weaponSkill(ServerPlayer p, Item item) {
-        Style style = Style.of(data(p).style());
-        if (BloodItems.weaponOf(style) != item) return false;
-        ServerLevel level = p.level();
-        Vec3 look = p.getLookAngle();
-        if (style == Style.BLADE) {
-            if (!spend(p, 8)) return false;
-            for (int i = 2; i <= 7; i++) burst(level, p.getEyePosition().add(look.scale(i)).add(0, -0.6, 0), 12, 0.5, 0.2);
-            for (LivingEntity e : enemies(p, p.getBoundingBox().inflate(7))) {
-                Vec3 to = e.getBoundingBox().getCenter().subtract(p.getEyePosition());
-                if (to.length() <= 7 && to.normalize().dot(look) > 0.8 && p.hasLineOfSight(e)) {
-                    hurt(p, e, 7);
-                    splash(p, e.position(), 5, 0.8, 0.7);
-                }
-            }
-            return true;
-        }
-        LivingEntity target = lookTarget(p, 12);
-        if (target == null) {
-            say(p, "届く相手がいない");
-            return false;
-        }
-        if (!spend(p, 6)) return false;
-        Vec3 from = p.getEyePosition().add(0, -0.4, 0);
-        Vec3 line = target.getBoundingBox().getCenter().subtract(from);
-        for (int i = 1; i <= 16; i++) burst(level, from.add(line.scale(i / 16.0)), 2, 0.05, 0.05);
-        hurt(p, target, 3);
-        splash(p, target.position(), 5, 0.8, 0.7);
-        pull(target, p.position(), 1.0);
-        mark(p, target);
-        return true;
-    }
-
     private static void tick(MinecraftServer server) {
         ticks++;
         puddles(server);

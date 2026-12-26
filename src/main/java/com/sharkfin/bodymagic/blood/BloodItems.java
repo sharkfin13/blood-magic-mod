@@ -31,7 +31,7 @@ public final class BloodItems {
 
     private static Item add(String name, Item.Properties props) {
         ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, BodyMagic.id(name));
-        return Registry.register(BuiltInRegistries.ITEM, key, new BloodWeapon(props.setId(key)));
+        return Registry.register(BuiltInRegistries.ITEM, key, new Item(props.setId(key)));
     }
 
     public static Item weaponOf(Style style) {

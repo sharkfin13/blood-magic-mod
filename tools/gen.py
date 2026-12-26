@@ -276,6 +276,7 @@ for kind in ('slash', 'lash'):
 def key(tick, ease, ra, la, body, rl, ll, head=0):
     arm = lambda a: {'pitch': a[0], 'yaw': a[1], 'roll': a[2], 'bend': a[3]}
     yaw, lean, y, z = body
+    lean *= 0.4          # 深く曲げると頭が胴に隠れる
     return {'tick': tick, 'easing': ease, 'rightArm': arm(ra), 'leftArm': arm(la),
             'body': {'yaw': yaw, 'bend': lean, 'y': y, 'z': z},
             'head': {'yaw': head, 'pitch': -lean * 0.6},

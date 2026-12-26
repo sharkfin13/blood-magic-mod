@@ -38,7 +38,12 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
           set -o pipefail
-          timeout 1200 xvfb-run -a -s "-screen 0 1280x720x24" gradle runClient --no-daemon --args="--width 854 --height 480" 2>&1 | tee run.log
+          # ワールドの読み込みが時間切れになることがあるので、失敗したら撮り直す
+          for i in 1 2 3; do
+            rm -rf run/saves run/screenshots
+            timeout 800 xvfb-run -a -s "-screen 0 1280x720x24" gradle runClient --no-daemon --args="--width 854 --height 480" 2>&1 | tee run.log && exit 0
+          done
+          exit 1
       - name: Save screenshots
         if: always()
         run: |

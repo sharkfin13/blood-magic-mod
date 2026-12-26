@@ -11,10 +11,22 @@ import net.minecraft.world.item.ToolMaterial;
 public final class BloodItems {
     public static Item BLADE;
     public static Item WHIP;
+    /** ここから下は演出の見た目専用 */
+    public static Item FLUID;
+    public static Item CLOT;
+    public static Item SPLAT;
 
     public static void register() {
         BLADE = add("blood_blade", new Item.Properties().sword(ToolMaterial.DIAMOND, 3.0F, -2.4F));
         WHIP = add("blood_whip", new Item.Properties().sword(ToolMaterial.STONE, 2.0F, -2.0F));
+        FLUID = plain("blood_fluid");
+        CLOT = plain("blood_clot");
+        SPLAT = plain("blood_splat");
+    }
+
+    private static Item plain(String name) {
+        ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, BodyMagic.id(name));
+        return Registry.register(BuiltInRegistries.ITEM, key, new Item(new Item.Properties().setId(key)));
     }
 
     private static Item add(String name, Item.Properties props) {

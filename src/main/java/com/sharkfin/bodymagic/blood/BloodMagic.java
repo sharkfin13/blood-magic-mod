@@ -9,9 +9,6 @@ import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.core.particles.DustColorTransitionOptions;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -33,8 +30,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -42,14 +37,14 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /** 血魔法の本体。垂らす・付ける・固めるは全部の型で共通 */
 public final class BloodMagic {
-    private static final DustParticleOptions RED = new DustParticleOptions(0x9B0F1E, 1.2F);
-
     private record Drop(ResourceKey<Level> level, Vec3 pos, long until) {
     }
 
@@ -101,6 +96,7 @@ public final class BloodMagic {
             FORGING.clear();
         });
         // ワールドが保存される前に、作りかけの立体を消す
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> clearFloor());
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> FORGING.values().forEach(f -> f.shapes.clear()));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             Forge f = FORGING.remove(handler.getPlayer().getUUID());
@@ -159,7 +155,7 @@ public final class BloodMagic {
             return false;
         }
         set(p, d.withBlood(d.blood() - cost));
-        if (d.blood() - cost == 0) p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 600, 0));
+        if (d.blood() - cost == 0) p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 600, 0, false, false, true));
         return true;
     }
 
@@ -214,34 +210,81 @@ public final class BloodMagic {
         p.level().playSound(null, p.getX(), p.getY(), p.getZ(), sound, SoundSource.PLAYERS, volume, pitch);
     }
 
-    private static void dot(ServerLevel level, Vec3 pos, int count, double spread) {
-        level.sendParticles(BloodParticles.BEAD, pos.x, pos.y, pos.z, count, spread, spread, spread, 0);
-    }
-
     /** 下に落ちる水滴 */
     private static void drop(ServerLevel level, Vec3 pos, int count, double spread) {
         level.sendParticles(BloodParticles.DROP, pos.x, pos.y, pos.z, count, spread, spread, spread, 0);
     }
 
-    /** 明るい赤から黒っぽい赤に変わる粒(固まっていく血) */
-    private static final DustColorTransitionOptions CLOT = new DustColorTransitionOptions(0xE0203A, 0x3A0008, 0.8F);
-    private static final DustColorTransitionOptions EDGE = new DustColorTransitionOptions(0xFF5A6A, 0x8A0A18, 0.5F);
+    private static final class Splash {
+        final BloodShapes shapes = new BloodShapes();
+        final long until;
 
-    private static final BlockState LIQUID = Blocks.RED_STAINED_GLASS.defaultBlockState();
-    private static final BlockState POOL = Blocks.RED_CONCRETE.defaultBlockState();
-    private static final BlockState DARK = Blocks.NETHER_WART_BLOCK.defaultBlockState();
-    private static final BlockState SOLID = Blocks.REDSTONE_BLOCK.defaultBlockState();
-
-    private static void put(ServerLevel level, ParticleOptions particle, Vec3 pos) {
-        level.sendParticles(particle, pos.x, pos.y, pos.z, 1, 0, 0, 0, 0);
+        Splash(long until) {
+            this.until = until;
+        }
     }
 
-    /** 足元などに描く輪。turnで回る */
-    private static void ring(ServerLevel level, ParticleOptions particle, Vec3 center, double radius, int points, double turn) {
-        for (int i = 0; i < points; i++) {
-            double a = Math.PI * 2 * i / points + turn;
-            put(level, particle, center.add(Math.cos(a) * radius, 0, Math.sin(a) * radius));
+    /** 垂らした血の血だまり */
+    private static final Map<Drop, BloodShapes> PUDDLES = new HashMap<>();
+    /** しばらくして消える血の跡 */
+    private static final List<Splash> SPLASHES = new ArrayList<>();
+
+    private static Vec3 ground(ServerLevel level, Entity source, Vec3 pos) {
+        Vec3 from = pos.add(0, 0.15, 0);
+        BlockHitResult hit = level.clip(new ClipContext(from, from.add(0, -6, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, source));
+        return hit.getType() == HitResult.Type.MISS ? null : hit.getLocation().add(0, 0.015, 0);
+    }
+
+    /** 地面に血を飛び散らせる */
+    private static void splash(ServerPlayer p, Vec3 pos, int count, double spread, double size) {
+        ServerLevel level = p.level();
+        var random = level.getRandom();
+        Splash splash = new Splash(level.getGameTime() + 80);
+        splash.shapes.begin();
+        for (int i = 0; i < count; i++) {
+            double a = random.nextDouble() * Math.PI * 2;
+            double r = i == 0 ? 0 : spread * (0.3 + 0.7 * random.nextDouble());
+            Vec3 at = ground(level, p, pos.add(Math.cos(a) * r, 0.3, Math.sin(a) * r));
+            if (at != null) splash.shapes.splat(level, at.add(0, i * 0.0015, 0), i == 0 ? size : size * (0.3 + 0.4 * random.nextDouble()), a);
         }
+        splash.shapes.end();
+        SPLASHES.add(splash);
+        if (SPLASHES.size() > 40) SPLASHES.removeFirst().shapes.clear();
+    }
+
+    private static void puddles(MinecraftServer server) {
+        Set<Drop> alive = new HashSet<>();
+        DROPS.values().forEach(alive::addAll);
+        PUDDLES.entrySet().removeIf(e -> {
+            if (alive.contains(e.getKey())) return false;
+            e.getValue().clear();
+            return true;
+        });
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            for (Drop d : DROPS.getOrDefault(p.getUUID(), List.of())) {
+                if (PUDDLES.containsKey(d) || d.level() != p.level().dimension()) continue;
+                Vec3 at = ground(p.level(), p, d.pos());
+                if (at == null) continue;
+                BloodShapes shapes = new BloodShapes();
+                shapes.begin();
+                shapes.splat(p.level(), at, 1.1, d.until() % 7);
+                shapes.splat(p.level(), at.add(0.3, 0.003, -0.2), 0.55, d.until() % 5);
+                shapes.end();
+                PUDDLES.put(d, shapes);
+            }
+        }
+        SPLASHES.removeIf(s -> {
+            if (server.overworld().getGameTime() < s.until) return false;
+            s.shapes.clear();
+            return true;
+        });
+    }
+
+    private static void clearFloor() {
+        PUDDLES.values().forEach(BloodShapes::clear);
+        PUDDLES.clear();
+        SPLASHES.forEach(s -> s.shapes.clear());
+        SPLASHES.clear();
     }
 
     /** 噛む → 血の陣 → 血の渦が手に昇る → 根元から武器が伸びる → 固まって衝撃波 */
@@ -275,22 +318,15 @@ public final class BloodMagic {
         if (t == 14 || t == 24 || t == 32 || t == 38 || t == 42) {
             sound(p, SoundEvents.WARDEN_HEARTBEAT, 1.6F, 0.8F + t * 0.012F);
         }
-        // 落ちた血が足元で陣になる
-        if (t >= 16 && t < FORGE_TICKS && t % 2 == 0) {
-            double open = Math.min(1, (t - 16) / 8.0);
-            ring(level, CLOT, feet, 1.25 * open, 28, t * 0.09);
-            ring(level, EDGE, feet, 0.8 * open, 16, -t * 0.14);
-        }
-        // 足元の血だまりが広がる
-        if (t >= 16 && t < FORGE_TICKS) {
-            double size = Math.min(1, (t - 16) / 8.0) * (t > 40 ? (FORGE_TICKS - t) / 6.0 : 1);
-            for (int i = 0; i < 4; i++) {
-                double a = i * Math.PI / 4 + t * 0.03;
-                Vec3 half = new Vec3(Math.cos(a), 0, Math.sin(a)).scale(0.6 * size);
-                shapes.seg(level, feet.add(half.scale(-1)).add(0, -0.06 - i * 0.002, 0),
-                        feet.add(half).add(0, -0.06 - i * 0.002, 0), 0.04, POOL);
-                shapes.seg(level, feet.add(half.scale(-0.5)).add(0, -0.03, 0),
-                        feet.add(half.scale(0.5)).add(0, -0.03, 0), 0.05, DARK);
+        // 足元の血だまりが、ぼたぼた広がっていく
+        if (t >= 14 && t < FORGE_TICKS) {
+            double size = Math.min(1, (t - 14) / 12.0) * (t > 38 ? (FORGE_TICKS - t) / 8.0 : 1);
+            shapes.splat(level, feet.add(0, -0.065, 0), 1.9 * size, 0.6);
+            for (int i = 0; i < 7; i++) {
+                double a = i * 2.4;
+                double r = 0.55 + (i % 3) * 0.25;
+                double s = t >= 15 + i * 2 ? (0.3 + (i % 2) * 0.2) * Math.min(1, size + 0.2) : 0.001;
+                shapes.splat(level, feet.add(Math.cos(a) * r, -0.06 + i * 0.001, Math.sin(a) * r), s, a);
             }
         }
         // 血だまりから3本の液体の筋がうねりながら手に昇る
@@ -306,7 +342,7 @@ public final class BloodMagic {
                     Vec3 at = feet.lerp(hand, k).add(Math.cos(a) * r, Math.sin(k * 9 - t * 0.8) * 0.05, Math.sin(a) * r);
                     // 脈を打つように太さが変わる
                     double width = 0.035 + 0.05 * k + 0.02 * Math.sin(k * 14 - t * 1.3);
-                    if (last != null) shapes.seg(level, last, at, width, i > 9 ? LIQUID : (i % 3 == 0 ? DARK : POOL));
+                    if (last != null) shapes.seg(level, last, at, width, i > 9 ? BloodItems.FLUID : (i % 3 == 0 ? BloodItems.CLOT : BloodItems.FLUID));
                     last = at;
                 }
             }
@@ -318,7 +354,7 @@ public final class BloodMagic {
             for (int i = 0; i < 3; i++) {
                 double a = t * 0.5 + i * 1.05;
                 Vec3 half = new Vec3(Math.cos(a), Math.sin(a * 1.7) * 0.6, Math.sin(a)).normalize().scale(r / 2);
-                shapes.seg(level, hand.subtract(half), hand.add(half), r, i == 0 ? LIQUID : POOL);
+                shapes.seg(level, hand.subtract(half), hand.add(half), r, i == 0 ? BloodItems.CLOT : BloodItems.FLUID);
             }
         }
         // 根元から切っ先へ、立体の武器が伸びる
@@ -334,14 +370,14 @@ public final class BloodMagic {
                     Vec3 from = hand.add(dir.scale(1.5 * i / 8.0));
                     Vec3 to = hand.add(dir.scale(1.5 * Math.min(grow, (i + 1) / 8.0)));
                     double ripple = hard ? 0 : 0.03 * Math.sin(i * 2 - t * 1.4);
-                    shapes.seg(level, from, to, 0.11 * (1 - i / 10.0) + ripple, hard ? SOLID : POOL);
+                    shapes.seg(level, from, to, 0.11 * (1 - i / 10.0) + ripple, hard ? BloodItems.CLOT : BloodItems.FLUID);
                     // 刃先の明るい線
                     shapes.seg(level, from.add(side.scale(0.07 * (1 - i / 9.0))),
-                            to.add(side.scale(0.07 * (1 - (i + 1) / 9.0))), 0.03, LIQUID);
+                            to.add(side.scale(0.07 * (1 - (i + 1) / 9.0))), 0.03, BloodItems.FLUID);
                 }
                 double guard = Math.min(1, grow * 3) * 0.24;
-                shapes.seg(level, hand.add(side.scale(-guard)), hand.add(side.scale(guard)), 0.08, DARK);
-                shapes.seg(level, hand.subtract(dir.scale(0.28)), hand, 0.07, DARK);
+                shapes.seg(level, hand.add(side.scale(-guard)), hand.add(side.scale(guard)), 0.08, BloodItems.CLOT);
+                shapes.seg(level, hand.subtract(dir.scale(0.28)), hand, 0.07, BloodItems.CLOT);
                 tip = hand.add(dir.scale(1.5 * grow));
             } else {
                 Vec3 last = hand;
@@ -351,13 +387,21 @@ public final class BloodMagic {
                     double r = 0.38 * Math.sin(Math.PI * k);
                     Vec3 at = hand.add(forward.scale(k * 1.9)).add(right.scale(Math.cos(a) * r))
                             .add(up.scale(Math.sin(a) * r - k * k * 0.35));
-                    shapes.seg(level, last, at, 0.09 * (1 - k * 0.6), hard ? SOLID : (i % 3 == 0 ? LIQUID : POOL));
+                    shapes.seg(level, last, at, 0.09 * (1 - k * 0.6), hard ? BloodItems.CLOT : BloodItems.FLUID);
                     last = at;
                 }
-                shapes.seg(level, hand.subtract(forward.scale(0.25)), hand, 0.09, DARK);
+                shapes.seg(level, hand.subtract(forward.scale(0.25)), hand, 0.09, BloodItems.CLOT);
                 tip = last;
             }
-            dot(level, tip, 2, 0.07);
+            // 武器から血の糸が垂れて、ちぎれて落ちる
+            Vec3 along = tip.subtract(hand);
+            for (int i = 0; i < 4; i++) {
+                Vec3 from = hand.add(along.scale(0.2 + i * 0.25));
+                double k = ((t + i * 3) % 9) / 9.0;
+                double fall = k * k * 0.9;
+                shapes.seg(level, from.add(0, -fall, 0), from.add(0, -fall - 0.05 - k * 0.2, 0), 0.035 * (1 - k * 0.6), BloodItems.FLUID);
+            }
+            drop(level, tip, 1, 0.04);
             if (t % 3 == 0) sound(p, SoundEvents.HONEY_BLOCK_SLIDE, 0.6F, 0.8F + (float) grow);
         }
         shapes.end();
@@ -370,15 +414,11 @@ public final class BloodMagic {
             sound(p, SoundEvents.AMETHYST_BLOCK_CHIME, 1.4F, 0.5F);
             sound(p, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.7F);
             sound(p, SoundEvents.ANVIL_LAND, 0.35F, 1.8F);
-            drop(level, hand, 30, 0.35);
+            drop(level, hand, 40, 0.35);
+            splash(p, p.position(), 14, 2.2, 1.4);
+            sound(p, SoundEvents.SLIME_BLOCK_BREAK, 1.3F, 0.7F);
         }
-        // 固まった瞬間の衝撃波
-        if (t >= FORGE_TICKS) {
-            double k = t - FORGE_TICKS;
-            ring(level, CLOT, feet.add(0, 0.05, 0), 1.25 + k * 0.55, 36 + (int) k * 8, 0);
-            if (k < 3) ring(level, EDGE, p.position().add(0, 1.0, 0), 0.5 + k * 0.6, 24, 0);
-        }
-        if (t >= FORGE_TICKS + 4) FORGING.remove(p.getUUID());
+        if (t >= FORGE_TICKS) FORGING.remove(p.getUUID());
     }
 
     private static Vec3 lookPoint(ServerPlayer p, double range) {
@@ -451,8 +491,7 @@ public final class BloodMagic {
     }
 
     private static void burst(ServerLevel level, Vec3 pos, int count, double width, double height) {
-        level.sendParticles(RED, pos.x, pos.y + height / 2, pos.z, count / 2, width, height / 2, width, 0);
-        level.sendParticles(BloodParticles.DROP, pos.x, pos.y + height / 2, pos.z, (count + 1) / 2, width, height / 2, width, 0);
+        level.sendParticles(BloodParticles.DROP, pos.x, pos.y + height / 2, pos.z, count, width, height / 2, width, 0);
     }
 
     private static void pull(LivingEntity e, Vec3 to, double power) {
@@ -481,18 +520,20 @@ public final class BloodMagic {
         if (!spend(p, 8)) return;
         for (Drop d : here) {
             burst(level, d.pos(), 60, 0.5, 2.0);
+            splash(p, d.pos(), 10, 1.6, 1.2);
             for (LivingEntity e : enemies(p, new AABB(d.pos(), d.pos()).inflate(style == Style.STRING ? 4 : 1.5))) {
                 if (style == Style.BLADE) {
                     hurt(p, e, 8);
                 } else {
                     pull(e, d.pos(), 0.5);
-                    e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, 6));
+                    e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, 6, false, false, true));
                     hurt(p, e, 2);
                 }
             }
         }
         for (LivingEntity e : marked) {
             burst(level, e.position(), 40, 0.4, e.getBbHeight());
+            splash(p, e.position(), 7, 1.0, 0.9);
             if (style == Style.BLADE) {
                 hurt(p, e, 9);
             } else {
@@ -515,7 +556,10 @@ public final class BloodMagic {
             for (int i = 2; i <= 7; i++) burst(level, p.getEyePosition().add(look.scale(i)).add(0, -0.6, 0), 12, 0.5, 0.2);
             for (LivingEntity e : enemies(p, p.getBoundingBox().inflate(7))) {
                 Vec3 to = e.getBoundingBox().getCenter().subtract(p.getEyePosition());
-                if (to.length() <= 7 && to.normalize().dot(look) > 0.8 && p.hasLineOfSight(e)) hurt(p, e, 7);
+                if (to.length() <= 7 && to.normalize().dot(look) > 0.8 && p.hasLineOfSight(e)) {
+                    hurt(p, e, 7);
+                    splash(p, e.position(), 5, 0.8, 0.7);
+                }
             }
             return true;
         }
@@ -529,6 +573,7 @@ public final class BloodMagic {
         Vec3 line = target.getBoundingBox().getCenter().subtract(from);
         for (int i = 1; i <= 16; i++) burst(level, from.add(line.scale(i / 16.0)), 2, 0.05, 0.05);
         hurt(p, target, 3);
+        splash(p, target.position(), 5, 0.8, 0.7);
         pull(target, p.position(), 1.0);
         mark(p, target);
         return true;
@@ -536,6 +581,7 @@ public final class BloodMagic {
 
     private static void tick(MinecraftServer server) {
         ticks++;
+        puddles(server);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             forge(p);
             BloodData d = data(p);
@@ -560,7 +606,6 @@ public final class BloodMagic {
                 if (drops != null) {
                     drops.removeIf(x -> server.getLevel(x.level()) == null || now > x.until());
                     for (Drop x : drops) if (x.level() == level.dimension()) {
-                        burst(level, x.pos(), 4, 0.2, 0.05);
                         drop(level, x.pos().add(0, 0.6, 0), 1, 0.1);
                     }
                 }

@@ -60,7 +60,15 @@ public final class BloodMagic {
     private static final class Forge {
         final int style;
         final BloodShapes shapes = new BloodShapes();
+        final BloodShapes floor = new BloodShapes();
+        final BloodShapes weapon = new BloodShapes();
         int age;
+
+        void clear() {
+            shapes.clear();
+            floor.clear();
+            weapon.clear();
+        }
 
         Forge(int style) {
             this.style = style;
@@ -97,10 +105,10 @@ public final class BloodMagic {
         });
         // ワールドが保存される前に、作りかけの立体を消す
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> clearFloor());
-        ServerLifecycleEvents.SERVER_STOPPING.register(server -> FORGING.values().forEach(f -> f.shapes.clear()));
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> FORGING.values().forEach(Forge::clear));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             Forge f = FORGING.remove(handler.getPlayer().getUUID());
-            if (f != null) f.shapes.clear();
+            if (f != null) f.clear();
         });
         BloodShapes.register();
     }
@@ -292,13 +300,17 @@ public final class BloodMagic {
         Forge f = FORGING.get(p.getUUID());
         if (f == null) return;
         if (!p.isAlive() || data(p).style() != f.style) {
-            f.shapes.clear();
+            f.clear();
             FORGING.remove(p.getUUID());
             return;
         }
         int t = ++f.age;
         BloodShapes shapes = f.shapes;
         shapes.begin();
+        BloodShapes floor = f.floor;
+        floor.begin();
+        BloodShapes weapon = f.weapon;
+        weapon.begin();
         Style style = Style.of(f.style);
         ServerLevel level = p.level();
         float yaw = p.getYRot() * ((float) Math.PI / 180F);
@@ -321,12 +333,12 @@ public final class BloodMagic {
         // 足元の血だまりが、ぼたぼた広がっていく
         if (t >= 14 && t < FORGE_TICKS) {
             double size = Math.min(1, (t - 14) / 12.0) * (t > 38 ? (FORGE_TICKS - t) / 8.0 : 1);
-            shapes.splat(level, feet.add(0, -0.065, 0), 1.9 * size, 0.6);
+            floor.splat(level, feet.add(0, -0.065, 0), 1.9 * size, 0.6);
             for (int i = 0; i < 7; i++) {
                 double a = i * 2.4;
                 double r = 0.55 + (i % 3) * 0.25;
                 double s = t >= 15 + i * 2 ? (0.3 + (i % 2) * 0.2) * Math.min(1, size + 0.2) : 0.001;
-                shapes.splat(level, feet.add(Math.cos(a) * r, -0.06 + i * 0.001, Math.sin(a) * r), s, a);
+                floor.splat(level, feet.add(Math.cos(a) * r, -0.06 + i * 0.001, Math.sin(a) * r), s, a);
             }
         }
         // 手から血があふれて、腕に巻きつきながら刃の通り道に集まっていく
@@ -364,20 +376,21 @@ public final class BloodMagic {
             if (style == Style.BLADE) {
                 Vec3 dir = forward.add(up.scale(0.75)).normalize();
                 Vec3 side = dir.cross(right).normalize();
+                double guard = Math.min(1, grow * 3) * 0.24;
+                weapon.seg(level, hand.add(side.scale(-guard)), hand.add(side.scale(guard)), 0.08, BloodItems.CLOT);
+                weapon.seg(level, hand.subtract(dir.scale(0.28)), hand, 0.07, BloodItems.CLOT);
                 for (int i = 0; i < 8 && i / 8.0 < grow; i++) {
                     Vec3 from = hand.add(dir.scale(1.5 * i / 8.0));
                     Vec3 to = hand.add(dir.scale(1.5 * Math.min(grow, (i + 1) / 8.0)));
                     double ripple = hard ? 0 : 0.03 * Math.sin(i * 2 - t * 1.4);
-                    shapes.seg(level, from, to, 0.11 * (1 - i / 10.0) + ripple, hard ? BloodItems.CLOT : BloodItems.FLUID);
+                    weapon.seg(level, from, to, 0.11 * (1 - i / 10.0) + ripple, hard ? BloodItems.CLOT : BloodItems.FLUID);
                     // 刃先の明るい線
-                    shapes.seg(level, from.add(side.scale(0.07 * (1 - i / 9.0))),
+                    weapon.seg(level, from.add(side.scale(0.07 * (1 - i / 9.0))),
                             to.add(side.scale(0.07 * (1 - (i + 1) / 9.0))), 0.03, BloodItems.FLUID);
                 }
-                double guard = Math.min(1, grow * 3) * 0.24;
-                shapes.seg(level, hand.add(side.scale(-guard)), hand.add(side.scale(guard)), 0.08, BloodItems.CLOT);
-                shapes.seg(level, hand.subtract(dir.scale(0.28)), hand, 0.07, BloodItems.CLOT);
                 tip = hand.add(dir.scale(1.5 * grow));
             } else {
+                weapon.seg(level, hand.subtract(forward.scale(0.25)), hand, 0.09, BloodItems.CLOT);
                 Vec3 last = hand;
                 for (int i = 1; i <= 18 && i / 18.0 <= grow + 0.01; i++) {
                     double k = i / 18.0;
@@ -385,10 +398,9 @@ public final class BloodMagic {
                     double r = 0.38 * Math.sin(Math.PI * k);
                     Vec3 at = hand.add(forward.scale(k * 1.9)).add(right.scale(Math.cos(a) * r))
                             .add(up.scale(Math.sin(a) * r - k * k * 0.35));
-                    shapes.seg(level, last, at, 0.09 * (1 - k * 0.6), hard ? BloodItems.CLOT : BloodItems.FLUID);
+                    weapon.seg(level, last, at, 0.09 * (1 - k * 0.6), hard ? BloodItems.CLOT : BloodItems.FLUID);
                     last = at;
                 }
-                shapes.seg(level, hand.subtract(forward.scale(0.25)), hand, 0.09, BloodItems.CLOT);
                 tip = last;
             }
             // 武器から血の糸が垂れて、ちぎれて落ちる
@@ -397,12 +409,14 @@ public final class BloodMagic {
                 Vec3 from = hand.add(along.scale(0.2 + i * 0.25));
                 double k = ((t + i * 3) % 9) / 9.0;
                 double fall = k * k * 0.9;
-                shapes.seg(level, from.add(0, -fall, 0), from.add(0, -fall - 0.05 - k * 0.2, 0), 0.035 * (1 - k * 0.6), BloodItems.FLUID);
+                weapon.seg(level, from.add(0, -fall, 0), from.add(0, -fall - 0.05 - k * 0.2, 0), 0.035 * (1 - k * 0.6), BloodItems.FLUID);
             }
             drop(level, tip, 1, 0.04);
             if (t % 3 == 0) sound(p, SoundEvents.HONEY_BLOCK_SLIDE, 0.6F, 0.8F + (float) grow);
         }
         shapes.end();
+        floor.end();
+        weapon.end();
         if (t == FORGE_TICKS) {
             Item item = BloodItems.weaponOf(style);
             var inv = p.getInventory();
@@ -416,7 +430,10 @@ public final class BloodMagic {
             splash(p, p.position(), 14, 2.2, 1.4);
             sound(p, SoundEvents.SLIME_BLOCK_BREAK, 1.3F, 0.7F);
         }
-        if (t >= FORGE_TICKS) FORGING.remove(p.getUUID());
+        if (t >= FORGE_TICKS) {
+            f.clear();
+            FORGING.remove(p.getUUID());
+        }
     }
 
     private static Vec3 lookPoint(ServerPlayer p, double range) {

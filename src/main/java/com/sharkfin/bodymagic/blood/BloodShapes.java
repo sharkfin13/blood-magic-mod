@@ -56,7 +56,7 @@ final class BloodShapes {
 
     /** 地面に平らに広がる血の跡 */
     void splat(ServerLevel level, Vec3 pos, double size, double turn) {
-        if (size < 0.01) return;
+        size = Math.max(size, 0.001);
         place(level, pos, BloodItems.SPLAT, new Transformation(new Vector3f(), new Quaternionf().rotationY((float) turn),
                 new Vector3f((float) size, 1, (float) size), new Quaternionf()));
     }

@@ -44,7 +44,7 @@ public final class FirstPersonBlood {
     public static void draw(ItemInHandRenderer renderer, AbstractClientPlayer player, PoseStack pose,
                             SubmitNodeCollector collector, int light) {
         float t = ForgeAnim.time(player.getId());
-        if (t < 14 || t >= 46) return;
+        if (t < 19 || t >= 46) return; // 噛んでいる間は口元なので描かない
         Item fluid = BloodItems.FLUID;
         Ctx c = new Ctx(renderer, player, pose, collector, light, new ItemStack(fluid), new ItemStack(BloodItems.CLOT));
         boolean blade = Style.of(BodyMagicClient.style) == Style.BLADE;

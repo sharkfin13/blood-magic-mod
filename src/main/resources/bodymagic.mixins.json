@@ -1,1 +1,0 @@
-{"required":true,"package":"com.sharkfin.bodymagic.mixin","compatibilityLevel":"JAVA_21","mixins":["DisplayInvoker","ItemDisplayInvoker","LivingEntitySwingMixin"],"injectors":{"defaultRequire":1}}

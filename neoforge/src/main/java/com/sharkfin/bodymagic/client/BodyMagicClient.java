@@ -1,0 +1,71 @@
+package com.sharkfin.bodymagic.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import com.sharkfin.bodymagic.Net;
+import com.sharkfin.bodymagic.blood.BloodRegistry;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.lwjgl.glfw.GLFW;
+import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+
+public final class BodyMagicClient {
+    /** Rはエピックファイトの戦闘モード切り替えなので、Vにする */
+    private static final KeyMapping WEAPON = new KeyMapping("key.bodymagic.weapon", InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_V, "key.category.bodymagic.blood");
+    /** 作る間だけ通常モードにしたので、終わったら戻す */
+    private static boolean restore;
+
+    public static void register(IEventBus bus) {
+        bus.addListener((RegisterKeyMappingsEvent event) -> event.register(WEAPON));
+        bus.addListener((RegisterParticleProvidersEvent event) -> event.registerSpriteSet(BloodRegistry.DROP.get(),
+                sprites -> (type, level, x, y, z, xd, yd, zd) -> DropParticle.create(level, x, y, z, sprites)));
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick());
+        NeoForge.EVENT_BUS.addListener((RenderGuiEvent.Post event) -> hud(event.getGuiGraphics()));
+        Updater.register();
+    }
+
+    private static void tick() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) {
+            restore = false;
+            return;
+        }
+        while (WEAPON.consumeClick()) PacketDistributor.sendToServer(new Net.Weapon(0));
+        // 戦闘モードの体の動きには噛む動きがないので、作る間だけ通常モードで見せる
+        LocalPlayerPatch patch = EpicFightCapabilities.getEntityPatch(mc.player, LocalPlayerPatch.class);
+        if (patch == null) return;
+        boolean forging = ForgeAnim.time(mc.player.getId()) >= 0;
+        if (forging && patch.isEpicFightMode()) {
+            restore = true;
+            patch.toVanillaMode(true);
+        } else if (!forging && restore) {
+            restore = false;
+            patch.toEpicFightMode(true);
+        }
+    }
+
+    /** 血を固めている間は画面の上下が赤くにじみ、固まった瞬間に光る */
+    private static void hud(GuiGraphics g) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.options.hideGui) return;
+        int w = g.guiWidth();
+        int h = g.guiHeight();
+        float t = ForgeAnim.time(mc.player.getId());
+        if (t > 16 && t < 38) {
+            int a = (int) (Math.min(1F, (t - 16) / 20F) * 70);
+            g.fillGradient(0, 0, w, h / 4, a << 24 | 0x8A0010, 0x008A0010);
+            g.fillGradient(0, h - h / 4, w, h, 0x008A0010, a << 24 | 0x8A0010);
+        } else if (t >= 38 && t < 43) {
+            g.fill(0, 0, w, h, (int) ((43 - t) / 5F * 100) << 24 | 0xB00018);
+        }
+    }
+}

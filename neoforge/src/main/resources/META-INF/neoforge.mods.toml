@@ -1,0 +1,25 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "All Rights Reserved"
+
+[[mods]]
+modId = "bodymagic"
+version = "${v}"
+displayName = "Body Magic (NeoForge 試作)"
+description = "血の刃をエピックファイトの剣として振る試作"
+
+[[mixins]]
+config = "bodymagic.mixins.json"
+
+[[dependencies.bodymagic]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1,)"
+side = "BOTH"
+
+[[dependencies.bodymagic]]
+modId = "epicfight"
+type = "required"
+versionRange = "[21.17,)"
+ordering = "AFTER"
+side = "BOTH"

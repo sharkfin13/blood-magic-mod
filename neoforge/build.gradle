@@ -1,0 +1,39 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.134'
+}
+
+version = mod_version
+base { archivesName = 'bodymagic-neoforge' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = '21.1.219'
+    runs {
+        client {
+            client()
+            programArguments.addAll('--width', '854', '--height', '480')
+        }
+    }
+    mods { bodymagic { sourceSet sourceSets.main } }
+}
+
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+
+dependencies {
+    // jarには入れない(遊ぶ人が別に入れる)
+    implementation 'maven.modrinth:epic-fight:21.17.3.1-mc1.21.1-neoforge'
+}
+
+tasks.processResources {
+    def v = project.version
+    inputs.property 'v', v
+    filesMatching('META-INF/neoforge.mods.toml') { expand v: v }
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

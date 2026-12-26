@@ -287,7 +287,7 @@ public final class BloodMagic {
         SPLASHES.clear();
     }
 
-    /** 噛む → 血の陣 → 血の渦が手に昇る → 根元から武器が伸びる → 固まって衝撃波 */
+    /** 噛む → 手から血があふれる → 根元から武器が伸びる → 固まって血が飛び散る */
     private static void forge(ServerPlayer p) {
         Forge f = FORGING.get(p.getUUID());
         if (f == null) return;
@@ -329,28 +329,35 @@ public final class BloodMagic {
                 shapes.splat(level, feet.add(Math.cos(a) * r, -0.06 + i * 0.001, Math.sin(a) * r), s, a);
             }
         }
-        // 血だまりから3本の液体の筋がうねりながら手に昇る
-        if (t >= 20 && t < 42) {
-            double head = Math.min(1, (t - 20) / 9.0);
-            double tail = Math.max(0, (t - 33) / 9.0);
+        // 手から血があふれて、腕に巻きつきながら刃の通り道に集まっていく
+        if (t >= BITE + 2 && t < 41) {
+            Vec3 axis = style == Style.BLADE ? forward.add(up.scale(0.75)).normalize() : forward;
+            Vec3 sideA = axis.cross(right).normalize();
+            Vec3 sideB = axis.cross(sideA).normalize();
+            double head = Math.min(1, (t - BITE - 2) / 10.0);
+            double tail = Math.max(0, (t - 32) / 9.0);
+            double reach = style == Style.BLADE ? 1.1 : 1.3;
             for (int s = 0; s < 3; s++) {
                 Vec3 last = null;
-                for (int i = 0; i <= 12; i++) {
-                    double k = tail + (head - tail) * i / 12.0;
-                    double a = k * 7 + t * 0.45 + s * Math.PI * 2 / 3;
-                    double r = 0.9 * (1 - k) + 0.05;
-                    Vec3 at = feet.lerp(hand, k).add(Math.cos(a) * r, Math.sin(k * 9 - t * 0.8) * 0.05, Math.sin(a) * r);
-                    // 脈を打つように太さが変わる
-                    double width = 0.035 + 0.05 * k + 0.02 * Math.sin(k * 14 - t * 1.3);
-                    if (last != null) shapes.seg(level, last, at, width, i > 9 ? BloodItems.FLUID : (i % 3 == 0 ? BloodItems.CLOT : BloodItems.FLUID));
+                for (int i = 0; i <= 10; i++) {
+                    double k = tail + (head - tail) * i / 10.0;
+                    double a = k * 8 - t * 0.5 + s * Math.PI * 2 / 3;
+                    // 手元から膨らんで、先でまた一つにまとまる
+                    double r = 0.34 * Math.sin(Math.PI * Math.min(1, k)) + 0.02;
+                    Vec3 at = hand.add(axis.scale(k * reach))
+                            .add(sideA.scale(Math.cos(a) * r)).add(sideB.scale(Math.sin(a) * r));
+                    double width = 0.085 * (1 - k * 0.55) + 0.018 * Math.sin(k * 14 - t * 1.3);
+                    if (last != null) shapes.seg(level, last, at, width, s == 0 ? BloodItems.CLOT : BloodItems.FLUID);
                     last = at;
                 }
             }
+            // 手からこぼれた分は下へ垂れる
+            if (t % 2 == 0) drop(level, hand.add(0, -0.08, 0), 3, 0.07);
         }
         if (t == 22) sound(p, SoundEvents.RESPAWN_ANCHOR_CHARGE, 0.9F, 1.3F);
-        // 手の中で血の塊が脈打つ
-        if (t >= 24 && t < 36) {
-            double r = 0.11 + 0.05 * Math.sin(t * 1.5);
+        // 手の中で血の塊がふくれて脈打つ
+        if (t >= BITE + 2 && t < 36) {
+            double r = Math.min(1, (t - BITE) / 8.0) * (0.14 + 0.05 * Math.sin(t * 1.5));
             for (int i = 0; i < 3; i++) {
                 double a = t * 0.5 + i * 1.05;
                 Vec3 half = new Vec3(Math.cos(a), Math.sin(a * 1.7) * 0.6, Math.sin(a)).normalize().scale(r / 2);
@@ -358,8 +365,8 @@ public final class BloodMagic {
             }
         }
         // 根元から切っ先へ、立体の武器が伸びる
-        if (t >= 28 && t < FORGE_TICKS) {
-            double grow = Math.max(0.05, Math.min(1, (t - 28) / 13.0));
+        if (t >= 24 && t < FORGE_TICKS) {
+            double grow = Math.max(0.05, Math.min(1, (t - 24) / 17.0));
             // 固まる直前に、液体が固体に変わる
             boolean hard = t >= 41;
             Vec3 tip;

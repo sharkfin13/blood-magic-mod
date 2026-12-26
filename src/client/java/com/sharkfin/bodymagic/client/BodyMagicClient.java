@@ -28,11 +28,13 @@ public final class BodyMagicClient implements ClientModInitializer {
                 key("harden", GLFW.GLFW_KEY_G, category),
         };
         KeyMapping menu = key("menu", GLFW.GLFW_KEY_K, category);
+        KeyMapping look = key("inspect", GLFW.GLFW_KEY_H, category);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null) return;
             for (int i = 0; i < keys.length; i++) {
                 while (keys[i].consumeClick()) ClientPlayNetworking.send(new Net.Action(0, i));
             }
+            while (look.consumeClick()) ComboAnim.inspect();
             while (menu.consumeClick()) client.setScreen(new StyleScreen());
         });
         ClientPlayNetworking.registerGlobalReceiver(Net.State.TYPE, (payload, context) -> {

@@ -9,7 +9,7 @@ src, out = sys.argv[1], sys.argv[2]
 os.makedirs(out, exist_ok=True)
 groups = {}
 for f in glob.glob(f'{src}/**/*.png', recursive=True):
-    m = re.search(r'(blade|string)_(\d)_t(\d+)', os.path.basename(f))
+    m = re.search(r'(blade|string)_(c?\d)_t(\d+)', os.path.basename(f))
     if m:
         groups.setdefault(f'{m[1]}_{m[2]}', []).append((int(m[3]), f))
 for name, files in groups.items():

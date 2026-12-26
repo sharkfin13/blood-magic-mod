@@ -7,6 +7,10 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.CameraType;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.world.InteractionHand;
+import org.lwjgl.glfw.GLFW;
 
 /** 撮影用(配布するjarには入らない)。血の武器を作る演出を視点ごとに撮る */
 public class Shoot implements FabricClientGameTest {
@@ -36,6 +40,29 @@ public class Shoot implements FabricClientGameTest {
                         context.waitTicks(next - t);
                         t = next;
                         context.takeScreenshot(name + "_t" + (next < 10 ? "0" : "") + next);
+                    }
+                    context.waitTicks(40);
+                    if (view != CameraType.THIRD_PERSON_BACK) {
+                        String combo = style.name().toLowerCase() + "_c" + view.ordinal();
+                        for (int step = 1; step <= 3; step++) {
+                            context.runOnClient(mc -> mc.player.swing(InteractionHand.MAIN_HAND));
+                            for (int at = 2; at <= 6; at += 2) {
+                                context.waitTicks(2);
+                                context.takeScreenshot(combo + "_t" + step + at);
+                            }
+                            context.waitTicks(5);
+                        }
+                    }
+                    if (view == CameraType.FIRST_PERSON) {
+                        context.waitTicks(40);
+                        context.runOnClient(mc -> KeyMapping.click(
+                                InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_H)));
+                        int at = 0;
+                        for (int next : new int[]{14, 30, 45}) {
+                            context.waitTicks(next - at);
+                            at = next;
+                            context.takeScreenshot(style.name().toLowerCase() + "_c3_t" + next);
+                        }
                     }
                     context.waitTicks(100);
                 }

@@ -2,6 +2,8 @@ package com.sharkfin.bodymagic.client.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.sharkfin.bodymagic.blood.Combo;
+import com.sharkfin.bodymagic.client.ComboAnim;
 import com.sharkfin.bodymagic.client.FirstPersonBlood;
 import com.sharkfin.bodymagic.client.ForgeAnim;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -12,11 +14,23 @@ import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** 一人称の手の動き */
 @Mixin(ItemInHandRenderer.class)
 public class ItemInHandRendererMixin {
+    /** 血の武器は、元の振り(3番目のfloat)と持ち直しの沈み込み(4番目)を消して、自前の動きにする */
+    @ModifyVariable(method = "renderArmWithItem", at = @At("HEAD"), ordinal = 2, argsOnly = true)
+    private float bodymagic$noSwing(float swing, AbstractClientPlayer player) {
+        return Combo.weapon(player) ? 0 : swing;
+    }
+
+    @ModifyVariable(method = "renderArmWithItem", at = @At("HEAD"), ordinal = 3, argsOnly = true)
+    private float bodymagic$noDip(float equip, AbstractClientPlayer player) {
+        return Combo.weapon(player) ? 0 : equip;
+    }
+
     @Inject(method = "renderArmWithItem", at = @At("HEAD"))
     private void bodymagic$move(AbstractClientPlayer player, float partial, float pitch, InteractionHand hand,
                                 float swing, ItemStack stack, float equip, PoseStack pose,
@@ -24,7 +38,10 @@ public class ItemInHandRendererMixin {
         pose.pushPose();
         if (hand != InteractionHand.MAIN_HAND) return;
         float t = ForgeAnim.time(player.getId());
-        if (t < 0) return;
+        if (t < 0) {
+            ComboAnim.firstPerson(player, pose);
+            return;
+        }
         float bite = ForgeAnim.bite(t);
         float reach = ForgeAnim.reach(t);
         float shake = ForgeAnim.shake(t);

@@ -20,5 +20,6 @@ public final class BodyMagic implements ModInitializer {
         BloodItems.register();
         BloodParticles.register();
         BloodMagic.register();
+        com.sharkfin.bodymagic.blood.Slash.register();
     }
 }

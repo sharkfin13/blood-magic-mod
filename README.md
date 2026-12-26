@@ -1,7 +1,9 @@
 # 体の魔法MOD (Fabric 1.21.11)
 
-必要なもの: Fabric Loader 0.18.1以上と Fabric API。サーバーと全員のクライアントに入れる。
+必要なもの: Fabric Loader 0.18.3以上と Fabric API。サーバーと全員のクライアントに入れる。
 新しいバージョンがあると、タイトル画面で知らせる。
+
+全身の動きには [Player Animation Library](https://github.com/ZigyTheBird/PlayerAnimationLibrary) (MIT) を同梱している。
 
 ## 血魔法
 

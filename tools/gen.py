@@ -268,3 +268,42 @@ for kind in ('slash', 'lash'):
             'elements': [{'from': [-16, 8, -16], 'to': [32, 8, 32], 'faces': {'up': flat_up, 'down': flat_down}}]})
         write(f'{ASSETS}/items/{name}.json',
               {'model': {'type': 'minecraft:model', 'model': f'bodymagic:item/{name}'}})
+
+# 3段コンボの全身の動き(Player Animation Library で読む)。角度は度、bodyの位置はブロック
+# 腕は(前後pitch, 開きyaw, ひねりroll, ひじbend)、脚は(前後pitch, ひざbend)、体は(ひねりyaw, 前傾bend, y, z)
+
+
+def key(tick, ease, ra, la, body, rl, ll, head=0):
+    arm = lambda a: {'pitch': a[0], 'yaw': a[1], 'roll': a[2], 'bend': a[3]}
+    yaw, lean, y, z = body
+    return {'tick': tick, 'easing': ease, 'rightArm': arm(ra), 'leftArm': arm(la),
+            'body': {'yaw': yaw, 'bend': lean, 'y': y, 'z': z},
+            'head': {'yaw': head, 'pitch': -lean * 0.6},
+            # 体をひねっても足は前を向いたまま踏ん張る
+            'rightLeg': {'pitch': rl[0], 'yaw': -yaw * 0.8, 'bend': rl[1]},
+            'leftLeg': {'pitch': ll[0], 'yaw': -yaw * 0.8, 'bend': ll[1]}}
+
+
+REST = ((0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0), (0, 0))
+COMBOS = {
+    'combo1': [  # 腰を落として引き絞り、左足で踏み込んで右から左へ
+        key(3, 'outquad', (-70, 95, 10, -75), (-60, 15, -10, -70), (45, 8, -0.14, -0.1), (20, 30), (-25, 25), -35),
+        key(5, 'incubic', (-95, -10, 0, -10), (-20, -45, -10, -40), (-20, 22, -0.22, 0.3), (38, 12), (-48, 55), 14),
+        key(8, 'outcubic', (-75, -55, -15, -30), (25, -55, -15, -35), (-52, 26, -0.24, 0.36), (40, 14), (-50, 60), 36),
+    ],
+    'combo2': [  # 左腰に巻きつけてから、右へ斬り返す
+        key(3, 'outquad', (-65, -65, -20, -90), (-45, -20, 0, -60), (-50, 14, -0.18, 0.2), (30, 25), (-35, 40), 35),
+        key(5, 'incubic', (-95, 20, 0, -10), (-10, -40, -15, -30), (15, 18, -0.2, 0.34), (-35, 45), (30, 12), -10),
+        key(8, 'outcubic', (-85, 90, 15, -20), (20, -30, -25, -25), (48, 14, -0.18, 0.4), (-42, 52), (36, 12), -34),
+    ],
+    'combo3': [  # 両手で大きく振りかぶって跳ね、叩きつける
+        key(3.5, 'outquad', (-190, -5, 0, -70), (-175, 30, 0, -75), (8, -28, 0.22, -0.1), (-20, 45), (15, 50)),
+        key(5.5, 'inquart', (-75, -15, 0, -5), (-70, 40, 0, -15), (-6, 30, -0.18, 0.35), (35, 20), (-55, 60)),
+        key(8.5, 'outcubic', (-30, -15, 0, -5), (-28, 35, 0, -15), (-8, 52, -0.42, 0.45), (45, 40), (-70, 90)),
+    ],
+}
+for name, keys in COMBOS.items():
+    start = key(0, 'linear', *REST)
+    end = key(13, 'inoutsine', *REST)
+    write(f'{ASSETS}/player_animations/{name}.json', {'name': name, 'version': 2, 'emote': {
+        'beginTick': 0, 'endTick': 13, 'stopTick': 14, 'degrees': True, 'moves': [start] + keys + [end]}})

@@ -9,11 +9,17 @@ loom {
     mods { bodymagic { sourceSet sourceSets.main; sourceSet sourceSets.client } }
 }
 
+repositories {
+    maven { url = 'https://repo.redlance.org/public' }
+}
+
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    // 全身の動き(MIT)。jarの中に一緒に入れるので、別に入れなくていい
+    modImplementation include("com.zigythebird.playeranim:PlayerAnimationLibFabric:${project.pal_version}")
 }
 
 processResources {

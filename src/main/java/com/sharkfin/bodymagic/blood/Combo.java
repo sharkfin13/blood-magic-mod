@@ -6,6 +6,7 @@ import net.minecraft.world.entity.LivingEntity;
 
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.function.BiConsumer;
 
 /** 血の武器の3段コンボ。サーバーと画面側で同じ数え方をする */
 public final class Combo {
@@ -19,6 +20,14 @@ public final class Combo {
 
     private static final Map<LivingEntity, Swing> CLIENT = new WeakHashMap<>();
     private static final Map<LivingEntity, Swing> SERVER = new WeakHashMap<>();
+
+    private static BiConsumer<LivingEntity, Integer> listener = (entity, step) -> {
+    };
+
+    /** 画面側で、振り始めた時の動きを受け持つ */
+    public static void listen(BiConsumer<LivingEntity, Integer> onSwing) {
+        listener = onSwing;
+    }
 
     public static boolean weapon(LivingEntity entity) {
         return entity.getMainHandItem().is(BloodItems.BLADE) || entity.getMainHandItem().is(BloodItems.WHIP);
@@ -35,6 +44,7 @@ public final class Combo {
         if (gap >= 0 && gap < MIN_GAP) return; // 連打は今の振りを続ける
         int step = gap >= 0 && gap <= RESET ? (last.step() + 1) % 3 : 0;
         map.put(entity, new Swing(step, now));
+        if (client) listener.accept(entity, step);
         if (!client && entity instanceof ServerPlayer p) {
             Slash.start(p, step, entity.getMainHandItem().is(BloodItems.WHIP));
         }

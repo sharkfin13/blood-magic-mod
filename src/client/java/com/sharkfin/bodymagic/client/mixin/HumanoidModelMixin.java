@@ -19,28 +19,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(HumanoidModel.class)
 public class HumanoidModelMixin {
     @Shadow @Final public ModelPart head;
-    @Shadow @Final public ModelPart body;
     @Shadow @Final public ModelPart rightArm;
     @Shadow @Final public ModelPart leftArm;
 
     @Unique
-    private void bodymagic$combo(int id) {
+    private void bodymagic$look(int id) {
         float[] p = ComboAnim.thirdPerson(id);
         if (p == null) return;
-        float k = p[5];
-        rightArm.xRot = Mth.lerp(k, rightArm.xRot, p[0]);
-        rightArm.yRot = Mth.lerp(k, rightArm.yRot, p[1]);
-        rightArm.zRot = Mth.lerp(k, rightArm.zRot, 0);
-        if (p[2] == 0 && p[4] == 0) return; // 眺める時は右腕だけ
-        leftArm.xRot = Mth.lerp(k, leftArm.xRot, p[2]);
-        leftArm.yRot = Mth.lerp(k, leftArm.yRot, p[3]);
-        // 腰をひねって、肩の位置も一緒に回す
-        body.yRot = Mth.lerp(k, body.yRot, p[4]);
-        head.yRot += p[4] * k * 0.15F;
-        rightArm.x = -Mth.cos(body.yRot) * 5;
-        rightArm.z = Mth.sin(body.yRot) * 5;
-        leftArm.x = Mth.cos(body.yRot) * 5;
-        leftArm.z = -Mth.sin(body.yRot) * 5;
+        rightArm.xRot = Mth.lerp(p[2], rightArm.xRot, p[0]);
+        rightArm.yRot = Mth.lerp(p[2], rightArm.yRot, p[1]);
+        rightArm.zRot = Mth.lerp(p[2], rightArm.zRot, 0);
     }
 
     @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V", at = @At("TAIL"))
@@ -48,7 +36,7 @@ public class HumanoidModelMixin {
         if (!(state instanceof AvatarRenderState avatar)) return;
         float t = ForgeAnim.time(avatar.id);
         if (t < 0) {
-            bodymagic$combo(avatar.id);
+            bodymagic$look(avatar.id);
             return;
         }
         float bite = ForgeAnim.bite(t);

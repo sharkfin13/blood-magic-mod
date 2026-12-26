@@ -65,9 +65,9 @@ def shade(x, y, deep, body, shine):
     return mix(color, shine, (gloss - 1.35) * 1.8) if gloss > 1.35 else color
 
 
-for name, colors, frames, time in [('blood_fluid', ((66, 0, 6), (150, 4, 14), (255, 132, 132)), 8, 2),
-                                   ('blood_clot', ((48, 0, 6), (88, 1, 10), (120, 8, 18)), 8, 6),
-                                   ('blood_edge', ((205, 8, 28), (255, 36, 52), (255, 170, 160)), 8, 2)]:
+for name, colors, frames, time in [('blood_fluid', ((30, 0, 4), (108, 0, 10), (220, 66, 66)), 8, 2),
+                                   ('blood_clot', ((14, 0, 3), (46, 0, 7), (86, 4, 14)), 8, 6),
+                                   ('blood_edge', ((132, 0, 14), (196, 6, 26), (255, 104, 96)), 8, 2)]:
     im = Image.new('RGBA', (16, 16 * frames))
     for frame in range(frames):
         for x in range(16):
@@ -171,8 +171,8 @@ held('blood_whip', whip)
 # 斬撃の軌跡: 平らな1枚に描いたなめらかな三日月。コマを切り替えて、振り抜いて散らす
 SIZE = 256
 FRAMES = [(0.0, 0.5, 0.0), (0.0, 0.88, 0.0), (0.1, 1.0, 0.0), (0.34, 1.0, 0.36), (0.58, 1.0, 0.62)]  # 尾, 先, 崩れ
-STOPS = [(0.0, (255, 236, 232, 255)), (0.09, (255, 92, 96, 255)), (0.28, (226, 10, 36, 250)),
-         (0.62, (138, 0, 18, 245)), (1.0, (72, 0, 8, 0))]
+STOPS = [(0.0, (255, 84, 78, 255)), (0.07, (196, 4, 24, 255)), (0.26, (116, 0, 14, 255)),
+         (0.62, (48, 0, 8, 250)), (1.0, (14, 0, 4, 0))]   # 黒みのある濃い血
 
 
 def shade(v):
@@ -230,7 +230,7 @@ def slash(frame, whip):
                         color[3] *= 0.4
                 color[3] *= fade
             elif -0.07 < d < 0 and body > 0.05:
-                color = [255, 26, 48, 120 * (1 + d / 0.07) * body * fade]  # 外側のにじむ光
+                color = [120, 0, 14, 150 * (1 + d / 0.07) * body * fade]  # 外側のにじみ
             else:
                 continue
             if broken:
@@ -238,22 +238,22 @@ def slash(frame, whip):
                 if n < broken * 0.9:
                     continue
                 if n < broken * 0.9 + 0.06:
-                    color = [255, 70, 80, color[3]]
+                    color = [190, 8, 28, color[3]]
             px[x, y] = tuple(max(0, min(255, int(c))) for c in color)
     # 勢いで外へ飛ぶ血
     draw = ImageDraw.Draw(im)
     rng = random.Random(31)
-    for i in range(16 if whip else 30):
+    for i in range(30 if whip else 64):
         s = rng.random()
         out = outer + 0.015 + rng.random() * 0.05 + frame * 0.012
-        size = rng.uniform(1.2, 3.6) * (1 - frame * 0.12)
+        size = rng.uniform(1.2, 5.0) * (1 - frame * 0.12)
         if not tail * 0.6 < s < head:
             continue
         a = math.radians(100 - 200 * s)
         x, y = (math.sin(a) * out + 1) * SIZE / 2, (1 - math.cos(a) * out) * SIZE / 2
         tx, ty = math.cos(a), math.sin(a)  # 弧に沿う向き
-        draw.line([(x + tx * size * 2.6, y + ty * size * 2.6), (x, y)], fill=(150, 0, 20, 230), width=max(1, int(size)))
-        draw.ellipse([x - size, y - size, x + size, y + size], fill=(222, 12, 38, 255))
+        draw.line([(x + tx * size * 2.6, y + ty * size * 2.6), (x, y)], fill=(74, 0, 10, 240), width=max(1, int(size)))
+        draw.ellipse([x - size, y - size, x + size, y + size], fill=(140, 0, 16, 255))
     return im
 
 

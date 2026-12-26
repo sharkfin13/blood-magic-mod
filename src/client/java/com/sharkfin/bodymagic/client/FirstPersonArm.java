@@ -24,7 +24,7 @@ public final class FirstPersonArm {
         pose.translate(GRIP.x, GRIP.y, GRIP.z);
         // 腕の模型は+Y側が手先なので、ひじから手へ向ける
         pose.mulPose(new Quaternionf().rotationTo(new Vector3f(0, 1, 0), new Vector3f(ELBOW).negate().normalize()));
-        pose.scale(0.48F, 0.9F, 0.48F); // 細くして、武器が隠れないように
+        pose.scale(0.48F, 1.7F, 0.48F); // 細く長くして、武器を隠さず、付け根は画面の外へ
         pose.translate(0.375F, -0.7F, 0);
         renderer.renderRightHand(pose, collector, light, player.getSkin().body().texturePath(),
                 player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE));

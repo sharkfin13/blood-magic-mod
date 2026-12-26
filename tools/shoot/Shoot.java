@@ -1,7 +1,6 @@
 package com.sharkfin.bodymagic.shoot;
 
 import com.sharkfin.bodymagic.Net;
-import com.sharkfin.bodymagic.client.ComboAnim;
 import com.sharkfin.bodymagic.blood.Style;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -102,16 +101,6 @@ public class Shoot implements FabricClientGameTest {
                 }
             }
             context.waitTicks(60);
-        }
-        // 一人称の構えの角度の見本(A〜D)
-        context.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
-        float[][] angles = {{-0.16F, 0.91F, -0.38F}, {-0.62F, 0.72F, -0.30F}, {-0.30F, 0.45F, -0.84F},
-                {-0.95F, 0.25F, -0.20F}};
-        for (int i = 0; i < angles.length; i++) {
-            float[] a = angles[i];
-            context.runOnClient(mc -> System.arraycopy(a, 0, ComboAnim.REST, 4, 3));
-            context.waitTicks(5);
-            context.takeScreenshot("angle_" + i);
         }
     }
 }

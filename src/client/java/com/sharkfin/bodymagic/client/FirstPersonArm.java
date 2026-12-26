@@ -11,9 +11,9 @@ import org.joml.Vector3f;
 
 /** 一人称で、血の武器を握っている腕を描く */
 public final class FirstPersonArm {
-    /** 柄を握る位置(眺める動きの基準)と、手からひじへの向き(画面の右下の外) */
+    /** 柄を握る位置(眺める動きの基準)と、手からひじへの向き(画面の下の外) */
     private static final Vector3f GRIP = new Vector3f(0.56F, -0.513F, -0.653F);
-    private static final Vector3f ELBOW = new Vector3f(0.72F, -0.58F, 0.38F);
+    private static final Vector3f ELBOW = new Vector3f(0.22F, -0.94F, 0.26F);
 
     public static Vector3f grip() {
         return new Vector3f(GRIP);
@@ -30,8 +30,9 @@ public final class FirstPersonArm {
         pose.translate(hand.x, hand.y, hand.z);
         // 腕の模型は+Y側が手先なので、ひじから手へ向ける。長さは変えない(伸ばすと板に見える)
         pose.mulPose(new Quaternionf().rotationTo(new Vector3f(0, 1, 0), new Vector3f(along).normalize()));
-        pose.scale(0.88F, 1.35F, 0.88F);
-        pose.translate(0.375F, -0.64F, 0); // こぶしが柄の向こう側まで出て、握って見えるように
+        pose.scale(0.78F, 1.35F, 0.78F);
+        // 腕の模型は少し傾いて描かれるので、横のずれを足して柄を手の真ん中にする。鍔はこぶしのすぐ上
+        pose.translate(0.425F, -0.7F, 0);
         renderer.renderRightHand(pose, collector, light, player.getSkin().body().texturePath(),
                 player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE));
         pose.popPose();

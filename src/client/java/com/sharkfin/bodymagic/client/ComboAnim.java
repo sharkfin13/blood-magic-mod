@@ -17,7 +17,7 @@ public final class ComboAnim {
 
     // 一人称は、画面の中の「握る手の位置」と「刃先の向き」を直接決める(x=右, y=上, z=手前)
     // {時刻, 手x, 手y, 手z, 刃x, 刃y, 刃z}
-    public static final float[] REST = {0, 0.44F, -0.33F, -0.72F, -0.16F, 0.91F, -0.38F};
+    private static final float[] REST = {0, 0.54F, -0.39F, -0.72F, 0.45F, 0.88F, -0.15F}; // 刃は右上へ
     private static final float[][][] FIRST = {
             { // 横斬り: 右上に振りかぶって、左下へ
                     {3, 0.52F, -0.14F, -0.70F, 0.40F, 0.88F, 0.15F}, {4.3F, 0.10F, -0.27F, -0.78F, -0.60F, 0.50F, -0.62F},

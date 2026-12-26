@@ -11,6 +11,10 @@ loom {
 
 repositories {
     maven { url = 'https://repo.redlance.org/public' }
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
 }
 
 dependencies {
@@ -20,6 +24,8 @@ dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
     // 全身の動き(MIT)。jarの中に一緒に入れるので、別に入れなくていい
     modImplementation include("com.zigythebird.playeranim:PlayerAnimationLibFabric:${project.pal_version}")
+    // 肘・膝・胴を曲げて表示する(MIT)。Bendable Cuboids 2.0.1 for 1.21.11
+    modImplementation include("maven.modrinth:bendable-cuboids:p5LKzVqY")
 }
 
 processResources {

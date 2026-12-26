@@ -23,8 +23,10 @@ jobs:
           from=src/main/resources/assets/bodymagic
           to=neoforge/src/main/resources/assets/bodymagic
           mkdir -p $to/models/item $to/textures/item
-          cp $from/models/item/blood_blade.json $to/models/item/
-          for n in blood_clot blood_fluid blood_edge; do cp $from/textures/item/$n.png* $to/textures/item/; done
+          mkdir -p $to/textures/particle
+          for n in blade clot fluid edge splat; do cp $from/models/item/blood_$n.json $to/models/item/; done
+          for n in clot fluid edge splat; do cp $from/textures/item/blood_$n.png* $to/textures/item/; done
+          cp $from/textures/particle/blood_drop.png $to/textures/particle/
       - name: Build
         working-directory: neoforge
         run: |

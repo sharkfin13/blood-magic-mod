@@ -42,7 +42,6 @@ public class Shoot {
             command(mc, "time set day");
             command(mc, "gamerule doMobSpawning false");
             command(mc, "kill @e[type=!player]");
-            command(mc, "give @s bodymagic:blood_blade");
             command(mc, "tp @s ~ ~ ~ 0 10");
             for (KeyMapping k : mc.options.keyMappings) {
                 if (k.getName().contains("epicfight")) System.out.println("[shoot] key " + k.getName() + " " + k.saveString());
@@ -50,27 +49,37 @@ public class Shoot {
         }
         if (t >= 90) mc.gui.getChat().clearMessages(false);
         // エピックファイトは最初から戦闘モードなので、切り替えない
-        if (t == 100) shot(mc, "idle_first");
-        if (t == 105) {
+        // 一人称で作る → 戻す → 正面から作る
+        if (t == 80) weapon(mc);
+        if (t > 80 && t <= 136 && t % 4 == 0) shot(mc, "bite1_" + t);
+        if (t == 138) weapon(mc);
+        if (t == 140) {
             mc.options.fov().set(40);
             mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
         }
-        if (t == 140) shot(mc, "idle_front");
-        if (t == 150 || t == 162 || t == 174) attack(mc, true);
-        if (t == 152 || t == 164 || t == 176) attack(mc, false);
-        if (t > 150 && t <= 190 && t % 3 == 0) shot(mc, "front_" + t);
-        if (t == 230) mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-        if (t == 250 || t == 262 || t == 274) attack(mc, true);
-        if (t == 252 || t == 264 || t == 276) attack(mc, false);
-        if (t > 250 && t <= 290 && t % 3 == 0) shot(mc, "back_" + t);
-        if (t == 320) {
+        if (t == 146) weapon(mc);
+        if (t > 146 && t <= 202 && t % 4 == 0) shot(mc, "bite3_" + t);
+        if (t == 220 || t == 232 || t == 244) attack(mc, true);
+        if (t == 222 || t == 234 || t == 246) attack(mc, false);
+        if (t > 220 && t <= 260 && t % 3 == 0) shot(mc, "front_" + t);
+        if (t == 300) mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        if (t == 320 || t == 332 || t == 344) attack(mc, true);
+        if (t == 322 || t == 334 || t == 346) attack(mc, false);
+        if (t > 320 && t <= 360 && t % 3 == 0) shot(mc, "back_" + t);
+        if (t == 390) {
             mc.options.fov().set(70);
             mc.options.setCameraType(CameraType.FIRST_PERSON);
         }
-        if (t == 350) attack(mc, true);
-        if (t == 352) attack(mc, false);
-        if (t > 350 && t <= 366 && t % 3 == 0) shot(mc, "first_" + t);
-        if (t == 390) mc.stop();
+        if (t == 420) attack(mc, true);
+        if (t == 422) attack(mc, false);
+        if (t > 420 && t <= 436 && t % 3 == 0) shot(mc, "first_" + t);
+        if (t == 460) mc.stop();
+    }
+
+    private static void weapon(Minecraft mc) {
+        for (KeyMapping k : mc.options.keyMappings) {
+            if (k.getName().equals("key.bodymagic.weapon")) KeyMapping.click(k.getKey());
+        }
     }
 
     private static void attack(Minecraft mc, boolean down) {

@@ -8,6 +8,9 @@ version = "${v}"
 displayName = "Body Magic (NeoForge 試作)"
 description = "血の刃をエピックファイトの剣として振る試作"
 
+[[mixins]]
+config = "bodymagic.mixins.json"
+
 [[dependencies.bodymagic]]
 modId = "neoforge"
 type = "required"

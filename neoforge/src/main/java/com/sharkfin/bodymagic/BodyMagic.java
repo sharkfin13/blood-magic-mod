@@ -1,6 +1,8 @@
 package com.sharkfin.bodymagic;
 
-import com.sharkfin.bodymagic.client.Updater;
+import com.sharkfin.bodymagic.blood.BloodForge;
+import com.sharkfin.bodymagic.blood.BloodRegistry;
+import com.sharkfin.bodymagic.client.BodyMagicClient;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SwordItem;
@@ -25,7 +27,10 @@ public class BodyMagic {
     public BodyMagic(IEventBus bus) {
         ITEMS.register(bus);
         bus.addListener(this::tab);
-        if (FMLEnvironment.dist == Dist.CLIENT) Updater.register(); // 起動時の更新
+        BloodRegistry.register(bus);
+        bus.addListener(Net::register);
+        BloodForge.register();
+        if (FMLEnvironment.dist == Dist.CLIENT) BodyMagicClient.register(bus);
     }
 
     private void tab(BuildCreativeModeTabContentsEvent event) {

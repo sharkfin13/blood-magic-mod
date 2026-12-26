@@ -26,8 +26,8 @@ repositories {
 }
 
 dependencies {
-    // 起動の確認用。jarには入れない(遊ぶ人が別に入れる)
-    runtimeOnly 'maven.modrinth:epic-fight:21.17.3.1-mc1.21.1-neoforge'
+    // jarには入れない(遊ぶ人が別に入れる)
+    implementation 'maven.modrinth:epic-fight:21.17.3.1-mc1.21.1-neoforge'
 }
 
 tasks.processResources {

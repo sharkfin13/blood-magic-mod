@@ -31,7 +31,20 @@ public final class Net {
         }
     }
 
+    /** サーバー→クライアント。手を噛んで武器を作り始めた人 */
+    public record Forging(int entityId) implements CustomPacketPayload {
+        public static final Type<Forging> TYPE = new Type<>(BodyMagic.id("forging"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Forging> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Forging::entityId, Forging::new);
+
+        @Override
+        public Type<Forging> type() {
+            return TYPE;
+        }
+    }
+
     static void register() {
+        PayloadTypeRegistry.playS2C().register(Forging.TYPE, Forging.CODEC);
         PayloadTypeRegistry.playC2S().register(Action.TYPE, Action.CODEC);
         PayloadTypeRegistry.playS2C().register(State.TYPE, State.CODEC);
     }

@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
@@ -13,6 +14,9 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -49,7 +53,18 @@ public final class BloodMagic {
 
     private static final Map<UUID, List<Drop>> DROPS = new HashMap<>();
     private static final Map<UUID, List<Mark>> MARKS = new HashMap<>();
+    private static final Map<UUID, Forge> FORGING = new HashMap<>();
     private static int ticks;
+
+    /** 手を噛んで武器を作っている途中 */
+    private static final class Forge {
+        final int style;
+        int age;
+
+        Forge(int style) {
+            this.style = style;
+        }
+    }
 
     public static void register() {
         ServerPlayNetworking.registerGlobalReceiver(Net.Action.TYPE, (payload, context) -> {
@@ -77,6 +92,7 @@ public final class BloodMagic {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             DROPS.clear();
             MARKS.clear();
+            FORGING.clear();
         });
     }
 
@@ -162,14 +178,103 @@ public final class BloodMagic {
                 return;
             }
         }
-        if (inv.getFreeSlot() < 0) {
-            say(p, "持ち物がいっぱい");
+        if (FORGING.containsKey(p.getUUID())) return;
+        if (!p.getMainHandItem().isEmpty()) {
+            say(p, "手が空いていないと噛めない");
             return;
         }
         if (!spend(p, 10)) return;
-        ItemStack stack = new ItemStack(item);
-        if (p.getMainHandItem().isEmpty()) inv.setItem(inv.getSelectedSlot(), stack);
-        else inv.add(stack);
+        FORGING.put(p.getUUID(), new Forge(style.ordinal()));
+        p.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, FORGE_TICKS, 2, false, false, false));
+        Net.Forging packet = new Net.Forging(p.getId());
+        ServerPlayNetworking.send(p, packet);
+        for (ServerPlayer other : PlayerLookup.tracking(p)) {
+            if (other != p) ServerPlayNetworking.send(other, packet);
+        }
+    }
+
+    public static final int FORGE_TICKS = 46;
+    private static final int BITE = 12;
+    private static final int PULL = 20;
+
+    private static void sound(ServerPlayer p, SoundEvent sound, float volume, float pitch) {
+        p.level().playSound(null, p.getX(), p.getY(), p.getZ(), sound, SoundSource.PLAYERS, volume, pitch);
+    }
+
+    private static void dot(ServerLevel level, Vec3 pos, int count, double spread) {
+        level.sendParticles(BloodParticles.BEAD, pos.x, pos.y, pos.z, count, spread, spread, spread, 0);
+    }
+
+    /** 下に落ちる水滴 */
+    private static void drop(ServerLevel level, Vec3 pos, int count, double spread) {
+        level.sendParticles(BloodParticles.DROP, pos.x, pos.y, pos.z, count, spread, spread, spread, 0);
+    }
+
+    /** 噛む → 血が滴る → 手を前に出して血を集める → 武器になる */
+    private static void forge(ServerPlayer p) {
+        Forge f = FORGING.get(p.getUUID());
+        if (f == null) return;
+        if (!p.isAlive() || data(p).style() != f.style) {
+            FORGING.remove(p.getUUID());
+            return;
+        }
+        int t = ++f.age;
+        Style style = Style.of(f.style);
+        ServerLevel level = p.level();
+        float yaw = p.getYRot() * ((float) Math.PI / 180F);
+        Vec3 forward = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
+        Vec3 right = new Vec3(-forward.z, 0, forward.x);
+        Vec3 mouth = p.getEyePosition().add(forward.scale(0.45)).add(0, -0.3, 0);
+        Vec3 hand = p.position().add(0, p.getBbHeight() * 0.68, 0).add(forward.scale(0.75)).add(right.scale(0.34));
+
+        if (t == BITE) {
+            sound(p, SoundEvents.FOX_BITE, 1.0F, 0.8F);
+            drop(level, mouth, 8, 0.05);
+        }
+        if (t > BITE && t < PULL && t % 2 == 0) {
+            drop(level, mouth.add(0, -0.05, 0), 3, 0.04);
+        }
+        if (t == PULL) {
+            sound(p, SoundEvents.HONEY_BLOCK_BREAK, 0.9F, 1.4F);
+            // 口元から前に出した手まで、血が弧を描く
+            for (int i = 0; i <= 12; i++) {
+                double k = i / 12.0;
+                dot(level, mouth.lerp(hand, k).add(0, Math.sin(k * Math.PI) * 0.18, 0), 2, 0.015);
+            }
+        }
+        if (t > PULL && t < FORGE_TICKS) {
+            double grow = Math.min(1, (t - PULL) / 20.0);
+            // 手の下に垂れる血
+            if (t % 2 == 0) drop(level, hand.add(0, -0.15, 0), 1, 0.04);
+            // 周りから渦を巻いて集まる血
+            double r = 0.6 * (1 - grow) + 0.08;
+            for (int i = 0; i < 3; i++) {
+                double a = t * 0.55 + i * 2.1;
+                dot(level, hand.add(right.scale(Math.cos(a) * r)).add(0, Math.sin(a) * r, 0), 1, 0.01);
+            }
+            // 武器の形が手元から伸びていく
+            int points = (int) (grow * 14);
+            for (int i = 0; i <= points; i++) {
+                double k = i / 14.0;
+                Vec3 at = style == Style.BLADE
+                        ? hand.add(forward.scale(k * 1.1)).add(0, k * 0.35, 0)
+                        : hand.add(forward.scale(k * 0.9)).add(right.scale(Math.sin(k * 9 + t * 0.4) * 0.18))
+                                .add(0, -k * k * 0.5, 0);
+                if (t % 2 == 0) dot(level, at, 1, 0.004);
+            }
+            if (t % 7 == 0) sound(p, SoundEvents.HONEY_BLOCK_SLIDE, 0.6F, 0.8F + (float) grow);
+        }
+        if (t >= FORGE_TICKS) {
+            FORGING.remove(p.getUUID());
+            Item item = BloodItems.weaponOf(style);
+            var inv = p.getInventory();
+            ItemStack stack = new ItemStack(item);
+            if (p.getMainHandItem().isEmpty()) inv.setItem(inv.getSelectedSlot(), stack);
+            else if (!inv.add(stack)) p.drop(stack, false);
+            sound(p, SoundEvents.AMETHYST_BLOCK_CHIME, 1.2F, 0.6F);
+            sound(p, SoundEvents.PLAYER_ATTACK_SWEEP, 0.8F, 1.2F);
+            burst(level, hand.add(forward.scale(0.5)).add(0, -0.3, 0), 30, 0.25, 0.6);
+        }
     }
 
     private static Vec3 lookPoint(ServerPlayer p, double range) {
@@ -242,7 +347,8 @@ public final class BloodMagic {
     }
 
     private static void burst(ServerLevel level, Vec3 pos, int count, double width, double height) {
-        level.sendParticles(RED, pos.x, pos.y + height / 2, pos.z, count, width, height / 2, width, 0);
+        level.sendParticles(RED, pos.x, pos.y + height / 2, pos.z, count / 2, width, height / 2, width, 0);
+        level.sendParticles(BloodParticles.DROP, pos.x, pos.y + height / 2, pos.z, (count + 1) / 2, width, height / 2, width, 0);
     }
 
     private static void pull(LivingEntity e, Vec3 to, double power) {
@@ -327,6 +433,7 @@ public final class BloodMagic {
     private static void tick(MinecraftServer server) {
         ticks++;
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            forge(p);
             BloodData d = data(p);
             ServerLevel level = p.level();
             long now = level.getGameTime();
@@ -348,14 +455,17 @@ public final class BloodMagic {
                 List<Drop> drops = DROPS.get(p.getUUID());
                 if (drops != null) {
                     drops.removeIf(x -> server.getLevel(x.level()) == null || now > x.until());
-                    for (Drop x : drops) if (x.level() == level.dimension()) burst(level, x.pos(), 6, 0.2, 0.05);
+                    for (Drop x : drops) if (x.level() == level.dimension()) {
+                        burst(level, x.pos(), 4, 0.2, 0.05);
+                        drop(level, x.pos().add(0, 0.6, 0), 1, 0.1);
+                    }
                 }
                 List<Mark> marks = MARKS.get(p.getUUID());
                 if (marks != null) {
                     marks.removeIf(m -> now > m.until());
                     for (Mark m : marks) {
                         if (level.getEntity(m.target()) instanceof LivingEntity e && e.isAlive()) {
-                            burst(level, e.position(), 4, 0.3, e.getBbHeight());
+                            drop(level, e.position().add(0, e.getBbHeight() * 0.6, 0), 2, 0.25);
                         }
                     }
                 }

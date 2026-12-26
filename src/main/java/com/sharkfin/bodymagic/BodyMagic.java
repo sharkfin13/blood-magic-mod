@@ -2,6 +2,7 @@ package com.sharkfin.bodymagic;
 
 import com.sharkfin.bodymagic.blood.BloodItems;
 import com.sharkfin.bodymagic.blood.BloodMagic;
+import com.sharkfin.bodymagic.blood.BloodParticles;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
 
@@ -17,6 +18,7 @@ public final class BodyMagic implements ModInitializer {
     public void onInitialize() {
         Net.register();
         BloodItems.register();
+        BloodParticles.register();
         BloodMagic.register();
     }
 }

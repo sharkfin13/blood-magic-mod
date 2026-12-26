@@ -39,6 +39,9 @@ public final class BodyMagicClient implements ClientModInitializer {
             blood = payload.blood();
             style = payload.style();
         });
+        ClientPlayNetworking.registerGlobalReceiver(Net.Forging.TYPE,
+                (payload, context) -> ForgeAnim.start(payload.entityId()));
+        DropParticle.register();
         HudElementRegistry.addLast(BodyMagic.id("blood"), (g, delta) -> hud(g));
         Updater.register();
     }

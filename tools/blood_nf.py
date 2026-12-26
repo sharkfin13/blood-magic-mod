@@ -13,19 +13,10 @@ def mix(a, b, k):
     return tuple(int(a[i] + (b[i] - a[i]) * k) for i in range(3)) + (255,)
 
 
-def shade(x, y, deep, body, shine):
-    """gen.pyと同じ流れる血の模様(16ごとにくり返す)"""
-    t = TAU / 16
-    wave = math.sin(t * y + 2 * math.sin(t * x)) * 0.6 + math.sin(t * (2 * x + y)) * 0.4
-    color = mix(deep, body, wave * 0.5 + 0.5)
-    gloss = math.sin(t * (y * 2 + 3 * math.sin(t * x))) + math.sin(t * x * 3)
-    return mix(color, shine, (gloss - 1.35) * 1.8) if gloss > 1.35 else color
-
-
 # 血の筋: z方向に長さ1の、両端が丸い管(元の立方体と同じ大きさ)
 SIDES = 10
-PROFILE = [(-0.58, 0.04), (-0.54, 0.30), (-0.44, 0.50), (-0.2, 0.55), (0.2, 0.55), (0.44, 0.50), (0.54, 0.30),
-           (0.58, 0.04)]
+PROFILE = [(-0.62, 0.16), (-0.58, 0.40), (-0.50, 0.53), (-0.2, 0.54), (0.2, 0.54), (0.50, 0.53), (0.58, 0.40),
+           (0.62, 0.16)]
 lines = ['mtllib blood_tube.mtl', 'o tube', 'usemtl blood']
 for i, (z, r) in enumerate(PROFILE):
     a, b = PROFILE[max(0, i - 1)], PROFILE[min(len(PROFILE) - 1, i + 1)]
@@ -46,16 +37,20 @@ with open(OUT + '/models/item/blood_tube.obj', 'w') as f:
 with open(OUT + '/models/item/blood_tube.mtl', 'w') as f:
     f.write('newmtl blood\nmap_Kd #blood\n')
 
-RES = 8  # 元の16ドットを128ドットに
+RES = 8
 for name, colors in [('blood_fluid', ((30, 0, 4), (108, 0, 10), (220, 66, 66))),
                      ('blood_clot', ((14, 0, 3), (46, 0, 7), (86, 4, 14))),
                      ('blood_edge', ((132, 0, 14), (196, 6, 26), (255, 104, 96)))]:
     size = 16 * RES
+    deep, body, shine = colors
     im = Image.new('RGBA', (size, size * 8))
     for frame in range(8):
         for x in range(size):
-            for y in range(size):
-                im.putpixel((x, frame * size + y), shade(x / RES, (y / RES - frame * 2) % 16, *colors))
+            # 模様は管のまわり方向だけにする(長さ方向に変えると、つなぎ目が数珠のように見える)
+            u = x / size * TAU
+            color = mix(deep, body, 0.55 + 0.45 * math.sin(u + frame * TAU / 8) * 0.6 + 0.2 * math.sin(3 * u))
+            gloss = max(0, math.cos(u - 1.9)) ** 14
+            im.paste(mix(color[:3], shine, gloss * 0.75), (x, frame * size, x + 1, (frame + 1) * size))
     im.save(f'{OUT}/textures/item/{name}.png')
     tex = f'bodymagic:item/{name}'
     with open(f'{OUT}/models/item/{name}.json', 'w') as f:

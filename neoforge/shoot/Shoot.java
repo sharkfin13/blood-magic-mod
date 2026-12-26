@@ -43,45 +43,45 @@ public class Shoot {
             command(mc, "gamerule doMobSpawning false");
             command(mc, "kill @e[type=!player]");
             command(mc, "tp @s ~ ~ ~ 0 10");
-            for (KeyMapping k : mc.options.keyMappings) {
-                if (k.getName().contains("epicfight")) System.out.println("[shoot] key " + k.getName() + " " + k.saveString());
-            }
+            command(mc, "bloodmagic mastery 600 100 100");
         }
-        if (t >= 90) mc.gui.getChat().clearMessages(false);
-        // エピックファイトは最初から戦闘モードなので、切り替えない
-        // 一人称で作る → 戻す → 正面から作る
-        if (t == 80) weapon(mc);
-        if (t > 80 && t <= 136 && t % 4 == 0) shot(mc, "bite1_" + t);
-        if (t == 138) weapon(mc);
-        if (t == 140) {
-            mc.options.fov().set(40);
+        if (t >= 90 && t < 1155) mc.gui.getChat().clearMessages(false);
+        if (t == 90) {
+            mc.options.fov().set(45);
             mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
         }
-        if (t == 146) weapon(mc);
-        if (t > 146 && t <= 202 && t % 4 == 0) shot(mc, "bite3_" + t);
-        if (t == 220 || t == 232 || t == 244) attack(mc, true);
-        if (t == 222 || t == 234 || t == 246) attack(mc, false);
-        if (t > 220 && t <= 260 && t % 3 == 0) shot(mc, "front_" + t);
-        if (t == 300) mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-        if (t == 320 || t == 332 || t == 344) attack(mc, true);
-        if (t == 322 || t == 334 || t == 346) attack(mc, false);
-        if (t > 320 && t <= 360 && t % 3 == 0) shot(mc, "back_" + t);
-        if (t == 390) {
+        // 6つの型を順番に作って、構えと攻撃を撮る
+        for (int i = 0; i < 6; i++) {
+            int k = t - (100 + i * 140);
+            if (k == 0 && i > 0) key(mc, "key.bodymagic.select");
+            if (k == 3) shot(mc, "select_" + i);
+            if (k == 8) weapon(mc);
+            if (k == 80) {
+                System.out.println("[shoot] type " + i + " holds " + mc.player.getMainHandItem());
+                shot(mc, "hold_" + i);
+            }
+            if (k == 84 || k == 96 || k == 108) attack(mc, true);
+            if (k == 86 || k == 98 || k == 110) attack(mc, false);
+            if (k > 84 && k <= 116 && k % 4 == 0) shot(mc, "swing_" + i + "_" + k);
+            if (k == 130) weapon(mc);
+        }
+        // 熟練度が増えることと、出血の確認(豚を斬る)
+        if (t == 945) {
             mc.options.fov().set(70);
             mc.options.setCameraType(CameraType.FIRST_PERSON);
+            command(mc, "bloodmagic mastery 250 40 35");
+            command(mc, "tp @s ~ ~ ~ 0 30");
+            for (int i = 0; i < 4; i++) key(mc, "key.bodymagic.select");
         }
-        if (t == 420) attack(mc, true);
-        if (t == 422) attack(mc, false);
-        if (t > 420 && t <= 436 && t % 3 == 0) shot(mc, "first_" + t);
-        // 剣の見た目の確認: 通常モードの一人称、持ち物画面、正面の拡大
-        if (t == 444) key(mc, "key.epicfight.switch_mode");
-        if (t == 480) shot(mc, "look_first");
-        if (t == 502) {
-            mc.options.fov().set(30);
-            mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
-        }
-        if (t == 530) shot(mc, "look_front");
-        if (t == 550) mc.stop();
+        if (t == 955) weapon(mc);
+        if (t == 1025) command(mc, "summon minecraft:iron_golem ~ ~ ~1.8 {NoAI:1b}");
+        if (t >= 1040 && t < 1140 && t % 20 == 0) attack(mc, true);
+        if (t >= 1040 && t < 1140 && t % 20 == 2) attack(mc, false);
+        if (t > 1040 && t <= 1140 && t % 10 == 5) shot(mc, "golem_" + t);
+        if (t == 1160) command(mc, "data get entity @e[type=iron_golem,limit=1] Health");
+        if (t == 1170) command(mc, "data get entity @s NeoForgeData.PlayerPersisted.bodymagic");
+        if (t == 1180) shot(mc, "data");
+        if (t == 1190) mc.stop();
     }
 
     private static void weapon(Minecraft mc) {

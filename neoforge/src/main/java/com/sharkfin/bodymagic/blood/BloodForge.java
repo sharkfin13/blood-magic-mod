@@ -1,6 +1,5 @@
 package com.sharkfin.bodymagic.blood;
 
-import com.sharkfin.bodymagic.BodyMagic;
 import com.sharkfin.bodymagic.Net;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -39,7 +38,12 @@ public final class BloodForge {
         final BloodShapes shapes = new BloodShapes();
         final BloodShapes floor = new BloodShapes();
         final BloodShapes weapon = new BloodShapes();
+        final Blade blade;
         int age;
+
+        Forge(Blade blade) {
+            this.blade = blade;
+        }
 
         void clear() {
             shapes.clear();
@@ -79,7 +83,7 @@ public final class BloodForge {
         if (!p.isAlive() || p.isSpectator()) return;
         var inv = p.getInventory();
         for (int i = 0; i < inv.getContainerSize(); i++) {
-            if (inv.getItem(i).is(BodyMagic.BLOOD_BLADE.get())) {
+            if (Blade.of(inv.getItem(i)) != null) {
                 inv.setItem(i, ItemStack.EMPTY);
                 p.displayClientMessage(Component.literal("武器を血に戻した"), true);
                 return;
@@ -90,7 +94,12 @@ public final class BloodForge {
             p.displayClientMessage(Component.literal("手が空いていないと噛めない"), true);
             return;
         }
-        FORGING.put(p.getUUID(), new Forge());
+        Blade blade = Mastery.selected(p);
+        if (!p.isCreative() && p.getHealth() <= blade.cost * 2) {
+            p.displayClientMessage(Component.literal("血が足りない"), true);
+            return;
+        }
+        FORGING.put(p.getUUID(), new Forge(blade));
         p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, FORGE_TICKS, 2, false, false, false));
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new Net.Forging(p.getId()));
     }
@@ -169,6 +178,9 @@ public final class BloodForge {
         Vec3 feet = p.position().add(0, 0.08, 0);
 
         if (t == BITE) {
+            // 代償: 自分の血(体力)を使う
+            if (!p.isCreative()) p.setHealth(Math.max(1, p.getHealth() - f.blade.cost * 2));
+            Mastery.add(p, "blood", f.blade.cost);
             sound(p, SoundEvents.FOX_BITE, 1.0F, 0.8F);
             drop(level, mouth, 10, 0.05);
         }
@@ -214,7 +226,7 @@ public final class BloodForge {
         floor.end();
         weapon.end();
         if (t == FORGE_TICKS) {
-            Item item = BodyMagic.BLOOD_BLADE.get();
+            Item item = f.blade.item.get();
             var inv = p.getInventory();
             ItemStack stack = new ItemStack(item);
             if (p.getMainHandItem().isEmpty()) inv.setItem(inv.selected, stack);

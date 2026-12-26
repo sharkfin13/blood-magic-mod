@@ -21,11 +21,16 @@ public final class BodyMagicClient {
     /** Rはエピックファイトの戦闘モード切り替えなので、Vにする */
     private static final KeyMapping WEAPON = new KeyMapping("key.bodymagic.weapon", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_V, "key.category.bodymagic.blood");
+    private static final KeyMapping SELECT = new KeyMapping("key.bodymagic.select", InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_B, "key.category.bodymagic.blood");
     /** 作る間だけ通常モードにしたので、終わったら戻す */
     private static boolean restore;
 
     public static void register(IEventBus bus) {
-        bus.addListener((RegisterKeyMappingsEvent event) -> event.register(WEAPON));
+        bus.addListener((RegisterKeyMappingsEvent event) -> {
+            event.register(WEAPON);
+            event.register(SELECT);
+        });
         bus.addListener((RegisterParticleProvidersEvent event) -> event.registerSpriteSet(BloodRegistry.DROP.get(),
                 sprites -> (type, level, x, y, z, xd, yd, zd) -> DropParticle.create(level, x, y, z, sprites)));
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick());
@@ -40,6 +45,7 @@ public final class BodyMagicClient {
             return;
         }
         while (WEAPON.consumeClick()) PacketDistributor.sendToServer(new Net.Weapon(0));
+        while (SELECT.consumeClick()) PacketDistributor.sendToServer(new Net.Select(0));
         // 戦闘モードの体の動きには噛む動きがないので、作る間だけ通常モードで見せる
         LocalPlayerPatch patch = EpicFightCapabilities.getEntityPatch(mc.player, LocalPlayerPatch.class);
         if (patch == null) return;

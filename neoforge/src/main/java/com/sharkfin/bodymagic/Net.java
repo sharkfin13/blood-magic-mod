@@ -1,6 +1,7 @@
 package com.sharkfin.bodymagic;
 
 import com.sharkfin.bodymagic.blood.BloodForge;
+import com.sharkfin.bodymagic.blood.Mastery;
 import com.sharkfin.bodymagic.client.ForgeAnim;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -24,6 +25,18 @@ public final class Net {
         }
     }
 
+    /** クライアント→サーバー。次に作る型を切り替える */
+    public record Select(int unused) implements CustomPacketPayload {
+        public static final Type<Select> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "select"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Select> CODEC =
+                StreamCodec.composite(ByteBufCodecs.VAR_INT, Select::unused, Select::new);
+
+        @Override
+        public Type<Select> type() {
+            return TYPE;
+        }
+    }
+
     /** サーバー→クライアント。手を噛んで武器を作り始めた人 */
     public record Forging(int entityId) implements CustomPacketPayload {
         public static final Type<Forging> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "forging"));
@@ -40,6 +53,9 @@ public final class Net {
         PayloadRegistrar registrar = event.registrar("1");
         registrar.playToServer(Weapon.TYPE, Weapon.CODEC, (payload, context) -> {
             if (context.player() instanceof ServerPlayer p) BloodForge.toggle(p);
+        });
+        registrar.playToServer(Select.TYPE, Select.CODEC, (payload, context) -> {
+            if (context.player() instanceof ServerPlayer p) Mastery.cycle(p);
         });
         registrar.playToClient(Forging.TYPE, Forging.CODEC, (payload, context) -> ForgeAnim.start(payload.entityId()));
     }

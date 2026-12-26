@@ -73,12 +73,27 @@ public class Shoot {
         if (t == 420) attack(mc, true);
         if (t == 422) attack(mc, false);
         if (t > 420 && t <= 436 && t % 3 == 0) shot(mc, "first_" + t);
-        if (t == 460) mc.stop();
+        // 剣の見た目の確認: 通常モードの一人称、持ち物画面、正面の拡大
+        if (t == 444) key(mc, "key.epicfight.switch_mode");
+        if (t == 480) shot(mc, "look_first");
+        if (t == 482) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+        if (t == 500) shot(mc, "look_inventory");
+        if (t == 502) {
+            mc.setScreen(null);
+            mc.options.fov().set(30);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+        }
+        if (t == 530) shot(mc, "look_front");
+        if (t == 550) mc.stop();
     }
 
     private static void weapon(Minecraft mc) {
+        key(mc, "key.bodymagic.weapon");
+    }
+
+    private static void key(Minecraft mc, String name) {
         for (KeyMapping k : mc.options.keyMappings) {
-            if (k.getName().equals("key.bodymagic.weapon")) KeyMapping.click(k.getKey());
+            if (k.getName().equals(name)) KeyMapping.click(k.getKey());
         }
     }
 

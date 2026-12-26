@@ -355,15 +355,6 @@ public final class BloodMagic {
             if (t % 2 == 0) drop(level, hand.add(0, -0.08, 0), 3, 0.07);
         }
         if (t == 22) sound(p, SoundEvents.RESPAWN_ANCHOR_CHARGE, 0.9F, 1.3F);
-        // 手の中で血の塊がふくれて脈打つ
-        if (t >= BITE + 2 && t < 36) {
-            double r = Math.min(1, (t - BITE) / 8.0) * (0.14 + 0.05 * Math.sin(t * 1.5));
-            for (int i = 0; i < 3; i++) {
-                double a = t * 0.5 + i * 1.05;
-                Vec3 half = new Vec3(Math.cos(a), Math.sin(a * 1.7) * 0.6, Math.sin(a)).normalize().scale(r / 2);
-                shapes.seg(level, hand.subtract(half), hand.add(half), r, i == 0 ? BloodItems.CLOT : BloodItems.FLUID);
-            }
-        }
         // 根元から切っ先へ、立体の武器が伸びる
         if (t >= 24 && t < FORGE_TICKS) {
             double grow = Math.max(0.05, Math.min(1, (t - 24) / 17.0));

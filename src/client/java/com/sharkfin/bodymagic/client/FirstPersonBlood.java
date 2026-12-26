@@ -72,15 +72,6 @@ public final class FirstPersonBlood {
                 }
             }
         }
-        // 脈打つ血の塊
-        if (t < 36) {
-            double r = Math.min(1, (t - 12) / 8.0) * (0.06 + 0.018 * Math.sin(t * 1.5));
-            for (int i = 0; i < 3; i++) {
-                double a = t * 0.5 + i * 1.05;
-                Vec3 half = new Vec3(Math.cos(a), Math.sin(a * 1.7) * 0.6, Math.sin(a)).normalize().scale(r / 2);
-                c.seg(HAND.subtract(half), HAND.add(half), r, i == 0);
-            }
-        }
         // 垂れてちぎれる血
         for (int i = 0; i < 3; i++) {
             double k = ((t + i * 3) % 9) / 9.0;

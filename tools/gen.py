@@ -276,13 +276,13 @@ for kind in ('slash', 'lash'):
 def key(tick, ease, ra, la, body, rl, ll, head=0):
     arm = lambda a: {'pitch': a[0], 'yaw': a[1], 'roll': a[2], 'bend': a[3]}
     yaw, lean, y, z = body
-    lean *= 0.7          # 深すぎると頭が胴に埋まる
+    lean *= 0.2          # 胴は少し曲げるだけで十分。深いと二つ折りになる
     return {'tick': tick, 'easing': ease, 'rightArm': arm(ra), 'leftArm': arm(la),
             'body': {'yaw': yaw, 'bend': lean, 'y': y, 'z': z},
-            'head': {'yaw': head, 'pitch': -lean * 0.6},
+            'head': {'yaw': head, 'pitch': -lean},   # 顔は前を向いたまま
             # 体をひねっても足は前を向いたまま踏ん張る
-            'rightLeg': {'pitch': rl[0], 'yaw': -yaw * 0.8, 'bend': rl[1]},
-            'leftLeg': {'pitch': ll[0], 'yaw': -yaw * 0.8, 'bend': ll[1]}}
+            'rightLeg': {'pitch': rl[0] * 0.8, 'yaw': -yaw * 0.8, 'bend': rl[1] * 0.6},
+            'leftLeg': {'pitch': ll[0] * 0.8, 'yaw': -yaw * 0.8, 'bend': ll[1] * 0.6}}
 
 
 REST = ((0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0), (0, 0))

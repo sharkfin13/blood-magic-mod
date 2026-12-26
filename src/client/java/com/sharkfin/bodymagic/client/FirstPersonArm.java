@@ -12,8 +12,8 @@ import org.joml.Vector3f;
 /** 一人称で、血の武器を握っている腕を描く */
 public final class FirstPersonArm {
     /** 柄を握る位置と、そこから見たひじの向き(画面の右下・手前) */
-    private static final Vector3f GRIP = new Vector3f(0.58F, -0.43F, -0.75F);
-    private static final Vector3f ELBOW = new Vector3f(0.3F, -0.42F, 0.38F);
+    private static final Vector3f GRIP = new Vector3f(0.61F, -0.43F, -0.77F);
+    private static final Vector3f ELBOW = new Vector3f(0.28F, -0.52F, 0.24F);
 
     @SuppressWarnings("unchecked")
     public static void draw(AbstractClientPlayer player, PoseStack pose, SubmitNodeCollector collector, int light) {
@@ -24,7 +24,8 @@ public final class FirstPersonArm {
         pose.translate(GRIP.x, GRIP.y, GRIP.z);
         // 腕の模型は+Y側が手先なので、ひじから手へ向ける
         pose.mulPose(new Quaternionf().rotationTo(new Vector3f(0, 1, 0), new Vector3f(ELBOW).negate().normalize()));
-        pose.translate(0.375F, -0.68F, 0);
+        pose.scale(0.48F, 0.9F, 0.48F); // 細くして、武器が隠れないように
+        pose.translate(0.375F, -0.7F, 0);
         renderer.renderRightHand(pose, collector, light, player.getSkin().body().texturePath(),
                 player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE));
         pose.popPose();

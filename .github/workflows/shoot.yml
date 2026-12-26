@@ -32,7 +32,7 @@ jobs:
           json.dump(d, open(p, 'w', encoding='utf-8'), ensure_ascii=False)
           PY
           echo "loom { runs { client { vmArg '-Dfabric.client.gametest' } } }" >> build.gradle
-          printf 'onboardAccessibility:false\npauseOnLostFocus:false\ntutorialStep:none\nrenderDistance:4\nsimulationDistance:5\nsoundCategory_master:0.0\n' > run/options.txt
+          printf 'onboardAccessibility:false\npauseOnLostFocus:false\ntutorialStep:none\nrenderDistance:2\nsimulationDistance:5\nsoundCategory_master:0.0\n' > run/options.txt
       - name: Run Minecraft and take screenshots
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'

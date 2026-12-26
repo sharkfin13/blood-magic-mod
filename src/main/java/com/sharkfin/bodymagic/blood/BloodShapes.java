@@ -5,6 +5,7 @@ import com.sharkfin.bodymagic.mixin.DisplayInvoker;
 import com.sharkfin.bodymagic.mixin.ItemDisplayInvoker;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Brightness;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -59,6 +60,14 @@ final class BloodShapes {
         size = Math.max(size, 0.001);
         place(level, pos, BloodItems.SPLAT, new Transformation(new Vector3f(), new Quaternionf().rotationY((float) turn),
                 new Vector3f((float) size, 1, (float) size), new Quaternionf()));
+    }
+
+    /** 暗い所でも光って見える平らな1枚(斬撃の軌跡) */
+    void sheet(ServerLevel level, Vec3 pos, Item item, Quaternionf turn, double scale) {
+        int index = used;
+        place(level, pos, item, new Transformation(new Vector3f(), turn,
+                new Vector3f((float) scale, 1, (float) scale), new Quaternionf()));
+        ((DisplayInvoker) parts.get(index)).bodymagic$brightness(Brightness.FULL_BRIGHT);
     }
 
     private void place(ServerLevel level, Vec3 pos, Item item, Transformation transformation) {

@@ -1,6 +1,6 @@
 """武器の絵を作る(16x16)"""
 import os
-from PIL import Image
+from PIL import Image, ImageDraw
 
 OUT = 'src/main/resources/assets/bodymagic/textures/item'
 os.makedirs(OUT, exist_ok=True)
@@ -167,3 +167,104 @@ for i, (x, y) in enumerate(path):
     whip.append(box(x, y - w / 2, y + w / 2, w, w, 'e' if i % 9 < 2 else 'r' if i % 9 < 5 else 'd'))
 whip.append(box(path[-1][0], path[-1][1], path[-1][1] + 2, 0.5, 0.5, 'e'))
 held('blood_whip', whip)
+
+# 斬撃の軌跡: 平らな1枚に描いたなめらかな三日月。コマを切り替えて、振り抜いて散らす
+SIZE = 256
+FRAMES = [(0.0, 0.5, 0.0), (0.0, 0.88, 0.0), (0.1, 1.0, 0.0), (0.34, 1.0, 0.36), (0.58, 1.0, 0.62)]  # 尾, 先, 崩れ
+STOPS = [(0.0, (255, 236, 232, 255)), (0.09, (255, 92, 96, 255)), (0.28, (226, 10, 36, 250)),
+         (0.62, (138, 0, 18, 245)), (1.0, (72, 0, 8, 0))]
+
+
+def shade(v):
+    for (a, ca), (b, cb) in zip(STOPS, STOPS[1:]):
+        if v <= b:
+            k = (v - a) / (b - a)
+            return [ca[i] + (cb[i] - ca[i]) * k for i in range(4)]
+    return list(STOPS[-1][1])
+
+
+def noise_field(seed, cells):
+    """なめらかな乱れ(0〜1)"""
+    rng = random.Random(seed)
+    g = [[rng.random() for _ in range(cells + 2)] for _ in range(cells + 2)]
+
+    def at(x, y):
+        gx, gy = x * cells / SIZE, y * cells / SIZE
+        ix, iy = int(gx), int(gy)
+        fx, fy = gx - ix, gy - iy
+        top = g[iy][ix] * (1 - fx) + g[iy][ix + 1] * fx
+        bottom = g[iy + 1][ix] * (1 - fx) + g[iy + 1][ix + 1] * fx
+        return top * (1 - fy) + bottom * fy
+
+    return at
+
+
+def slash(frame, whip):
+    tail, head, broken = FRAMES[frame]
+    holes = noise_field(5, 22)
+    full = 0.13 if whip else 0.4
+    outer = 0.86
+    im = Image.new('RGBA', (SIZE, SIZE))
+    px = im.load()
+    for y in range(SIZE):
+        for x in range(SIZE):
+            X, Y = (x + 0.5) / SIZE * 2 - 1, 1 - (y + 0.5) / SIZE * 2
+            r = math.hypot(X, Y)
+            s = (100 - math.degrees(math.atan2(X, Y))) / 200  # 弧の上の位置。右が0、左が1
+            u = (s - tail) / (head - tail)
+            if not 0 < u < 1:
+                continue
+            body = math.sin(math.pi * u ** 1.35) ** 0.8
+            width = full * body
+            rim = outer + (0.075 * math.sin(s * 15 + frame * 1.9) * math.sin(math.pi * s) if whip else 0)
+            d = rim - r
+            fade = min(1.0, 0.55 + u * 0.9)
+            if 0 <= d <= width and width > 0.004:
+                v = d / width
+                color = shade(v)
+                # 勢いの筋: 弧に沿った濃淡と、内側のほうの切れ目
+                line = math.sin(r * 118 + s * 3) + math.sin(r * 71 + 1.7)
+                if v > 0.16:
+                    color[0] *= 1 + 0.16 * line
+                    if v > 0.45 and line < -0.7:
+                        color[3] *= 0.4
+                color[3] *= fade
+            elif -0.07 < d < 0 and body > 0.05:
+                color = [255, 26, 48, 120 * (1 + d / 0.07) * body * fade]  # 外側のにじむ光
+            else:
+                continue
+            if broken:
+                n = holes(x, y) - (1 - u) * 0.18
+                if n < broken * 0.9:
+                    continue
+                if n < broken * 0.9 + 0.06:
+                    color = [255, 70, 80, color[3]]
+            px[x, y] = tuple(max(0, min(255, int(c))) for c in color)
+    # 勢いで外へ飛ぶ血
+    draw = ImageDraw.Draw(im)
+    rng = random.Random(31)
+    for i in range(16 if whip else 30):
+        s = rng.random()
+        out = outer + 0.015 + rng.random() * 0.05 + frame * 0.012
+        size = rng.uniform(1.2, 3.6) * (1 - frame * 0.12)
+        if not tail * 0.6 < s < head:
+            continue
+        a = math.radians(100 - 200 * s)
+        x, y = (math.sin(a) * out + 1) * SIZE / 2, (1 - math.cos(a) * out) * SIZE / 2
+        tx, ty = math.cos(a), math.sin(a)  # 弧に沿う向き
+        draw.line([(x + tx * size * 2.6, y + ty * size * 2.6), (x, y)], fill=(150, 0, 20, 230), width=max(1, int(size)))
+        draw.ellipse([x - size, y - size, x + size, y + size], fill=(222, 12, 38, 255))
+    return im
+
+
+flat_up = {'uv': [0, 0, 16, 16], 'texture': '#s'}
+flat_down = {'uv': [0, 16, 16, 0], 'texture': '#s'}
+for kind in ('slash', 'lash'):
+    for frame in range(len(FRAMES)):
+        name = f'blood_{kind}{frame}'
+        slash(frame, kind == 'lash').save(f'{ASSETS}/textures/item/{name}.png')
+        write(f'{ASSETS}/models/item/{name}.json', {
+            'textures': {'s': f'bodymagic:item/{name}', 'particle': f'bodymagic:item/{name}'},
+            'elements': [{'from': [-16, 8, -16], 'to': [32, 8, 32], 'faces': {'up': flat_up, 'down': flat_down}}]})
+        write(f'{ASSETS}/items/{name}.json',
+              {'model': {'type': 'minecraft:model', 'model': f'bodymagic:item/{name}'}})

@@ -87,6 +87,9 @@ public class Shoot implements FabricClientGameTest {
                 ClientPlayNetworking.send(new Net.Action(1, Style.BLADE.ordinal()));
             });
             context.waitTicks(40);
+            // 型がもう刃なら欠片が残るので、手を空けてから作る
+            world.getServer().runCommand("clear @a");
+            context.waitTicks(10);
             context.runOnClient(mc -> ClientPlayNetworking.send(new Net.Action(0, 0)));
             context.waitTicks(100);
             for (int step = 0; step < 3; step++) {

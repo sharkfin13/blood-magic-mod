@@ -128,7 +128,7 @@ public final class BloodForge {
 
     /** 地面に血を飛び散らせる */
     private static void splash(ServerPlayer p, Vec3 pos, int count, double spread, double size) {
-        ServerLevel level = p.level();
+        ServerLevel level = p.serverLevel();
         var random = level.getRandom();
         Splash splash = new Splash(level.getGameTime() + 80);
         splash.shapes.begin();
@@ -159,7 +159,7 @@ public final class BloodForge {
         floor.begin();
         BloodShapes weapon = f.weapon;
         weapon.begin();
-        ServerLevel level = p.level();
+        ServerLevel level = p.serverLevel();
         float yaw = p.getYRot() * ((float) Math.PI / 180F);
         Vec3 forward = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
         Vec3 right = new Vec3(-forward.z, 0, forward.x);

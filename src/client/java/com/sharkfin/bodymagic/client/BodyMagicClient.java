@@ -66,6 +66,15 @@ public final class BodyMagicClient implements ClientModInitializer {
             g.fill(0, edge, edge, h - edge, color);
             g.fill(w - edge, edge, w, h - edge, color);
         }
+        // 血を固めている間は画面の上下が赤くにじみ、固まった瞬間に光る
+        float t = ForgeAnim.time(mc.player.getId());
+        if (t > 16 && t < 46) {
+            int a = (int) (Math.min(1F, (t - 16) / 24F) * 70);
+            g.fillGradient(0, 0, w, h / 4, a << 24 | 0x8A0010, 0x008A0010);
+            g.fillGradient(0, h - h / 4, w, h, 0x008A0010, a << 24 | 0x8A0010);
+        } else if (t >= 46 && t < 52) {
+            g.fill(0, 0, w, h, (int) ((52 - t) / 6F * 110) << 24 | 0xB00018);
+        }
         int x = 8;
         int y = h - 22;
         g.drawString(mc.font, "血 " + blood + "  型:" + Style.of(style).label + (style == 0 ? " (Kで選ぶ)" : ""), x, y - 11, 0xFFFF9AA2);

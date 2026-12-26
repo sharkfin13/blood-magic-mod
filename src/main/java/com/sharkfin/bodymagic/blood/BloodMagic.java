@@ -8,7 +8,9 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.particles.DustColorTransitionOptions;
 import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -210,7 +212,27 @@ public final class BloodMagic {
         level.sendParticles(BloodParticles.DROP, pos.x, pos.y, pos.z, count, spread, spread, spread, 0);
     }
 
-    /** 噛む → 血が滴る → 手を前に出して血を集める → 武器になる */
+    /** 明るい赤から黒っぽい赤に変わる粒(固まっていく血) */
+    private static final DustColorTransitionOptions CLOT = new DustColorTransitionOptions(0xE0203A, 0x3A0008, 0.8F);
+    private static final DustColorTransitionOptions EDGE = new DustColorTransitionOptions(0xFF5A6A, 0x8A0A18, 0.5F);
+
+    private static void put(ServerLevel level, ParticleOptions particle, Vec3 pos) {
+        level.sendParticles(particle, pos.x, pos.y, pos.z, 1, 0, 0, 0, 0);
+    }
+
+    /** 足元などに描く輪。turnで回る */
+    private static void ring(ServerLevel level, ParticleOptions particle, Vec3 center, double radius, int points, double turn) {
+        for (int i = 0; i < points; i++) {
+            double a = Math.PI * 2 * i / points + turn;
+            put(level, particle, center.add(Math.cos(a) * radius, 0, Math.sin(a) * radius));
+        }
+    }
+
+    private static void line(ServerLevel level, ParticleOptions particle, Vec3 from, Vec3 to, int points) {
+        for (int i = 0; i <= points; i++) put(level, particle, from.lerp(to, (double) i / points));
+    }
+
+    /** 噛む → 血の陣 → 血の渦が手に昇る → 根元から武器が伸びる → 固まって衝撃波 */
     private static void forge(ServerPlayer p) {
         Forge f = FORGING.get(p.getUUID());
         if (f == null) return;
@@ -224,57 +246,104 @@ public final class BloodMagic {
         float yaw = p.getYRot() * ((float) Math.PI / 180F);
         Vec3 forward = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
         Vec3 right = new Vec3(-forward.z, 0, forward.x);
+        Vec3 up = new Vec3(0, 1, 0);
         Vec3 mouth = p.getEyePosition().add(forward.scale(0.45)).add(0, -0.3, 0);
         Vec3 hand = p.position().add(0, p.getBbHeight() * 0.68, 0).add(forward.scale(0.75)).add(right.scale(0.34));
+        Vec3 feet = p.position().add(0, 0.08, 0);
 
         if (t == BITE) {
             sound(p, SoundEvents.FOX_BITE, 1.0F, 0.8F);
-            drop(level, mouth, 8, 0.05);
+            drop(level, mouth, 10, 0.05);
         }
-        if (t > BITE && t < PULL && t % 2 == 0) {
-            drop(level, mouth.add(0, -0.05, 0), 3, 0.04);
+        if (t > BITE && t < PULL) drop(level, mouth.add(0, -0.05, 0), 2, 0.04);
+        // 心臓の音がだんだん速くなる
+        if (t == 14 || t == 24 || t == 32 || t == 38 || t == 42) {
+            sound(p, SoundEvents.WARDEN_HEARTBEAT, 1.6F, 0.8F + t * 0.012F);
         }
-        if (t == PULL) {
-            sound(p, SoundEvents.HONEY_BLOCK_BREAK, 0.9F, 1.4F);
-            // 口元から前に出した手まで、血が弧を描く
-            for (int i = 0; i <= 12; i++) {
-                double k = i / 12.0;
-                dot(level, mouth.lerp(hand, k).add(0, Math.sin(k * Math.PI) * 0.18, 0), 2, 0.015);
+        // 落ちた血が足元で陣になる
+        if (t >= 16 && t < FORGE_TICKS && t % 2 == 0) {
+            double open = Math.min(1, (t - 16) / 8.0);
+            ring(level, CLOT, feet, 1.25 * open, 28, t * 0.09);
+            ring(level, EDGE, feet, 0.8 * open, 16, -t * 0.14);
+            if (t >= 24) {
+                for (int i = 0; i < 6; i++) {
+                    double a = Math.PI / 3 * i + t * 0.04;
+                    double n = a + Math.PI * 2 / 3;
+                    line(level, EDGE, feet.add(Math.cos(a) * 1.25, 0, Math.sin(a) * 1.25),
+                            feet.add(Math.cos(n) * 1.25, 0, Math.sin(n) * 1.25), 7);
+                }
             }
         }
-        if (t > PULL && t < FORGE_TICKS) {
-            double grow = Math.min(1, (t - PULL) / 20.0);
-            // 手の下に垂れる血
-            if (t % 2 == 0) drop(level, hand.add(0, -0.15, 0), 1, 0.04);
-            // 周りから渦を巻いて集まる血
-            double r = 0.6 * (1 - grow) + 0.08;
-            for (int i = 0; i < 3; i++) {
-                double a = t * 0.55 + i * 2.1;
-                dot(level, hand.add(right.scale(Math.cos(a) * r)).add(0, Math.sin(a) * r, 0), 1, 0.01);
+        // 陣から2本の血の筋が渦を巻いて手に昇る
+        if (t >= 20 && t < 40) {
+            double head = Math.min(1, (t - 20) / 9.0);
+            for (int s = 0; s < 2; s++) {
+                for (int i = 0; i <= 14; i++) {
+                    double k = head * i / 14.0;
+                    double a = k * 8 + t * 0.6 + s * Math.PI;
+                    double r = 1.1 * (1 - k) + 0.07;
+                    Vec3 center = feet.lerp(hand, k);
+                    put(level, i > 11 ? EDGE : CLOT, center.add(Math.cos(a) * r, 0, Math.sin(a) * r));
+                }
             }
-            // 武器の形が手元から伸びていく
-            int points = (int) (grow * 14);
-            for (int i = 0; i <= points; i++) {
-                double k = i / 14.0;
-                Vec3 at = style == Style.BLADE
-                        ? hand.add(forward.scale(k * 1.1)).add(0, k * 0.35, 0)
-                        : hand.add(forward.scale(k * 0.9)).add(right.scale(Math.sin(k * 9 + t * 0.4) * 0.18))
-                                .add(0, -k * k * 0.5, 0);
-                if (t % 2 == 0) dot(level, at, 1, 0.004);
-            }
-            if (t % 7 == 0) sound(p, SoundEvents.HONEY_BLOCK_SLIDE, 0.6F, 0.8F + (float) grow);
+            if (t % 3 == 0) dot(level, hand, 6, 0.12);
         }
-        if (t >= FORGE_TICKS) {
-            FORGING.remove(p.getUUID());
+        if (t == 22) sound(p, SoundEvents.RESPAWN_ANCHOR_CHARGE, 0.9F, 1.3F);
+        // 根元から切っ先へ武器が伸びる
+        if (t >= 28 && t < FORGE_TICKS) {
+            double grow = Math.min(1, (t - 28) / 13.0);
+            Vec3 tip;
+            if (style == Style.BLADE) {
+                Vec3 dir = forward.add(up.scale(0.75)).normalize();
+                Vec3 side = dir.cross(right).normalize();
+                tip = hand.add(dir.scale(1.6 * grow));
+                line(level, CLOT, hand, tip, (int) (18 * grow) + 1);
+                // 刃の両側。先に行くほど細くなる
+                for (int i = 0; i <= (int) (14 * grow); i++) {
+                    double k = i / 14.0;
+                    Vec3 at = hand.add(dir.scale(1.6 * k));
+                    double w = 0.11 * (1 - k * k);
+                    put(level, EDGE, at.add(side.scale(w)));
+                    put(level, EDGE, at.add(side.scale(-w)));
+                }
+                // 鍔
+                double guard = Math.min(1, grow * 3) * 0.28;
+                line(level, CLOT, hand.add(side.scale(-guard)), hand.add(side.scale(guard)), 6);
+            } else {
+                int points = (int) (30 * grow);
+                Vec3 last = hand;
+                for (int i = 0; i <= points; i++) {
+                    double k = i / 30.0;
+                    double a = k * 11 - t * 0.7;
+                    double r = 0.38 * Math.sin(Math.PI * k);
+                    last = hand.add(forward.scale(k * 1.9)).add(right.scale(Math.cos(a) * r))
+                            .add(up.scale(Math.sin(a) * r - k * k * 0.35));
+                    put(level, i % 4 == 0 ? EDGE : CLOT, last);
+                }
+                tip = last;
+            }
+            // 切っ先で火花のように血が弾ける
+            dot(level, tip, 3, 0.09);
+            if (t % 3 == 0) sound(p, SoundEvents.HONEY_BLOCK_SLIDE, 0.6F, 0.8F + (float) grow);
+        }
+        if (t == FORGE_TICKS) {
             Item item = BloodItems.weaponOf(style);
             var inv = p.getInventory();
             ItemStack stack = new ItemStack(item);
             if (p.getMainHandItem().isEmpty()) inv.setItem(inv.getSelectedSlot(), stack);
             else if (!inv.add(stack)) p.drop(stack, false);
-            sound(p, SoundEvents.AMETHYST_BLOCK_CHIME, 1.2F, 0.6F);
-            sound(p, SoundEvents.PLAYER_ATTACK_SWEEP, 0.8F, 1.2F);
-            burst(level, hand.add(forward.scale(0.5)).add(0, -0.3, 0), 30, 0.25, 0.6);
+            sound(p, SoundEvents.AMETHYST_BLOCK_CHIME, 1.4F, 0.5F);
+            sound(p, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.7F);
+            sound(p, SoundEvents.ANVIL_LAND, 0.35F, 1.8F);
+            drop(level, hand, 30, 0.35);
         }
+        // 固まった瞬間の衝撃波
+        if (t >= FORGE_TICKS) {
+            double k = t - FORGE_TICKS;
+            ring(level, CLOT, feet.add(0, 0.05, 0), 1.25 + k * 0.55, 36 + (int) k * 8, 0);
+            if (k < 3) ring(level, EDGE, p.position().add(0, 1.0, 0), 0.5 + k * 0.6, 24, 0);
+        }
+        if (t >= FORGE_TICKS + 4) FORGING.remove(p.getUUID());
     }
 
     private static Vec3 lookPoint(ServerPlayer p, double range) {

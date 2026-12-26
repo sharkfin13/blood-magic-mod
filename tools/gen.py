@@ -310,5 +310,9 @@ COMBOS = {
 for name, keys in COMBOS.items():
     start = key(0, 'linear', *REST)
     end = key(13, 'inoutsine', *REST)
+    follow = keys[-1]
+    keys = keys + [dict(follow, tick=follow['tick'] + 2, easing='outsine')]   # 振り抜いた形で一瞬止めて重さを出す
+    for k, tip in zip([start] + keys + [end], (0, 20, 80, 85, 80, 0)):
+        k['rightItem'] = {'pitch': tip}
     write(f'{ASSETS}/player_animations/{name}.json', {'name': name, 'version': 2, 'emote': {
         'beginTick': 0, 'endTick': 13, 'stopTick': 14, 'degrees': True, 'moves': [start] + keys + [end]}})

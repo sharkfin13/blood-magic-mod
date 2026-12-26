@@ -12,17 +12,33 @@ public final class ComboAnim {
     private static final float INSPECT = 70;
     private static long inspectStart = -1000;
 
-    // 一人称: {時刻, x, y, z, X回転, Y回転, Z回転}
+    // 一人称: {時刻, x, y, z, X回転, Y回転, Z回転, つなぎ方(0=なめらか 1=加速 2=減速)}。ためて、一気に振り抜いて、重く戻す
     private static final float[][][] FIRST = {
             { // 横斬り(右から左)
-                    {0, 0, 0, 0, 0, 0, 0}, {2, 0.05F, 0.12F, 0, -8, -20, -45}, {4.5F, -0.45F, 0.2F, -0.15F, -30, 25, 55},
-                    {6.5F, -0.65F, 0.12F, -0.1F, -35, 35, 75}, {11, 0, 0, 0, 0, 0, 0}},
+                    {0, 0, 0, 0, 0, 0, 0, 0}, {2, 0.22F, 0.2F, 0.08F, -5, -35, -70, 2}, {4, -0.75F, 0.16F, -0.25F, -55, 35, 85, 1},
+                    {6.5F, -0.88F, 0.06F, -0.18F, -60, 45, 100, 2}, {11, 0, 0, 0, 0, 0, 0, 0}},
             { // 返し斬り(左から右)
-                    {0, 0, 0, 0, 0, 0, 0}, {2, -0.5F, 0.18F, -0.05F, -10, 20, 60}, {4.5F, -0.25F, 0.22F, -0.15F, -30, -15, -20},
-                    {6.5F, -0.02F, 0.12F, -0.1F, -35, -25, -55}, {11, 0, 0, 0, 0, 0, 0}},
+                    {0, 0, 0, 0, 0, 0, 0, 0}, {2, -0.72F, 0.24F, 0, -10, 35, 90, 2}, {4, 0.12F, 0.18F, -0.25F, -55, -30, -65, 1},
+                    {6.5F, 0.22F, 0.06F, -0.18F, -60, -40, -85, 2}, {11, 0, 0, 0, 0, 0, 0, 0}},
             { // 振り下ろし
-                    {0, 0, 0, 0, 0, 0, 0}, {2.5F, -0.25F, 0.42F, 0.05F, 40, 0, 12}, {5, -0.35F, 0.1F, -0.35F, -75, 0, 18},
-                    {7.5F, -0.35F, -0.2F, -0.35F, -105, 0, 20}, {11, 0, 0, 0, 0, 0, 0}}};
+                    {0, 0, 0, 0, 0, 0, 0, 0}, {2.5F, -0.3F, 0.5F, 0.15F, 55, 0, 15, 2}, {4.5F, -0.42F, 0, -0.45F, -100, 0, 22, 1},
+                    {7.5F, -0.42F, -0.28F, -0.4F, -118, 0, 26, 2}, {11, 0, 0, 0, 0, 0, 0, 0}}};
+
+    /** 斬った瞬間の視点の揺れ {左右, 上下}。見た目だけで、狙いは変わらない */
+    public static float[] shake() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null || !mc.options.getCameraType().isFirstPerson()) return null;
+        float[] s = swinging(mc.player);
+        if (s == null) return null;
+        float t = s[1] - 2;
+        if (t <= 0 || t >= 6) return null;
+        float k = Mth.sin(t / 6 * Mth.PI) * (1 - t / 6);
+        return switch ((int) s[0]) {
+            case 0 -> new float[]{-4 * k, k};
+            case 1 -> new float[]{4 * k, k};
+            default -> new float[]{0, 6 * k};
+        };
+    }
 
     // 眺める時の一人称: {時刻, x, y, z, X回転, Y回転, Z回転}
     private static final float[][] LOOK = {
@@ -35,12 +51,10 @@ public final class ComboAnim {
         while (i < keys.length - 2 && t > keys[i + 1][0]) i++;
         float[] a = keys[i], b = keys[i + 1];
         float k = Mth.clamp((t - a[0]) / (b[0] - a[0]), 0, 1);
-        // キーの前後もつないで、区切りで止まらない曲線にする
-        float[] before = keys[Math.max(i - 1, 0)], after = keys[Math.min(i + 2, keys.length - 1)];
+        int ease = b.length > 7 ? (int) b[7] : 0;
+        k = ease == 1 ? k * k * k : ease == 2 ? 1 - (1 - k) * (1 - k) * (1 - k) : k * k * (3 - 2 * k);
         float[] out = new float[a.length];
-        for (int j = 0; j < a.length; j++) {
-            out[j] = Mth.catmullrom(k, before[j], a[j], b[j], after[j]);
-        }
+        for (int j = 0; j < a.length; j++) out[j] = Mth.lerp(k, a[j], b[j]);
         return out;
     }
 

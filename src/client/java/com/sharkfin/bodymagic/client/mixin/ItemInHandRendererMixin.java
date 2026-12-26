@@ -41,8 +41,14 @@ public class ItemInHandRendererMixin {
         float t = ForgeAnim.time(player.getId());
         if (t < 0) {
             if (Combo.weapon(player)) {
-                pose.translate(-0.1F, 0.1F, 0); // 腕と柄が見えるように少し内側へ
+                float breath = (float) Math.sin((player.tickCount + partial) * 0.09F);
+                pose.translate(-0.1F, 0.1F + breath * 0.008F, 0); // 腕と柄が見えるように少し内側へ
                 ComboAnim.firstPerson(player, pose);
+                // 構え: 柄を中心に、刃先を画面の内側と奥へ傾ける
+                pose.translate(0.61F, -0.43F, -0.77F);
+                pose.mulPose(Axis.ZP.rotationDegrees(28 + breath));
+                pose.mulPose(Axis.XP.rotationDegrees(-18));
+                pose.translate(-0.61F, 0.43F, 0.77F);
                 FirstPersonArm.draw(player, pose, collector, light);
             }
             return;

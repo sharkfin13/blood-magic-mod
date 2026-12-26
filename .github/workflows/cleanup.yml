@@ -3,6 +3,7 @@ on:
   push:
     branches: [neoforge]
     paths: ['.github/workflows/cleanup.yml']
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:

@@ -76,10 +76,7 @@ public class Shoot {
         // 剣の見た目の確認: 通常モードの一人称、持ち物画面、正面の拡大
         if (t == 444) key(mc, "key.epicfight.switch_mode");
         if (t == 480) shot(mc, "look_first");
-        if (t == 482) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
-        if (t == 500) shot(mc, "look_inventory");
         if (t == 502) {
-            mc.setScreen(null);
             mc.options.fov().set(30);
             mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
         }

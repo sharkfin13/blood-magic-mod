@@ -28,6 +28,7 @@ jobs:
           for n in clot fluid edge splat; do cp $from/textures/item/blood_$n.png* $to/textures/item/; done
           cp $from/textures/particle/blood_drop.png $to/textures/particle/
           python tools/blade_nf.py
+          python tools/blood_nf.py
       - name: Build
         working-directory: neoforge
         run: |

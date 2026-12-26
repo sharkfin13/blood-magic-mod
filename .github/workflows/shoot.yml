@@ -38,8 +38,8 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
           set -o pipefail
-          # ワールドの読み込みが時間切れになることがあるので、失敗したら撮り直す(3回まで)
-          for i in 1 2 3; do
+          # ワールドの読み込みが時間切れになることがあるので、失敗したら撮り直す(8回まで)
+          for i in 1 2 3 4 5 6 7 8; do
             rm -rf run/saves run/screenshots
             timeout 800 xvfb-run -a -s "-screen 0 1280x720x24" gradle runClient --no-daemon --args="--width 854 --height 480" 2>&1 | tee run.log && exit 0
           done

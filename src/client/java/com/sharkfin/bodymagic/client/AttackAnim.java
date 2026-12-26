@@ -27,7 +27,7 @@ final class AttackAnim {
         Combo.listen((entity, step) -> {
             if (entity instanceof Avatar avatar
                     && PlayerAnimationAccess.getPlayerAnimationLayer(avatar, LAYER) instanceof PlayerAnimationController c) {
-                c.replaceAnimationWithFade(AbstractFadeModifier.standardFadeIn(2, EasingType.EASE_IN_OUT_SINE),
+                c.replaceAnimationWithFade(AbstractFadeModifier.standardFadeIn(1, EasingType.EASE_IN_OUT_SINE),
                         BodyMagic.id("combo" + (step + 1)));
             }
         });

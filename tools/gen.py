@@ -290,29 +290,45 @@ def key(tick, ease, ra, la, body, rl, ll, head=0):
 
 
 REST = ((0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0), (0, 0))
-COMBOS = {
-    'combo1': [  # 腰を落として引き絞り、左足で踏み込んで右から左へ
-        key(3, 'outquad', (-70, 95, 10, -75), (-60, 15, -10, -70), (45, 8, -0.14, -0.1), (20, 30), (-25, 25), -35),
-        key(5, 'incubic', (-95, -10, 0, -10), (-20, -45, -10, -40), (-20, 22, -0.22, 0.3), (38, 12), (-48, 55), 14),
-        key(8, 'outcubic', (-75, -55, -15, -30), (25, -55, -15, -35), (-52, 26, -0.24, 0.36), (40, 14), (-50, 60), 36),
-    ],
-    'combo2': [  # 左腰に巻きつけてから、右へ斬り返す
-        key(3, 'outquad', (-65, -65, -20, -90), (-45, -20, 0, -60), (-50, 14, -0.18, 0.2), (30, 25), (-35, 40), 35),
-        key(5, 'incubic', (-95, 20, 0, -10), (-10, -40, -15, -30), (15, 18, -0.2, 0.34), (-35, 45), (30, 12), -10),
-        key(8, 'outcubic', (-85, 90, 15, -20), (20, -30, -25, -25), (48, 14, -0.18, 0.4), (-42, 52), (36, 12), -34),
-    ],
-    'combo3': [  # 両手で大きく振りかぶって跳ね、叩きつける
-        key(3.5, 'outquad', (-190, -5, 0, -70), (-175, 30, 0, -75), (8, -28, 0.22, -0.1), (-20, 45), (15, 50)),
-        key(5.5, 'inquart', (-75, -15, 0, -5), (-70, 40, 0, -15), (-6, 30, -0.18, 0.35), (35, 20), (-55, 60)),
-        key(8.5, 'outcubic', (-30, -15, 0, -5), (-28, 35, 0, -15), (-8, 52, -0.42, 0.45), (45, 40), (-70, 90)),
-    ],
+# 右腕と体は tools/solve.py の計算値。刃が軌跡(Slash.java)の弧に沿う角度(ずれ3度以内)
+# 1コマ: (右腕(pitch, yaw, roll, ひじ), 剣の傾き, 体のひねり, 前傾)。弧の始めから終わりの順
+SWINGS = {
+    'combo1': [((-100, -17, -60, -52), -76, 42, 4), ((-72, -14, -59, -32), -65, 16, 10),
+               ((-43, -2, -60, -14), -60, -14, 16), ((-18, -1, -60, -3), -64, -42, 22)],
+    'combo2': [((-157, 12, 60, -1), -83, -42, 4), ((-129, 12, 60, 0), -90, -16, 10),
+               ((-89, -1, 60, 0), -92, 14, 16), ((-46, -5, 60, 0), -89, 42, 22)],
+    'combo3': [((-146, -14, -2, -26), -75, 12, -22), ((-108, -7, -2, -13), -73, 5, -3),
+               ((-56, 4, -3, -5), -69, -4, 19), ((-7, 12, -6, 0), -67, -12, 40)],
 }
-for name, keys in COMBOS.items():
-    start = key(0, 'linear', *REST)
-    end = key(13, 'inoutsine', *REST)
-    follow = keys[-1]
-    keys = keys + [dict(follow, tick=follow['tick'] + 2, easing='outsine')]   # 振り抜いた形で一瞬止めて重さを出す
-    for k, tip in zip([start] + keys + [end], (0, -20, -80, -85, -80, 0)):
-        k['rightItem'] = {'pitch': tip}
+# 左腕・脚・重心は(振りかぶり, 振り抜き)の2つの形の間をなめらかにつなぐ: (左腕, (y, z), 右脚, 左脚)
+OTHERS = {
+    'combo1': (((-60, 15, -10, -70), (-0.14, -0.1), (20, 30), (-25, 25)),
+               ((25, -55, -15, -35), (-0.24, 0.36), (40, 14), (-50, 60))),
+    'combo2': (((-45, -20, 0, -60), (-0.18, 0.2), (30, 25), (-35, 40)),
+               ((20, -30, -25, -25), (-0.18, 0.4), (-42, 52), (36, 12))),
+    'combo3': (((-175, 30, 0, -75), (0.22, -0.1), (-20, 45), (15, 50)),
+               ((-28, 35, 0, -15), (-0.42, 0.45), (45, 40), (-70, 90))),
+}
+# 軌跡が出る 2〜4.5 tick で振り切る
+TIMES = [(2, 'linear'), (2.8, 'linear'), (3.6, 'linear'), (4.5, 'linear')]
+mixed = lambda a, b, k: tuple(x + (y - x) * k for x, y in zip(a, b))
+
+
+def pose(tick, ease, step, k, others):
+    ra, item, yaw, lean = step
+    a, b = others
+    la, (y, z), rl, ll = [mixed(p, q, k) for p, q in zip(a, b)]
+    # key()は前傾を0.6倍するので、計算値がそのまま出るようにそのまま渡す。顔は前を向ける
+    frame = key(tick, ease, ra, la, (yaw, lean, y, z), rl, ll, -yaw * 0.9)
+    frame['rightItem'] = {'pitch': item}
+    return frame
+
+
+for name, steps in SWINGS.items():
+    swing = [pose(tick, ease, step, i / 3, OTHERS[name]) for i, ((tick, ease), step) in enumerate(zip(TIMES, steps))]
+    hold = dict(swing[-1], tick=8, easing='inoutsine')   # 振り抜いた形で一瞬止めて重さを出す
+    start = dict(key(0, 'inoutsine', *REST), rightItem={'pitch': 0})
+    end = dict(key(13, 'inoutsine', *REST), rightItem={'pitch': 0})
+    moves = [start] + swing + [hold, end]
     write(f'{ASSETS}/player_animations/{name}.json', {'name': name, 'version': 2, 'emote': {
-        'beginTick': 0, 'endTick': 13, 'stopTick': 14, 'degrees': True, 'moves': [start] + keys + [end]}})
+        'beginTick': 0, 'endTick': 13, 'stopTick': 14, 'degrees': True, 'moves': moves}})

@@ -273,16 +273,20 @@ for kind in ('slash', 'lash'):
 # 腕は(前後pitch, 開きyaw, ひねりroll, ひじbend)、脚は(前後pitch, ひざbend)、体は(ひねりyaw, 前傾bend, y, z)
 
 
+# 曲げ(bend)だけは、ライブラリが度ではなくラジアンとして読む
+rad = lambda d: round(d * 3.14159265 / 180, 4)
+
+
 def key(tick, ease, ra, la, body, rl, ll, head=0):
-    arm = lambda a: {'pitch': a[0], 'yaw': a[1], 'roll': a[2], 'bend': a[3]}
+    arm = lambda a: {'pitch': a[0], 'yaw': a[1], 'roll': a[2], 'bend': rad(a[3])}
     yaw, lean, y, z = body
-    lean *= 0.2          # 胴は少し曲げるだけで十分。深いと二つ折りになる
+    lean *= 0.6
     return {'tick': tick, 'easing': ease, 'rightArm': arm(ra), 'leftArm': arm(la),
-            'body': {'yaw': yaw, 'bend': lean, 'y': y, 'z': z},
+            'body': {'yaw': yaw, 'bend': rad(lean), 'y': y, 'z': z},
             'head': {'yaw': head, 'pitch': -lean},   # 顔は前を向いたまま
             # 体をひねっても足は前を向いたまま踏ん張る
-            'rightLeg': {'pitch': rl[0] * 0.8, 'yaw': -yaw * 0.8, 'bend': rl[1] * 0.6},
-            'leftLeg': {'pitch': ll[0] * 0.8, 'yaw': -yaw * 0.8, 'bend': ll[1] * 0.6}}
+            'rightLeg': {'pitch': rl[0] * 0.8, 'yaw': -yaw * 0.8, 'bend': rad(rl[1] * 0.8)},
+            'leftLeg': {'pitch': ll[0] * 0.8, 'yaw': -yaw * 0.8, 'bend': rad(ll[1] * 0.8)}}
 
 
 REST = ((0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0), (0, 0))

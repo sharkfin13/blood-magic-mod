@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.sharkfin.bodymagic.blood.Combo;
 import com.sharkfin.bodymagic.client.ComboAnim;
+import com.sharkfin.bodymagic.client.FirstPersonArm;
 import com.sharkfin.bodymagic.client.FirstPersonBlood;
 import com.sharkfin.bodymagic.client.ForgeAnim;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -39,7 +40,11 @@ public class ItemInHandRendererMixin {
         if (hand != InteractionHand.MAIN_HAND) return;
         float t = ForgeAnim.time(player.getId());
         if (t < 0) {
-            ComboAnim.firstPerson(player, pose);
+            if (Combo.weapon(player)) {
+                pose.translate(-0.1F, 0.1F, 0); // 腕と柄が見えるように少し内側へ
+                ComboAnim.firstPerson(player, pose);
+                FirstPersonArm.draw(player, pose, collector, light);
+            }
             return;
         }
         float bite = ForgeAnim.bite(t);

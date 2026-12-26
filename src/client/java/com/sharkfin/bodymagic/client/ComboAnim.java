@@ -35,9 +35,12 @@ public final class ComboAnim {
         while (i < keys.length - 2 && t > keys[i + 1][0]) i++;
         float[] a = keys[i], b = keys[i + 1];
         float k = Mth.clamp((t - a[0]) / (b[0] - a[0]), 0, 1);
-        k = k * k * (3 - 2 * k);
+        // キーの前後もつないで、区切りで止まらない曲線にする
+        float[] before = keys[Math.max(i - 1, 0)], after = keys[Math.min(i + 2, keys.length - 1)];
         float[] out = new float[a.length];
-        for (int j = 0; j < a.length; j++) out[j] = Mth.lerp(k, a[j], b[j]);
+        for (int j = 0; j < a.length; j++) {
+            out[j] = Mth.catmullrom(k, before[j], a[j], b[j], after[j]);
+        }
         return out;
     }
 

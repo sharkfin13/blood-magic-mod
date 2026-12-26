@@ -18,7 +18,10 @@ import java.util.List;
 public final class Slash {
     private static final List<Slash> ACTIVE = new ArrayList<>();
     /** 振りかぶってから軌跡が出るまでと、消えるまで(tick) */
-    private static final int BEGIN = 2, END = 6;
+    private static final int BEGIN = 2;
+    /** 1tickごとに見せるコマ。振り切った形を長めに残す */
+    private static final int[] TIMELINE = {0, 1, 2, 2, 2, 2, 3, 3, 4, 4};
+    private static final int END = BEGIN + TIMELINE.length - 1;
 
     private final BloodShapes shapes = new BloodShapes();
     private final ServerPlayer player;
@@ -66,7 +69,6 @@ public final class Slash {
         Vec3 up = right.cross(forward).normalize();
         Vec3 center = player.getEyePosition().add(up.scale(-0.45));
         double radius = whip ? 2.9 : 1.9;
-        double fade = 1;
         // 絵の「右」をどの向きにするか。振り始めはいつも絵の右側
         Vec3 side;
         if (step == 2) { // 振り下ろし: 縦に立てる
@@ -80,15 +82,15 @@ public final class Slash {
         Quaternionf turn = new Matrix3f(vector(side.scale(-1)), vector(normal), vector(forward))
                 .getNormalizedRotation(new Quaternionf());
         // 絵の半径0.86が、ちょうどradiusになる大きさ
-        shapes.sheet(level, center, (whip ? BloodItems.LASH : BloodItems.SLASH)[age - BEGIN], turn,
+        shapes.sheet(level, center, (whip ? BloodItems.LASH : BloodItems.SLASH)[TIMELINE[age - BEGIN]], turn,
                 radius / (0.86 * 1.5));
         // 振り下ろしの着地点に血が散る
         if (step == 2) {
             Vec3 flat = new Vec3(forward.x, 0, forward.z).normalize();
             Vec3 spot = player.position().add(flat.scale(radius * 0.8)).add(0, 0.02, 0);
             if (age >= BEGIN + 2) {
-                shapes.splat(level, spot, 1.5 * fade, 0.7);
-                shapes.splat(level, spot.add(flat.scale(0.6)).add(0, 0.002, 0), 0.8 * fade, 2.4);
+                shapes.splat(level, spot, 1.5, 0.7);
+                shapes.splat(level, spot.add(flat.scale(0.6)).add(0, 0.002, 0), 0.8, 2.4);
             }
         }
         shapes.end();

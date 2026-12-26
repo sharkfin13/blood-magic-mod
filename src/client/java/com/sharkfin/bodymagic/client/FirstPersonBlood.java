@@ -2,12 +2,12 @@ package com.sharkfin.bodymagic.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.sharkfin.bodymagic.blood.BloodItems;
+import com.sharkfin.bodymagic.blood.BloodMotion;
 import com.sharkfin.bodymagic.blood.Style;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -44,68 +44,20 @@ public final class FirstPersonBlood {
     public static void draw(ItemInHandRenderer renderer, AbstractClientPlayer player, PoseStack pose,
                             SubmitNodeCollector collector, int light) {
         float t = ForgeAnim.time(player.getId());
-        if (t < 19 || t >= 46) return; // 噛んでいる間は口元なので描かない
-        Item fluid = BloodItems.FLUID;
-        Ctx c = new Ctx(renderer, player, pose, collector, light, new ItemStack(fluid), new ItemStack(BloodItems.CLOT));
+        if (t < BloodMotion.SWING || t >= 46) return; // 噛んでいる間は口元なので描かない
+        Ctx c = new Ctx(renderer, player, pose, collector, light,
+                new ItemStack(BloodItems.FLUID), new ItemStack(BloodItems.CLOT));
         boolean blade = Style.of(BodyMagicClient.style) == Style.BLADE;
         // 刃は画面の中央上へ、紐は奥へ伸びる
-        Vec3 axis = (blade ? new Vec3(-0.38, 0.82, -0.42) : new Vec3(-0.4, 0.2, -0.9)).normalize();
-        Vec3 sideA = axis.cross(new Vec3(1, 0, 0)).normalize();
-        Vec3 sideB = axis.cross(sideA).normalize();
-        double length = blade ? 0.72 : 1.1;
-
-        // 手からあふれる血の筋
-        if (t < 41) {
-            double head = Math.min(1, (t - 14) / 10.0);
-            double tail = Math.max(0, (t - 32) / 9.0);
-            for (int s = 0; s < 3; s++) {
-                Vec3 last = null;
-                for (int i = 0; i <= 14; i++) {
-                    double k = tail + (head - tail) * i / 14.0;
-                    double a = k * 8 - t * 0.5 + s * Math.PI * 2 / 3;
-                    double r = 0.11 * Math.sin(Math.PI * k) + 0.008;
-                    Vec3 at = HAND.add(axis.scale(k * length * 0.8))
-                            .add(sideA.scale(Math.cos(a) * r)).add(sideB.scale(Math.sin(a) * r));
-                    double width = 0.028 * (1 - k * 0.55) + 0.006 * Math.sin(k * 14 - t * 1.3);
-                    if (last != null) c.seg(last, at, width, s == 0);
-                    last = at;
-                }
-            }
-        }
+        Vec3 axis = (blade ? new Vec3(-0.42, 0.8, -0.42) : new Vec3(-0.4, 0.22, -0.9)).normalize();
+        BloodMotion.Frame frame = new BloodMotion.Frame(HAND, axis, new Vec3(1, -0.12, 0).normalize(),
+                new Vec3(0, 0.55, -0.83), new Vec3(0.02, -0.28, -1.05), 0.55, 0.36);
+        BloodMotion.draw(frame, blade, t, (weapon, a, b, width, dark) -> c.seg(a, b, width, dark));
         // 垂れてちぎれる血
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 3 && t >= BloodMotion.ERUPT; i++) {
             double k = ((t + i * 3) % 9) / 9.0;
             Vec3 from = HAND.add((i - 1) * 0.035, -0.04 - k * k * 0.45, 0);
             c.seg(from, from.add(0, -0.02 - k * 0.07, 0), 0.016 * (1 - k * 0.6), false);
-        }
-        // 伸びる武器
-        if (t >= 24) {
-            double grow = Math.max(0.05, Math.min(1, (t - 24) / 17.0));
-            boolean hard = t >= 41;
-            if (blade) {
-                Vec3 side = axis.cross(new Vec3(0, 0, 1)).normalize();
-                for (int i = 0; i < 10 && i / 10.0 < grow; i++) {
-                    Vec3 from = HAND.add(axis.scale(length * i / 10.0));
-                    Vec3 to = HAND.add(axis.scale(length * Math.min(grow, (i + 1) / 10.0)));
-                    double ripple = hard ? 0 : 0.008 * Math.sin(i * 2 - t * 1.4);
-                    c.seg(from, to, 0.04 * (1 - i / 13.0) + ripple, hard);
-                    c.seg(from.add(side.scale(0.024 * (1 - i / 11.0))), to.add(side.scale(0.024 * (1 - (i + 1) / 11.0))), 0.01, false);
-                }
-                double guard = Math.min(1, grow * 3) * 0.09;
-                c.seg(HAND.subtract(side.scale(guard)), HAND.add(side.scale(guard)), 0.028, true);
-                c.seg(HAND.subtract(axis.scale(0.12)), HAND, 0.026, true);
-            } else {
-                Vec3 last = HAND;
-                for (int i = 1; i <= 20 && i / 20.0 <= grow + 0.01; i++) {
-                    double k = i / 20.0;
-                    double a = k * 11 - t * 0.7;
-                    double r = 0.14 * Math.sin(Math.PI * k);
-                    Vec3 at = HAND.add(axis.scale(k * length))
-                            .add(sideA.scale(Math.cos(a) * r)).add(sideB.scale(Math.sin(a) * r));
-                    c.seg(last, at, 0.032 * (1 - k * 0.6), hard);
-                    last = at;
-                }
-            }
         }
     }
 }

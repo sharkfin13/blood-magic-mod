@@ -39,5 +39,12 @@ public class HumanoidModelMixin {
         rightArm.yRot = Mth.lerp(reach, rightArm.yRot, -0.1F + shake);
         leftArm.xRot = Mth.lerp(reach, leftArm.xRot, -1.3F + shake);
         leftArm.yRot = Mth.lerp(reach, leftArm.yRot, 0.75F);
+        // 右腕を外へ大きく振り抜き、刃を出す瞬間に上へ突き上げる
+        float out = ForgeAnim.swing(t);
+        float thrust = ForgeAnim.thrust(t);
+        rightArm.xRot = Mth.lerp(out, rightArm.xRot, -1.45F);
+        rightArm.yRot = Mth.lerp(out, rightArm.yRot, 1.25F);
+        rightArm.xRot = Mth.lerp(thrust, rightArm.xRot, -2.0F + shake);
+        rightArm.yRot = Mth.lerp(thrust, rightArm.yRot, -0.15F);
     }
 }

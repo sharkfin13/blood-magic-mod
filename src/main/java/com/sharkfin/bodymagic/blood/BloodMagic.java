@@ -327,12 +327,12 @@ public final class BloodMagic {
         }
         if (t > BITE && t < PULL) drop(level, mouth.add(0, -0.05, 0), 2, 0.04);
         // 心臓の音がだんだん速くなる
-        if (t == 14 || t == 24 || t == 32 || t == 38 || t == 42) {
+        if (t == 14 || t == 23 || t == 30 || t == 34) {
             sound(p, SoundEvents.WARDEN_HEARTBEAT, 1.6F, 0.8F + t * 0.012F);
         }
         // 足元の血だまりが、ぼたぼた広がっていく
         if (t >= 14 && t < FORGE_TICKS) {
-            double size = Math.min(1, (t - 14) / 12.0) * (t > 38 ? (FORGE_TICKS - t) / 8.0 : 1);
+            double size = Math.min(1, (t - 14) / 12.0) * (t > 40 ? (FORGE_TICKS - t) / 6.0 : 1);
             floor.splat(level, feet.add(0, -0.065, 0), 1.9 * size, 0.6);
             for (int i = 0; i < 7; i++) {
                 double a = i * 2.4;
@@ -341,79 +341,27 @@ public final class BloodMagic {
                 floor.splat(level, feet.add(Math.cos(a) * r, -0.06 + i * 0.001, Math.sin(a) * r), s, a);
             }
         }
-        // 手から血があふれて、腕に巻きつきながら刃の通り道に集まっていく
-        if (t >= BITE + 2 && t < 41) {
-            Vec3 axis = style == Style.BLADE ? forward.add(up.scale(0.75)).normalize() : forward;
-            Vec3 sideA = axis.cross(right).normalize();
-            Vec3 sideB = axis.cross(sideA).normalize();
-            double head = Math.min(1, (t - BITE - 2) / 10.0);
-            double tail = Math.max(0, (t - 32) / 9.0);
-            double reach = style == Style.BLADE ? 1.1 : 1.3;
-            for (int s = 0; s < 3; s++) {
-                Vec3 last = null;
-                for (int i = 0; i <= 10; i++) {
-                    double k = tail + (head - tail) * i / 10.0;
-                    double a = k * 8 - t * 0.5 + s * Math.PI * 2 / 3;
-                    // 手元から膨らんで、先でまた一つにまとまる
-                    double r = 0.34 * Math.sin(Math.PI * Math.min(1, k)) + 0.02;
-                    Vec3 at = hand.add(axis.scale(k * reach))
-                            .add(sideA.scale(Math.cos(a) * r)).add(sideB.scale(Math.sin(a) * r));
-                    double width = 0.085 * (1 - k * 0.55) + 0.018 * Math.sin(k * 14 - t * 1.3);
-                    if (last != null) shapes.seg(level, last, at, width, s == 0 ? BloodItems.CLOT : BloodItems.FLUID);
-                    last = at;
-                }
-            }
-            // 手からこぼれた分は下へ垂れる
-            if (t % 2 == 0) drop(level, hand.add(0, -0.08, 0), 3, 0.07);
+        if (t == BloodMotion.SWING) {
+            sound(p, SoundEvents.PLAYER_ATTACK_SWEEP, 1.3F, 0.6F);
+            drop(level, hand, 14, 0.3);
         }
-        if (t == 22) sound(p, SoundEvents.RESPAWN_ANCHOR_CHARGE, 0.9F, 1.3F);
-        // 根元から切っ先へ、立体の武器が伸びる
-        if (t >= 24 && t < FORGE_TICKS) {
-            double grow = Math.max(0.05, Math.min(1, (t - 24) / 17.0));
-            // 固まる直前に、液体が固体に変わる
-            boolean hard = t >= 41;
-            Vec3 tip;
-            if (style == Style.BLADE) {
-                Vec3 dir = forward.add(up.scale(0.75)).normalize();
-                Vec3 side = dir.cross(right).normalize();
-                double guard = Math.min(1, grow * 3) * 0.24;
-                weapon.seg(level, hand.add(side.scale(-guard)), hand.add(side.scale(guard)), 0.08, BloodItems.CLOT);
-                weapon.seg(level, hand.subtract(dir.scale(0.28)), hand, 0.07, BloodItems.CLOT);
-                for (int i = 0; i < 8 && i / 8.0 < grow; i++) {
-                    Vec3 from = hand.add(dir.scale(1.5 * i / 8.0));
-                    Vec3 to = hand.add(dir.scale(1.5 * Math.min(grow, (i + 1) / 8.0)));
-                    double ripple = hard ? 0 : 0.03 * Math.sin(i * 2 - t * 1.4);
-                    weapon.seg(level, from, to, 0.11 * (1 - i / 10.0) + ripple, hard ? BloodItems.CLOT : BloodItems.FLUID);
-                    // 刃先の明るい線
-                    weapon.seg(level, from.add(side.scale(0.07 * (1 - i / 9.0))),
-                            to.add(side.scale(0.07 * (1 - (i + 1) / 9.0))), 0.03, BloodItems.FLUID);
-                }
-                tip = hand.add(dir.scale(1.5 * grow));
-            } else {
-                weapon.seg(level, hand.subtract(forward.scale(0.25)), hand, 0.09, BloodItems.CLOT);
-                Vec3 last = hand;
-                for (int i = 1; i <= 18 && i / 18.0 <= grow + 0.01; i++) {
-                    double k = i / 18.0;
-                    double a = k * 11 - t * 0.7;
-                    double r = 0.38 * Math.sin(Math.PI * k);
-                    Vec3 at = hand.add(forward.scale(k * 1.9)).add(right.scale(Math.cos(a) * r))
-                            .add(up.scale(Math.sin(a) * r - k * k * 0.35));
-                    weapon.seg(level, last, at, 0.09 * (1 - k * 0.6), hard ? BloodItems.CLOT : BloodItems.FLUID);
-                    last = at;
-                }
-                tip = last;
-            }
-            // 武器から血の糸が垂れて、ちぎれて落ちる
-            Vec3 along = tip.subtract(hand);
-            for (int i = 0; i < 4; i++) {
-                Vec3 from = hand.add(along.scale(0.2 + i * 0.25));
-                double k = ((t + i * 3) % 9) / 9.0;
-                double fall = k * k * 0.9;
-                weapon.seg(level, from.add(0, -fall, 0), from.add(0, -fall - 0.05 - k * 0.2, 0), 0.035 * (1 - k * 0.6), BloodItems.FLUID);
-            }
-            drop(level, tip, 1, 0.04);
-            if (t % 3 == 0) sound(p, SoundEvents.HONEY_BLOCK_SLIDE, 0.6F, 0.8F + (float) grow);
+        if (t == BloodMotion.GATHER) sound(p, SoundEvents.RESPAWN_ANCHOR_CHARGE, 0.9F, 1.5F);
+        if (t == BloodMotion.ERUPT) {
+            sound(p, SoundEvents.PLAYER_ATTACK_CRIT, 1.4F, 0.6F);
+            sound(p, SoundEvents.SLIME_BLOCK_BREAK, 1.3F, 0.7F);
+            drop(level, hand, 25, 0.25);
         }
+        if (t == BloodMotion.HARD) {
+            sound(p, SoundEvents.AMETHYST_BLOCK_CHIME, 1.4F, 0.5F);
+            sound(p, SoundEvents.ANVIL_LAND, 0.5F, 1.8F);
+            drop(level, hand, 30, 0.35);
+            splash(p, p.position(), 14, 2.2, 1.4);
+        }
+        Vec3 dir = style == Style.BLADE ? forward.add(up.scale(0.75)).normalize() : forward;
+        BloodMotion.Frame frame = new BloodMotion.Frame(hand, dir, right, forward,
+                hand.subtract(right.scale(0.35)), 1.0, 1.0);
+        BloodMotion.draw(frame, style == Style.BLADE, t, (isWeapon, a, b, width, dark) ->
+                (isWeapon ? weapon : shapes).seg(level, a, b, width, dark ? BloodItems.CLOT : BloodItems.FLUID));
         shapes.end();
         floor.end();
         weapon.end();
@@ -423,12 +371,6 @@ public final class BloodMagic {
             ItemStack stack = new ItemStack(item);
             if (p.getMainHandItem().isEmpty()) inv.setItem(inv.getSelectedSlot(), stack);
             else if (!inv.add(stack)) p.drop(stack, false);
-            sound(p, SoundEvents.AMETHYST_BLOCK_CHIME, 1.4F, 0.5F);
-            sound(p, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.7F);
-            sound(p, SoundEvents.ANVIL_LAND, 0.35F, 1.8F);
-            drop(level, hand, 40, 0.35);
-            splash(p, p.position(), 14, 2.2, 1.4);
-            sound(p, SoundEvents.SLIME_BLOCK_BREAK, 1.3F, 0.7F);
         }
         if (t >= FORGE_TICKS) {
             f.clear();

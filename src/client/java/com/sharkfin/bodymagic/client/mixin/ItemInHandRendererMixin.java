@@ -37,6 +37,11 @@ public class ItemInHandRendererMixin {
         // 画面の中ほどへ突き出す
         pose.translate(-0.2F * reach + shake * 0.3F, 0.14F * reach + shake * 0.2F, -0.3F * reach);
         pose.mulPose(Axis.XP.rotationDegrees(-10F * reach));
+        // 外へ振り抜いてから、引き戻して突き出す
+        float out = ForgeAnim.swing(t);
+        float thrust = ForgeAnim.thrust(t);
+        pose.translate(0.32F * out, 0.1F * out - 0.04F * thrust, -0.18F * thrust);
+        pose.mulPose(Axis.ZP.rotationDegrees(-32F * out));
     }
 
     @Inject(method = "renderArmWithItem", at = @At("RETURN"))

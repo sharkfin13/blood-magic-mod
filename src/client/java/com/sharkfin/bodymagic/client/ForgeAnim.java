@@ -44,10 +44,20 @@ public final class ForgeAnim {
         return ease(t, 18, 23) * (1 - ease(t, 46, 52));
     }
 
+    /** 噛んだ手を外へ振り抜く強さ */
+    public static float swing(float t) {
+        return ease(t, 18, 21) * (1 - ease(t, 24, 28));
+    }
+
+    /** 刃を噴き出す瞬間に突き出す強さ */
+    public static float thrust(float t) {
+        return ease(t, 27, 30) * (1 - ease(t, 34, 42));
+    }
+
     /** 噛んでいる間と、血を固めている間の震え */
     public static float shake(float t) {
         if (t > 11 && t < 18) return Mth.sin(t * 2.8F) * 0.09F;
-        if (t > 30 && t < 46) return Mth.sin(t * 3.4F) * 0.04F * ease(t, 30, 44);
+        if (t > 30 && t < 39) return Mth.sin(t * 3.4F) * 0.05F * ease(t, 30, 38);
         return 0;
     }
 }

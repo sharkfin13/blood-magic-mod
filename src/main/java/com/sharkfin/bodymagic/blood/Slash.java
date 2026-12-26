@@ -87,7 +87,8 @@ public final class Slash {
                 }
                 Item tone = j == lines - 1 ? BloodItems.EDGE : tones[j];
                 double width = (j == lines - 1 ? 0.06 : 0.12) * (whip ? 0.9 : 1) * taper * fade;
-                if (last[j] != null) shapes.seg(level, last[j], at, width, tone);
+                // 少し長めに重ねて、点線に見えないようにする
+                if (last[j] != null) shapes.seg(level, last[j], at.add(at.subtract(last[j]).scale(0.3)), width, tone);
                 last[j] = at;
             }
         }

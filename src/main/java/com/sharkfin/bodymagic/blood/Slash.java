@@ -75,7 +75,7 @@ public final class Slash {
             side = up;
             center = center.add(right.scale(0.25));
         } else { // 横振り: 少し斜め。2段目は左右が逆
-            side = right.scale(step == 0 ? 1 : -1).scale(Math.cos(0.32)).add(up.scale(Math.sin(0.32)));
+            side = right.scale(step == 0 ? 1 : -1).scale(Math.cos(0.55)).add(up.scale(Math.sin(0.55)));
         }
         shapes.begin();
         Vec3 normal = side.cross(forward).normalize();

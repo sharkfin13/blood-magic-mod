@@ -202,7 +202,7 @@ def noise_field(seed, cells):
 def slash(frame, whip):
     tail, head, broken = FRAMES[frame]
     holes = noise_field(5, 22)
-    full = 0.13 if whip else 0.4
+    full = 0.16 if whip else 0.6
     outer = 0.86
     im = Image.new('RGBA', (SIZE, SIZE))
     px = im.load()

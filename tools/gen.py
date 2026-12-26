@@ -309,8 +309,8 @@ OTHERS = {
     'combo3': (((-175, 30, 0, -75), (0.22, -0.1), (-20, 45), (15, 50)),
                ((-28, 35, 0, -15), (-0.42, 0.45), (45, 40), (-70, 90))),
 }
-# 軌跡が出る 2〜4.5 tick で振り切る
-TIMES = [(2, 'linear'), (2.8, 'linear'), (3.6, 'linear'), (4.5, 'linear')]
+# 軌跡は振ってから少し遅れて画面に出るので、体も振りかぶってから 3.5〜6 tick で振り切る
+TIMES = [(3.5, 'linear'), (4.3, 'linear'), (5.1, 'linear'), (6, 'linear')]
 mixed = lambda a, b, k: tuple(x + (y - x) * k for x, y in zip(a, b))
 
 
@@ -326,9 +326,9 @@ def pose(tick, ease, step, k, others):
 
 for name, steps in SWINGS.items():
     swing = [pose(tick, ease, step, i / 3, OTHERS[name]) for i, ((tick, ease), step) in enumerate(zip(TIMES, steps))]
-    hold = dict(swing[-1], tick=8, easing='inoutsine')   # 振り抜いた形で一瞬止めて重さを出す
+    hold = dict(swing[-1], tick=10, easing='inoutsine')   # 振り抜いた形で一瞬止めて重さを出す
     start = dict(key(0, 'inoutsine', *REST), rightItem={'pitch': 0})
-    end = dict(key(13, 'inoutsine', *REST), rightItem={'pitch': 0})
+    end = dict(key(15, 'inoutsine', *REST), rightItem={'pitch': 0})
     moves = [start] + swing + [hold, end]
     write(f'{ASSETS}/player_animations/{name}.json', {'name': name, 'version': 2, 'emote': {
-        'beginTick': 0, 'endTick': 13, 'stopTick': 14, 'degrees': True, 'moves': moves}})
+        'beginTick': 0, 'endTick': 15, 'stopTick': 16, 'degrees': True, 'moves': moves}})

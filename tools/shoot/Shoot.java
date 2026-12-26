@@ -79,6 +79,9 @@ public class Shoot implements FabricClientGameTest {
                 CameraType.THIRD_PERSON_FRONT}) {
             System.out.println("[shoot] record " + view);
             world.getServer().runCommand("clear @a");
+            // 型の変更にはネザライトの欠片が必要
+            world.getServer().runCommand("give @a netherite_scrap");
+            context.waitTicks(10);
             context.runOnClient(mc -> {
                 mc.options.setCameraType(view);
                 ClientPlayNetworking.send(new Net.Action(1, Style.BLADE.ordinal()));
@@ -90,6 +93,7 @@ public class Shoot implements FabricClientGameTest {
                 context.runOnClient(mc -> mc.player.swing(InteractionHand.MAIN_HAND));
                 for (int at = 0; at < (step < 2 ? 11 : 18); at++) {
                     context.waitTicks(1);
+                    context.runOnClient(mc -> System.out.println("[shoot] time " + mc.level.getGameTime()));
                     context.takeScreenshot(String.format("mov_%04d", frame++));
                 }
             }

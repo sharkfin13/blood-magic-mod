@@ -18,7 +18,7 @@ import java.util.List;
 public final class Slash {
     private static final List<Slash> ACTIVE = new ArrayList<>();
     /** 振りかぶってから軌跡が出るまでと、消えるまで(tick) */
-    private static final int BEGIN = 2;
+    private static final int BEGIN = 1;
     /** 1tickごとに見せるコマ。振り切った形を長めに残す */
     private static final int[] TIMELINE = {0, 1, 2, 2, 2, 2, 3, 3, 4, 4};
     private static final int END = BEGIN + TIMELINE.length - 1;

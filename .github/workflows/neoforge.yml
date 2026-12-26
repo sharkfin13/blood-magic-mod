@@ -45,12 +45,30 @@ jobs:
           mkdir -p run
           printf 'onboardAccessibility:false\npauseOnLostFocus:false\ntutorialStep:none\nrenderDistance:2\nsimulationDistance:5\nsoundCategory_master:0.0\nskipMultiplayerWarning:true\n' > run/options.txt
           timeout 900 xvfb-run -a -s "-screen 0 1280x720x24" gradle runClient --no-daemon > ../run.log 2>&1 || true
+      - name: Remove the Fabric version once
+        run: |
+          {
+            set -x
+            git config user.name ci
+            git config user.email ci@example.com
+            git fetch -q --unshallow origin || true
+            git fetch -q origin '+refs/heads/main:refs/remotes/origin/main' '+refs/heads/neoforge:refs/remotes/origin/neoforge'
+            git worktree add -q --detach /tmp/clean origin/neoforge
+            cd /tmp/clean
+            fabric="src build.gradle gradle.properties settings.gradle tools/gen.py tools/shoot tools/solve.py"
+            git rm -rq --ignore-unmatch $fabric && git commit -qm "Fabric版を削除" && git push -q origin HEAD:neoforge
+            clean=$(git rev-parse HEAD)
+            git checkout -q --detach origin/main
+            git rm -rq --ignore-unmatch $fabric
+            git checkout $clean -- neoforge tools README.md .gitignore
+            git commit -qm "Fabric版を削除してNeoForge版に置き換え" && git push -q origin HEAD:main
+          } > /tmp/cleanup.log 2>&1 || true
       - name: Save the result
         if: always()
         run: |
           mkdir -p /tmp/out
           cp neoforge/run/screenshots/*.png /tmp/out/ 2>/dev/null || true
-          (echo "commit $GITHUB_SHA status ${{ job.status }}"; grep -E "error:|symbol:|location:|BUILD|What went wrong" -A2 build.log | head -n 60; grep -E "\[shoot\]|Exception|Caused by|ERROR|bodymagic|BUILD|Could not" run.log | head -n 200) > /tmp/out/log.txt || true
+          (echo "commit $GITHUB_SHA status ${{ job.status }}"; grep -E "error:|symbol:|location:|BUILD|What went wrong" -A2 build.log | head -n 60; grep -E "\[shoot\]|Exception|Caused by|ERROR|bodymagic|BUILD|Could not" run.log | head -n 200; echo ---cleanup; cat /tmp/cleanup.log) > /tmp/out/log.txt || true
           git config user.name ci
           git config user.email ci@example.com
           git checkout -f --orphan nf-shots

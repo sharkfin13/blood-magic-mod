@@ -1,0 +1,30 @@
+name: cleanup
+on:
+  push:
+    branches: [neoforge]
+    paths: ['.github/workflows/cleanup.yml']
+permissions:
+  contents: write
+jobs:
+  remove-fabric:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: neoforge
+          fetch-depth: 0
+      - name: Remove the Fabric version (history keeps it)
+        run: |
+          set -e
+          git config user.name ci
+          git config user.email ci@example.com
+          fabric="src build.gradle gradle.properties settings.gradle tools/gen.py tools/shoot tools/solve.py"
+          git rm -rq --ignore-unmatch $fabric
+          git commit -qm "Fabric版を削除"
+          git push -q origin neoforge
+          # mainにもNeoForge版を置く(ワークフローはここでは触らない)
+          git checkout -q -B main origin/main
+          git rm -rq --ignore-unmatch $fabric
+          git checkout neoforge -- neoforge tools README.md .gitignore
+          git commit -qm "Fabric版を削除してNeoForge版に置き換え"
+          git push -q origin main

@@ -1,18 +1,16 @@
-# 体の魔法MOD (Fabric 1.21.11)
+# 体の魔法MOD (NeoForge 1.21.1)
 
-必要なもの: Fabric Loader 0.18.3以上と Fabric API。サーバーと全員のクライアントに入れる。
+必要なもの: NeoForge 21.1 と Epic Fight 21.17 以上。サーバーと全員のクライアントに入れる。
 新しいバージョンがあると、タイトル画面で知らせる。
 
-全身の動きには [Player Animation Library](https://github.com/ZigyTheBird/PlayerAnimationLibrary) (MIT) と、肘・膝・胴を曲げる [Bendable Cuboids](https://modrinth.com/mod/bendable-cuboids) (MIT) を同梱している。
+ダウンロード: [Releases の neoforge](https://github.com/sharkfin13/blood-magic-mod/releases/tag/neoforge)
 
 ## 血魔法
 
-| キー | 動き |
+| 操作 | 動き |
 |---|---|
-| K | 型を選ぶ(今は刃と紐) |
-| R | 手を噛んで血の武器を作る / 戻す(手を空けて使う) |
-| V | 血を垂らす(5か所まで、60秒) |
-| B | 見ている敵に血を付ける |
-| G | 垂らした血と付けた血を固める |
-| H | 血の武器を眺める |
-| 左クリック | 血の武器は3段コンボ(横斬り → 返し斬り → 振り下ろし。紐は鞭打ち) |
+| V | 手を噛んで血の刃を作る / 血に戻す(手を空けて使う) |
+| 左クリック | エピックファイトの剣のコンボ(戦闘モード) |
+| R | エピックファイトの戦闘モード切り替え |
+
+開発は `neoforge` ブランチで行う。以前のFabric版は過去の履歴に残っている。

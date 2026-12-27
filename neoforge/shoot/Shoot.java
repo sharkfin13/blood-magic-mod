@@ -45,7 +45,7 @@ public class Shoot {
             command(mc, "tp @s ~ ~ ~ 0 10");
             command(mc, "bloodmagic mastery 600 100 1000");
         }
-        if (t >= 90 && t < 1155) mc.gui.getChat().clearMessages(false);
+        if (t >= 90 && t < 1155 || t > 1216 && t < 1232) mc.gui.getChat().clearMessages(false);
         if (t == 90) {
             mc.options.fov().set(45);
             mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);

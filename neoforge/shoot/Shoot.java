@@ -167,17 +167,18 @@ public class Shoot {
         if (t == 1822) attack(mc, false);
         if (t == 1830) shot(mc, "broken");
         if (t == 1840) report(mc, "broken");
+        // 敵を消した時の煙が、次の撮影に写らないように先に消す
+        if (t == 1842) command(mc, "kill @e[type=!player]");
         // 一滴の血から作る二刀流(短剣 → 血の刃)
         for (int i = 0; i < 2; i++) {
             int k = t - (1850 + i * 250);
             if (k == 0) {
                 command(mc, "clear @s");
-                command(mc, "kill @e[type=!player]");
                 command(mc, "gamemode survival");
                 command(mc, "bloodmagic gauge 100");
                 command(mc, "bloodmagic mastery 600 100 1000");
                 command(mc, "tp @s ~ ~ ~ 0 40");
-                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
                 // 短剣 = 選択1、血の刃 = 選択0
                 select(mc, i == 0 ? 1 : 0);
             }
@@ -206,6 +207,7 @@ public class Shoot {
             if (k == 220) report(mc, "attacked_" + i);
             if (k == 222) weapon(mc);
             if (k == 232) report(mc, "returned_" + i);
+            if (k == 234) command(mc, "kill @e[type=!player]");
         }
         if (t == 2350) mc.stop();
     }

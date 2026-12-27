@@ -1,6 +1,8 @@
 package com.sharkfin.bodymagic;
 
+import com.sharkfin.bodymagic.blood.Arts;
 import com.sharkfin.bodymagic.blood.Blade;
+import com.sharkfin.bodymagic.blood.BloodBottle;
 import com.sharkfin.bodymagic.blood.BloodForge;
 import com.sharkfin.bodymagic.blood.BloodRegistry;
 import com.sharkfin.bodymagic.blood.Gauge;
@@ -15,12 +17,16 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 @Mod(BodyMagic.ID)
 public class BodyMagic {
     public static final String ID = "bodymagic";
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ID);
+
+    public static final DeferredItem<Item> BOTTLE =
+            ITEMS.registerItem("blood_bottle", BloodBottle::new, new Item.Properties().stacksTo(16));
 
     /** 血の刃の型ごとのアイテム。振り方はエピックファイト(data/.../capabilities/weapons) */
     static {
@@ -38,11 +44,13 @@ public class BodyMagic {
         BloodForge.register();
         Mastery.register();
         Gauge.register();
+        Arts.register();
         if (FMLEnvironment.dist == Dist.CLIENT) BodyMagicClient.register(bus);
     }
 
     private void tab(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() != CreativeModeTabs.COMBAT) return;
         for (Blade b : Blade.values()) event.accept(b.item.get());
+        event.accept(BOTTLE.get());
     }
 }

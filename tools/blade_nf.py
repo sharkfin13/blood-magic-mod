@@ -362,3 +362,31 @@ for name, kind, attributes in [
         ('blood_chainsaw', 'greatsword', {'common': {'impact': 2.4, 'max_strikes': 4}})]:
     with open(f'{CAPS}/{name}.json', 'w') as f:
         json.dump({'attributes': attributes, 'type': 'epicfight:' + kind}, f)
+
+# 血の瓶の絵(16x16)
+from PIL import Image as _Image
+_rows = [
+    "................",
+    "......kkkk......",
+    "......kcck......",
+    ".....kkkkkk.....",
+    "......kggk......",
+    "......kggk......",
+    ".....kg..gk.....",
+    "....kg....gk....",
+    "...kghrrrrrrk...",
+    "...khrrrrrrrk...",
+    "...khrrrrrrdk...",
+    "...krrrrrrrdk...",
+    "...krrrrrrddk...",
+    "....krrrdddk....",
+    ".....kkkkkk.....",
+    "................",
+]
+_colors = {'.': (0, 0, 0, 0), 'k': (34, 20, 30, 255), 'c': (140, 96, 60, 255), 'g': (190, 220, 235, 220),
+           'r': (160, 0, 22, 255), 'h': (228, 50, 70, 255), 'd': (96, 0, 16, 255)}
+_bottle = _Image.new('RGBA', (16, 16))
+_bottle.putdata([_colors[c] for row in _rows for c in row])
+_bottle.save(OUT + '/textures/item/blood_bottle.png')
+with open(OUT + '/models/item/blood_bottle.json', 'w') as f:
+    json.dump({'parent': 'minecraft:item/generated', 'textures': {'layer0': 'bodymagic:item/blood_bottle'}}, f)

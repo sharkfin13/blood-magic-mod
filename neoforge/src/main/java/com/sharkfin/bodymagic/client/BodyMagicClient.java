@@ -24,6 +24,10 @@ public final class BodyMagicClient {
             GLFW.GLFW_KEY_V, "key.category.bodymagic.blood");
     private static final KeyMapping SELECT = new KeyMapping("key.bodymagic.select", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_B, "key.category.bodymagic.blood");
+    private static final KeyMapping TRAP = new KeyMapping("key.bodymagic.trap", InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_Z, "key.category.bodymagic.blood");
+    private static final KeyMapping DETONATE = new KeyMapping("key.bodymagic.detonate", InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_X, "key.category.bodymagic.blood");
     /** 作る間だけ通常モードにしたので、終わったら戻す */
     private static boolean restore;
     /** サーバーから届いた血ゲージ */
@@ -59,6 +63,8 @@ public final class BodyMagicClient {
         bus.addListener((RegisterKeyMappingsEvent event) -> {
             event.register(WEAPON);
             event.register(SELECT);
+            event.register(TRAP);
+            event.register(DETONATE);
         });
         bus.addListener((RegisterParticleProvidersEvent event) -> event.registerSpriteSet(BloodRegistry.DROP.get(),
                 sprites -> (type, level, x, y, z, xd, yd, zd) -> DropParticle.create(level, x, y, z, sprites)));
@@ -75,6 +81,8 @@ public final class BodyMagicClient {
         }
         while (WEAPON.consumeClick()) PacketDistributor.sendToServer(new Net.Weapon(0));
         while (SELECT.consumeClick()) PacketDistributor.sendToServer(new Net.Select(0));
+        while (TRAP.consumeClick()) PacketDistributor.sendToServer(new Net.Art(0));
+        while (DETONATE.consumeClick()) PacketDistributor.sendToServer(new Net.Art(1));
         // 戦闘モードの体の動きには噛む動きがないので、作る間だけ通常モードで見せる
         LocalPlayerPatch patch = EpicFightCapabilities.getEntityPatch(mc.player, LocalPlayerPatch.class);
         if (patch == null) return;

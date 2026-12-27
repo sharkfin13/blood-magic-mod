@@ -17,6 +17,10 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.minecraft.nbt.CompoundTag;
+import yesman.epicfight.skill.SkillSlots;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /** 確認用(配るjarには入れない): 世界を作り、血の刃を持って振り、画面を撮って終わる */
 @EventBusSubscriber(modid = BodyMagic.ID, value = Dist.CLIENT)
@@ -45,7 +49,7 @@ public class Shoot {
             command(mc, "tp @s ~ ~ ~ 0 10");
             command(mc, "bloodmagic mastery 600 100 1000");
         }
-        if (t >= 90 && t < 1155 || t > 1216 && t < 1232) mc.gui.getChat().clearMessages(false);
+        if (t >= 90 && t < 1155 || t > 1216 && t < 1232 || t >= 1320) mc.gui.getChat().clearMessages(false);
         if (t == 90) {
             mc.options.fov().set(45);
             mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
@@ -94,7 +98,65 @@ public class Shoot {
         if (t == 1260) command(mc, "bloodmagic gauge 100");
         if (t == 1295) attributes(mc);
         if (t == 1305) shot(mc, "recovered");
-        if (t == 1315) mc.stop();
+        // 血の罠
+        if (t == 1320) {
+            command(mc, "kill @e[type=!player]");
+            command(mc, "clear @s");
+            command(mc, "item replace entity @s inventory.0 with minecraft:glass_bottle");
+            command(mc, "bloodmagic gauge 100");
+            command(mc, "tp @s ~ ~ ~ 0 35");
+        }
+        if (t == 1340) key(mc, "key.bodymagic.trap");
+        if (t == 1352) shot(mc, "trap_placed");
+        if (t == 1370) command(mc, "summon minecraft:husk ~ ~ ~2.3 {NoAI:1b,Health:100f,attributes:[{id:\"minecraft:generic.max_health\",base:100}]}");
+        if (t > 1370 && t <= 1400 && t % 3 == 0) shot(mc, "trap_" + t);
+        if (t == 1402) command(mc, "data get entity @e[type=husk,limit=1] Health");
+        // 付着と起爆
+        if (t == 1405) weapon(mc);
+        if (t == 1470 || t == 1500) attack(mc, true);
+        if (t == 1472 || t == 1502) attack(mc, false);
+        if (t == 1530) shot(mc, "marked");
+        if (t == 1535) key(mc, "key.bodymagic.detonate");
+        if (t > 1535 && t <= 1550 && t % 3 == 0) shot(mc, "burst_" + t);
+        if (t == 1555) command(mc, "data get entity @e[type=husk,limit=1] Health");
+        // 飛ぶ斬撃(クリエイティブなら溜めなしで出せる)
+        if (t == 1565) {
+            command(mc, "kill @e[type=!player]");
+            command(mc, "gamemode creative");
+            command(mc, "tp @s ~ ~ ~ 0 8");
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        }
+        if (t == 1575) command(mc, "summon minecraft:husk ~ ~ ~8 {NoAI:1b,Health:6f}");
+        if (t == 1600) cast(mc);
+        if (t > 1606 && t <= 1630 && t % 2 == 0) shot(mc, "slash_" + t);
+        // 血の瓶を飲む
+        if (t == 1650) {
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+            command(mc, "data get entity @s Inventory");
+            command(mc, "gamemode survival");
+            command(mc, "kill @e[type=!player]");
+        }
+        if (t == 1660) shot(mc, "inventory");
+        if (t == 1665) {
+            command(mc, "item replace entity @s weapon.mainhand with bodymagic:blood_bottle");
+            command(mc, "bloodmagic gauge 30");
+        }
+        if (t == 1680) KeyMapping.set(mc.options.keyUse.getKey(), true);
+        if (t == 1700) shot(mc, "drinking");
+        if (t == 1725) KeyMapping.set(mc.options.keyUse.getKey(), false);
+        if (t == 1730) command(mc, "data get entity @s NeoForgeData.PlayerPersisted.bodymagic");
+        if (t == 1740) shot(mc, "drunk");
+        if (t == 1750) mc.stop();
+    }
+
+    private static void cast(Minecraft mc) {
+        var server = mc.getSingleplayerServer();
+        server.execute(() -> {
+            var player = server.getPlayerList().getPlayers().get(0);
+            var patch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
+            var container = patch.getSkill(SkillSlots.WEAPON_INNATE);
+            System.out.println("[shoot] cast " + container.getSkill() + " " + container.requestCasting(patch, new CompoundTag()));
+        });
     }
 
     private static void attributes(Minecraft mc) {

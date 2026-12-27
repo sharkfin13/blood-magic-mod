@@ -109,6 +109,7 @@ public final class Mastery {
             Blade blade = Blade.of(p.getMainHandItem());
             if (blade == null) return;
             add(p, "hits", 1);
+            Arts.mark(p, event.getEntity());
             if (blade == Blade.SAW) wound(event.getEntity(), p, 20, 100);
             if (blade == Blade.CHAINSAW) wound(event.getEntity(), p, 4, 12);
         });

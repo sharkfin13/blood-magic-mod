@@ -1,5 +1,6 @@
 package com.sharkfin.bodymagic;
 
+import com.sharkfin.bodymagic.blood.Arts;
 import com.sharkfin.bodymagic.blood.BloodForge;
 import com.sharkfin.bodymagic.blood.Mastery;
 import com.sharkfin.bodymagic.client.BodyMagicClient;
@@ -62,6 +63,18 @@ public final class Net {
         }
     }
 
+    /** クライアント→サーバー。血の技(0 = 罠、1 = 起爆) */
+    public record Art(int id) implements CustomPacketPayload {
+        public static final Type<Art> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "art"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Art> CODEC =
+                StreamCodec.composite(ByteBufCodecs.VAR_INT, Art::id, Art::new);
+
+        @Override
+        public Type<Art> type() {
+            return TYPE;
+        }
+    }
+
     static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar("1");
         registrar.playToServer(Weapon.TYPE, Weapon.CODEC, (payload, context) -> {
@@ -69,6 +82,11 @@ public final class Net {
         });
         registrar.playToServer(Select.TYPE, Select.CODEC, (payload, context) -> {
             if (context.player() instanceof ServerPlayer p) Mastery.cycle(p);
+        });
+        registrar.playToServer(Art.TYPE, Art.CODEC, (payload, context) -> {
+            if (!(context.player() instanceof ServerPlayer p)) return;
+            if (payload.id() == 0) Arts.trap(p);
+            else Arts.detonate(p);
         });
         registrar.playToClient(Forging.TYPE, Forging.CODEC, (payload, context) -> ForgeAnim.start(payload.entityId()));
         registrar.playToClient(Blood.TYPE, Blood.CODEC, (payload, context) -> BodyMagicClient.blood(payload.value()));

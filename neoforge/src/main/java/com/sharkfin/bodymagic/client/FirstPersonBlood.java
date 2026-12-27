@@ -43,14 +43,14 @@ public final class FirstPersonBlood {
     public static void draw(ItemInHandRenderer renderer, AbstractClientPlayer player, PoseStack pose,
                             MultiBufferSource collector, int light) {
         float t = ForgeAnim.time(player.getId());
-        if (t < BloodMotion.SWING || t >= 46) return; // 噛んでいる間は口元なので描かない
+        if (t < BloodMotion.START || t >= 46) return; // 噛んでいる間は口元なので描かない
         Ctx c = new Ctx(renderer, player, pose, collector, light,
                 new ItemStack[]{new ItemStack(BloodRegistry.CLOT.get()), new ItemStack(BloodRegistry.FLUID.get()),
                         new ItemStack(BloodRegistry.EDGE.get())});
         // 刃は画面の中央上へ伸びる
         Vec3 axis = new Vec3(-0.42, 0.8, -0.42).normalize();
         BloodMotion.Frame frame = new BloodMotion.Frame(HAND, axis, new Vec3(1, 0.3, 0).normalize(),
-                new Vec3(0, 0.55, -0.83), new Vec3(0.02, -0.28, -1.05), 0.55, 0.36);
+                new Vec3(0, 0.55, -0.83), 0.55, 0.36);
         BloodMotion.draw(frame, true, t, (weapon, a, b, width, tone) -> c.seg(a, b, width, tone));
         // 垂れてちぎれる血
         for (int i = 0; i < 3 && t >= BloodMotion.ERUPT; i++) {

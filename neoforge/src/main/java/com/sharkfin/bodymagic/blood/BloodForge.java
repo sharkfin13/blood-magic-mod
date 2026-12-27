@@ -161,7 +161,7 @@ public final class BloodForge {
         if (SPLASHES.size() > 40) SPLASHES.remove(0).shapes.clear();
     }
 
-    /** 噛む → 手から血があふれる → 根元から武器が伸びる → 固まって血が飛び散る */
+    /** 噛む → 手から出た血が渦を巻く → 根元から武器が伸びる → 固まって血が飛び散る */
     private static void forge(ServerPlayer p) {
         Forge f = FORGING.get(p.getUUID());
         if (f == null) return;
@@ -209,10 +209,9 @@ public final class BloodForge {
                 floor.splat(level, feet.add(Math.cos(a) * r, -0.06 + i * 0.001, Math.sin(a) * r), s, a);
             }
         }
-        if (t == BloodMotion.SWING) {
-            sound(p, SoundEvents.PLAYER_ATTACK_SWEEP, 1.3F, 0.6F);
-            drop(level, hand, 14, 0.3);
-        }
+        if (t == BloodMotion.START) sound(p, SoundEvents.HONEY_BLOCK_SLIDE, 1.2F, 0.7F);
+        // 渦からこぼれた分は下へ垂れる
+        if (t >= BloodMotion.START && t < BloodMotion.HARD && t % 2 == 0) drop(level, hand.add(0, -0.08, 0), 3, 0.12);
         if (t == BloodMotion.GATHER) sound(p, SoundEvents.RESPAWN_ANCHOR_CHARGE, 0.9F, 1.5F);
         if (t == BloodMotion.ERUPT) {
             sound(p, SoundEvents.PLAYER_ATTACK_CRIT, 1.4F, 0.6F);
@@ -226,9 +225,8 @@ public final class BloodForge {
             splash(p, p.position(), 14, 2.2, 1.4);
         }
         Vec3 dir = forward.add(up.scale(0.75)).normalize();
-        // 斬撃は斜めに走らせる
-        BloodMotion.Frame frame = new BloodMotion.Frame(hand, dir, right.add(up.scale(0.6)).normalize(), forward,
-                hand.subtract(right.scale(0.35)).add(0, -0.2, 0), 1.0, 1.0);
+        // 渦は刃の通り道に巻く
+        BloodMotion.Frame frame = new BloodMotion.Frame(hand, dir, right.add(up.scale(0.6)).normalize(), forward, 1.0, 1.0);
         BloodMotion.draw(frame, true, t, (isWeapon, a, b, width, tone) ->
                 (isWeapon ? weapon : shapes).seg(level, a, b, width, BloodRegistry.tone(tone)));
         shapes.end();

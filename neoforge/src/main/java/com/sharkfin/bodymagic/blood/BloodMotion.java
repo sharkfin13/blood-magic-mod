@@ -4,8 +4,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** 血の武器を作る時の形。世界(サーバー)と一人称(クライアント)で同じ形を使う */
 public final class BloodMotion {
-    /** 振り抜く → 吸い込む → 噴き出す → 固まる */
-    public static final int SWING = 18, GATHER = 24, ERUPT = 28, HARD = 38;
+    /** 渦を巻く → 集まる → 噴き出す → 固まる */
+    public static final int START = 14, GATHER = 24, ERUPT = 28, HARD = 38;
 
     public static final int DARK = 0, RED = 1, EDGE = 2;
 
@@ -15,10 +15,10 @@ public final class BloodMotion {
     }
 
     /**
-     * 形を置く場所。handは手、bladeは刃の向き、acrossは振り抜く向き、bulgeは弧のふくらむ向き、
-     * centerは弧の中心。sizeは全体の大きさ、thickは太さの倍率
+     * 形を置く場所。handは手、bladeは刃の向き、acrossは横の向き、bulgeは前の向き。
+     * sizeは全体の大きさ、thickは太さの倍率
      */
-    public record Frame(Vec3 hand, Vec3 blade, Vec3 across, Vec3 bulge, Vec3 center, double size, double thick) {
+    public record Frame(Vec3 hand, Vec3 blade, Vec3 across, Vec3 bulge, double size, double thick) {
     }
 
     private static double clamp(double k) {
@@ -37,57 +37,35 @@ public final class BloodMotion {
     }
 
     public static void draw(Frame f, boolean blade, double t, Sink sink) {
-        if (t >= SWING && t < ERUPT + 2) crescent(f, t, sink);
+        if (t >= START && t < HARD) vortex(f, t, sink);
         if (t >= ERUPT) {
             if (blade) blade(f, t, sink);
             else whip(f, t, sink);
         }
     }
 
-    /** 振り抜いた血の斬撃(厚みのある三日月)。そのあと手に吸い込まれる */
-    private static void crescent(Frame f, double t, Sink sink) {
-        double head = smooth((t - SWING) / 3.0); // 一瞬で振り抜く
-        double pull = smooth((t - GATHER) / 5.0);
-        if (head <= 0.02) return;
-        Vec3 up = f.across.cross(f.bulge).normalize();
-        double keep = (1 - pull * 0.55) * (1 - smooth((t - ERUPT) / 2.0));
-        int n = 16, lines = 6;
-        Vec3[] last = new Vec3[lines];
-        for (int i = 0; i <= n; i++) {
-            double k = head * i / n;
-            double arc = Math.sin(Math.PI * k);
-            // 両端がとがり、振り抜く先の方ほど太い
-            double taper = Math.sin(Math.PI * clamp(i / (double) n * 0.92 + 0.04));
-            Vec3 along = f.center.add(f.across.scale((k - 0.5) * 2.7 * f.size));
-            Vec3 in = f.hand.add(f.blade.scale(k * 0.3 * f.size));
-            double twist = pull * (1 - pull) * f.size;
-            for (int j = 0; j < lines; j++) {
-                double layer = j / (lines - 1.0);
-                // 内側の弧と外側の弧でふくらみを変えて、三日月の面を作る
-                Vec3 at = along.add(f.bulge.scale(arc * (0.45 + 0.55 * layer) * f.size));
-                at = at.lerp(in, pull).add(up.scale(Math.sin(k * 14 + t + j) * twist * 0.8))
-                        .add(f.across.scale(Math.cos(k * 14 + t + j) * twist * 0.8));
-                int tone = j == lines - 1 ? EDGE : j < 2 ? DARK : RED;
-                double width = (j == lines - 1 ? 0.07 : 0.14) * f.size * taper * keep;
-                if (last[j] != null) sink.seg(false, last[j], at, width, tone);
-                last[j] = at;
+    /** 手から血があふれて、刃の通り道に巻きつきながら渦を巻く */
+    private static void vortex(Frame f, double t, Sink sink) {
+        double head = clamp((t - START) / 10.0);
+        double tail = clamp((t - 30) / 8.0); // 刃が出たら、根元から吸い込まれて消える
+        if (head - tail < 0.02) return;
+        Vec3 axis = f.blade;
+        Vec3 a = axis.cross(f.bulge).normalize();
+        Vec3 b = axis.cross(a).normalize();
+        int n = 18;
+        for (int s = 0; s < 3; s++) {
+            Vec3 last = null;
+            for (int i = 0; i <= n; i++) {
+                double k = tail + (head - tail) * i / n;
+                double angle = k * 9 - t * 0.55 + s * Math.PI * 2 / 3;
+                // 手元から膨らんで、先でまた一つにまとまる
+                double r = (0.45 * Math.sin(Math.PI * k) + 0.03) * f.size;
+                Vec3 at = f.hand.add(axis.scale(k * 1.4 * f.size))
+                        .add(a.scale(Math.cos(angle) * r)).add(b.scale(Math.sin(angle) * r));
+                double width = (0.085 * (1 - k * 0.55) + 0.018 * Math.sin(k * 14 - t * 1.3)) * f.thick;
+                if (last != null) sink.seg(false, last, at, width, s == 0 ? DARK : RED);
+                last = at;
             }
-            // 外の縁から後ろへ裂けるとげ
-            if (i % 3 == 2 && pull < 0.3) {
-                Vec3 tip = last[lines - 1].add(f.bulge.scale(0.38 * f.size * taper))
-                        .subtract(f.across.scale(0.32 * f.size));
-                sink.seg(false, last[lines - 1], tip, 0.055 * f.size * taper * keep, RED);
-            }
-        }
-        // 勢いで前へ飛び散る血
-        double fly = (t - SWING - 1) / 6.0;
-        for (int i = 0; i < 9 && fly > 0 && fly < 1; i++) {
-            double k = 0.15 + 0.09 * i;
-            Vec3 out = f.bulge.add(f.across.scale(0.5 + 0.1 * (i % 3))).add(up.scale((i % 3 - 1) * 0.4)).normalize();
-            Vec3 from = f.center.add(f.across.scale((k - 0.5) * 2.7 * f.size))
-                    .add(f.bulge.scale(Math.sin(Math.PI * k) * f.size))
-                    .add(out.scale(fly * (0.7 + 0.15 * (i % 4)) * f.size));
-            sink.seg(false, from, from.add(out.scale(0.22 * f.size * (1 - fly))), 0.06 * f.size * (1 - fly), RED);
         }
     }
 

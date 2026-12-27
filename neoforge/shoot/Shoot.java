@@ -61,6 +61,7 @@ public class Shoot {
             if (k == 0 && i > 0) key(mc, "key.bodymagic.select");
             if (k == 3) shot(mc, "select_" + i);
             if (k == 8) weapon(mc);
+            if (i == 0 && k >= 24 && k <= 48 && k % 4 == 0) shot(mc, "vortex_" + k);
             if (k == 80) {
                 System.out.println("[shoot] type " + i + " holds " + mc.player.getMainHandItem());
                 shot(mc, "hold_" + i);
@@ -81,6 +82,7 @@ public class Shoot {
         }
         if (t == 952) shot(mc, "gauge_full");
         if (t == 955) weapon(mc);
+        if (t == 975 || t == 980 || t == 986) shot(mc, "vortex_first_" + t);
         if (t == 1015) shot(mc, "gauge_used");
         if (t == 1025) command(mc, "summon minecraft:iron_golem ~ ~ ~1.8 {NoAI:1b}");
         if (t >= 1040 && t < 1140 && t % 20 == 0) attack(mc, true);

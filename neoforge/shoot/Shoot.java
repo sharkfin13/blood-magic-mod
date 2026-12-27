@@ -183,6 +183,7 @@ public class Shoot {
                 select(mc, i == 0 ? 1 : 0);
             }
             if (k == 20) key(mc, "key.bodymagic.seed");
+            if (k == 22) report(mc, "dropped_" + i);
             if (k == 35) shot(mc, "seed_drop_" + i);
             if (k == 40) key(mc, "key.bodymagic.seed");
             if (k > 40 && k <= 62 && k % 3 == 0) shot(mc, "seed_rise_" + i + "_" + k);
@@ -207,6 +208,7 @@ public class Shoot {
             if (k == 220) report(mc, "attacked_" + i);
             if (k == 222) weapon(mc);
             if (k == 232) report(mc, "returned_" + i);
+            if (k == 232) shot(mc, "melt_" + i);
             if (k == 234) command(mc, "kill @e[type=!player]");
         }
         if (t == 2350) mc.stop();

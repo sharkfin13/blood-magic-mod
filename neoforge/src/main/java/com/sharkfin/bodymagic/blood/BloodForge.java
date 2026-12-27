@@ -78,7 +78,7 @@ public final class BloodForge {
         });
     }
 
-    /** キーを押した時: 持っていれば血に戻し、なければ噛んで作り始める */
+    /** キーを押した時: 持っていれば崩して捨て、なければ噛んで作り始める */
     public static void toggle(ServerPlayer p) {
         if (!p.isAlive() || p.isSpectator()) return;
         var inv = p.getInventory();
@@ -91,7 +91,11 @@ public final class BloodForge {
             }
         }
         if (returned) {
-            p.displayClientMessage(Component.literal("武器を血に戻した"), true);
+            // 血は体に戻らない。その場に垂れて終わり
+            drop(p.serverLevel(), p.position().add(0, p.getBbHeight() * 0.55, 0), 30, 0.3);
+            splash(p, p.position(), 8, 0.8, 0.9);
+            sound(p, SoundEvents.SLIME_BLOCK_PLACE, 1.0F, 0.6F);
+            p.displayClientMessage(Component.literal("武器が崩れて血が垂れた"), true);
             return;
         }
         if (FORGING.containsKey(p.getUUID())) return;

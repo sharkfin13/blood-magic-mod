@@ -23,6 +23,8 @@ import java.util.UUID;
 
 /** 一滴の血を地面に垂らして、そこから二刀流できる武器(血の刃・短剣)を作る */
 public final class Seed {
+    /** 一滴垂らすのに使う血ゲージ */
+    private static final int DROP_COST = 2;
     /** 垂らした血が残る時間 */
     private static final int LIFE = 600;
     /** 近くにいないと呼び出せない距離 */
@@ -123,6 +125,14 @@ public final class Seed {
         if (hit.getType() == HitResult.Type.MISS || hit.getDirection() != Direction.UP) {
             message(p, "地面を見て使う");
             return;
+        }
+        if (!p.isCreative()) {
+            if (Gauge.get(p) < DROP_COST) {
+                message(p, "血が足りない");
+                return;
+            }
+            Gauge.spend(p, DROP_COST);
+            Mastery.add(p, "blood", DROP_COST);
         }
         Drop drop = new Drop(level, hit.getLocation().add(0, 0.02, 0));
         DROPS.put(p.getUUID(), drop);

@@ -39,14 +39,14 @@ public final class Impact {
             double fade = Math.max(0, (age - 3.0) / (LIFE - 3.0));
             shapes.begin();
             for (int i = 0; i < 7; i++) {
-                double a = (i - 3) * 0.38;
+                double a = (i - 3) * 0.55;
                 double up = ((i * 5) % 7 - 3) * 0.2;
                 Vec3 out = forward.scale(Math.cos(a)).add(side.scale(Math.sin(a))).add(0, up, 0).normalize();
-                double length = (0.75 + 0.55 * ((i * 3) % 4) / 3.0) * grow;
+                double length = (1.4 + 0.9 * ((i * 3) % 4) / 3.0) * grow;
                 Vec3 root = center.add(out.scale(fade * 0.9));
                 for (int j = 0; j < 3; j++) {
                     shapes.seg(level, root.add(out.scale(length * j / 3)), root.add(out.scale(length * (j + 1) / 3)),
-                            (0.12 - 0.045 * j) * (1 - fade),
+                            (0.24 - 0.09 * j) * (1 - fade),
                             BloodRegistry.tone(j == 2 ? BloodMotion.EDGE : i % 2 == 0 ? BloodMotion.DARK : BloodMotion.RED));
                 }
             }
@@ -57,7 +57,6 @@ public final class Impact {
     private static final List<Burst> BURSTS = new ArrayList<>();
 
     private static void hit(ServerPlayer p, LivingEntity target) {
-        System.out.println("[impact] " + target.getType().toShortString());
         // 連続で当たる技でも、増えすぎないようにする
         if (BURSTS.size() >= 6) return;
         ServerLevel level = p.serverLevel();

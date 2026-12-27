@@ -161,7 +161,7 @@ public class Shoot {
             command(mc, "tp @s ~ ~ ~ 0 20");
             command(mc, "summon minecraft:husk ~ ~ ~2 {NoAI:1b,Health:100f,attributes:[{id:\"minecraft:generic.max_health\",base:100}]}");
         }
-        if (t == 1800) command(mc, "item replace entity @s weapon.mainhand with bodymagic:blood_dagger[damage=29]");
+        if (t == 1800) command(mc, "item replace entity @s weapon.mainhand with bodymagic:blood_dagger[damage=9]");
         if (t == 1810) report(mc, "beforebreak");
         if (t == 1820) attack(mc, true);
         if (t == 1822) attack(mc, false);

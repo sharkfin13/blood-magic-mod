@@ -8,12 +8,12 @@ import net.neoforged.neoforge.registries.DeferredItem;
 /** 血の刃の型。並び順が解放の順番。解放には当てた回数・倒した数・使った血の3つ全部が必要 */
 public enum Blade {
     //       id             名前          作る血ゲージ 当て 倒し 血   ダメージ 振る速さ 耐久
-    SWORD("blood_blade", "血の刃", 10, 0, 0, 0, 6, -2.4F, 15),
-    DAGGER("blood_dagger", "短剣", 10, 0, 0, 0, 4, -1.6F, 10),
-    KATANA("blood_katana", "刀", 10, 30, 5, 50, 6, -2.2F, 12),
-    GREAT("blood_great", "大刀", 20, 100, 15, 150, 9, -3.0F, 25),
-    SAW("blood_saw", "ノコギリ", 20, 250, 40, 350, 7, -2.6F, 18),
-    CHAINSAW("blood_chainsaw", "チェーンソー", 30, 500, 80, 700, 7, -2.8F, 20);
+    SWORD("blood_blade", "血の刃", 10, 0, 0, 0, 6, -2.4F, 40),
+    DAGGER("blood_dagger", "短剣", 10, 0, 0, 0, 4, -1.6F, 30),
+    KATANA("blood_katana", "刀", 10, 30, 5, 50, 6, -2.2F, 35),
+    GREAT("blood_great", "大刀", 20, 100, 15, 150, 9, -3.0F, 60),
+    SAW("blood_saw", "ノコギリ", 20, 250, 40, 350, 7, -2.6F, 45),
+    CHAINSAW("blood_chainsaw", "チェーンソー", 30, 500, 80, 700, 7, -2.8F, 55);
 
     public final String id;
     public final String label;

@@ -241,7 +241,7 @@ public final class Arts {
             double r = i == 0 ? 0 : 0.35 + (i % 3) * 0.3;
             Vec3 base = t.pos.add(Math.cos(a) * r, 0, Math.sin(a) * r);
             double height = (i == 0 ? 2.3 : 1.7 - (i % 3) * 0.3) * grow;
-            spike(t.shapes, t.level, base, base.add(Math.cos(a) * r * 0.35, height, Math.sin(a) * r * 0.35), i == 0 ? 0.5 : 0.36);
+            spike(t.shapes, t.level, base, base.add(Math.cos(a) * r * 0.35, height, Math.sin(a) * r * 0.35), i == 0 ? 0.4 : 0.27);
         }
         t.shapes.end();
         return t.burst > 25;

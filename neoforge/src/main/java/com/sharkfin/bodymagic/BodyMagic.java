@@ -2,6 +2,7 @@ package com.sharkfin.bodymagic;
 
 import com.sharkfin.bodymagic.blood.Arts;
 import com.sharkfin.bodymagic.blood.Blade;
+import com.sharkfin.bodymagic.blood.BloodBlade;
 import com.sharkfin.bodymagic.blood.BloodBottle;
 import com.sharkfin.bodymagic.blood.BloodForge;
 import com.sharkfin.bodymagic.blood.BloodRegistry;
@@ -31,7 +32,7 @@ public class BodyMagic {
     /** 血の刃の型ごとのアイテム。振り方はエピックファイト(data/.../capabilities/weapons) */
     static {
         for (Blade b : Blade.values()) {
-            b.item = ITEMS.registerItem(b.id, p -> new SwordItem(Tiers.IRON,
+            b.item = ITEMS.registerItem(b.id, p -> new BloodBlade(b,
                     p.attributes(SwordItem.createAttributes(Tiers.IRON, b.damage, b.speed))));
         }
     }

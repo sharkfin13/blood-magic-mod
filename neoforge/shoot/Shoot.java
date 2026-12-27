@@ -45,6 +45,7 @@ public class Shoot {
         if (t == 60) {
             command(mc, "time set day");
             command(mc, "gamerule doMobSpawning false");
+            command(mc, "gamerule doMobLoot false");
             command(mc, "kill @e[type=!player]");
             command(mc, "tp @s ~ ~ ~ 0 10");
             command(mc, "bloodmagic mastery 600 100 1000");
@@ -112,6 +113,7 @@ public class Shoot {
         if (t > 1370 && t <= 1400 && t % 3 == 0) shot(mc, "trap_" + t);
         if (t == 1402) report(mc, "trap");
         // 付着と起爆
+        if (t == 1404) command(mc, "clear @s minecraft:iron_ingot");
         if (t == 1405) weapon(mc);
         if (t == 1470 || t == 1500) attack(mc, true);
         if (t == 1472 || t == 1502) attack(mc, false);
@@ -153,7 +155,19 @@ public class Shoot {
         if (t == 1755) KeyMapping.set(mc.options.keyUse.getKey(), true);
         if (t == 1775) shot(mc, "vanilla_drinking");
         if (t == 1777) KeyMapping.set(mc.options.keyUse.getKey(), false);
-        if (t == 1790) mc.stop();
+        // 砕けるかの確認: 残り1回の短剣で斬る
+        if (t == 1790) {
+            command(mc, "clear @s");
+            command(mc, "tp @s ~ ~ ~ 0 20");
+            command(mc, "summon minecraft:husk ~ ~ ~2 {NoAI:1b,Health:100f,attributes:[{id:\"minecraft:generic.max_health\",base:100}]}");
+        }
+        if (t == 1800) command(mc, "item replace entity @s weapon.mainhand with bodymagic:blood_dagger[damage=29]");
+        if (t == 1810) report(mc, "beforebreak");
+        if (t == 1820) attack(mc, true);
+        if (t == 1822) attack(mc, false);
+        if (t == 1830) shot(mc, "broken");
+        if (t == 1840) report(mc, "broken");
+        if (t == 1850) mc.stop();
     }
 
     /** 敵の体力と血ゲージをログに出す */

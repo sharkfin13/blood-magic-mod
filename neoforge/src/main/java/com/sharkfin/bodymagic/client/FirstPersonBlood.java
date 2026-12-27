@@ -30,6 +30,8 @@ public final class FirstPersonBlood {
             double length = d.length();
             if (length < 0.001 || width < 0.001) return;
             Vec3 mid = a.add(d.scale(0.5));
+            // 両端を少し重ねて、ぶつ切りに見えないようにする
+            length *= 1.36;
             pose.pushPose();
             pose.translate(mid.x, mid.y, mid.z);
             pose.mulPose(new Quaternionf().rotationTo(new Vector3f(0, 0, 1),

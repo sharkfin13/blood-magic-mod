@@ -43,6 +43,11 @@ final class BloodShapes {
         Quaternionf turn = new Quaternionf().rotationTo(new Vector3f(0, 0, 1),
                 new Vector3f((float) d.x, (float) d.y, (float) d.z).normalize());
         float w = (float) width;
+        // 液体の筋は両端を少し重ねて、ぶつ切りに見えないようにする
+        if (blood != BloodRegistry.SPIKE.get()) {
+            a = a.subtract(d.scale(0.18));
+            length *= 1.36;
+        }
         Vector3f offset = turn.transform(new Vector3f(0, 0, (float) length / 2));
         // 表示エンティティは絵を前後逆(180度)に描くので、打ち消して先端をbの側にする
         place(level, a, blood, new Transformation(offset, turn, new Vector3f(w, w, (float) length),

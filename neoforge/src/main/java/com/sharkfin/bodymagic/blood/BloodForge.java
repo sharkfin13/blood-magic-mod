@@ -189,10 +189,19 @@ public final class BloodForge {
         Vec3 right = new Vec3(-forward.z, 0, forward.x);
         Vec3 up = new Vec3(0, 1, 0);
         Vec3 mouth = p.getEyePosition().add(forward.scale(0.45)).add(0, -0.3, 0);
-        // 三人称の右のこぶしの位置。突き上げる動きに合わせて追いかける(ForgeAnim.thrustと同じ時間)
+        // 三人称の右のこぶしの位置。口元 → 外へ振る → 前に突き上げる、の順に追いかける(時間はForgeAnimと同じ)
+        double bite = ease(t, 0, 10) * (1 - ease(t, 18, 22));
+        double out = ease(t, 18, 21) * (1 - ease(t, 24, 28));
         double lift = ease(t, 27, 30) * (1 - ease(t, 34, 42));
-        Vec3 hand = p.position().add(0, (p.isCrouching() ? 1.02 : 1.3) + 0.22 * lift, 0)
-                .add(forward.scale(0.56 - 0.06 * lift)).add(right.scale(0.3));
+        double ahead = 0.56 - 0.06 * lift;
+        double side = 0.3;
+        double height = (p.isCrouching() ? 1.02 : 1.3) + 0.22 * lift;
+        ahead += (0.17 - ahead) * out;
+        side += (0.8 - side) * out;
+        ahead += (0.36 - ahead) * bite;
+        side += (0.08 - side) * bite;
+        height += 0.14 * bite;
+        Vec3 hand = p.position().add(0, height, 0).add(forward.scale(ahead)).add(right.scale(side));
         Vec3 feet = p.position().add(0, 0.08, 0);
 
         if (t == BITE) {

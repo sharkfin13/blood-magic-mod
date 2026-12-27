@@ -220,7 +220,7 @@ public class Shoot {
             mc.options.fov().set(45);
         }
         if (t == 2710) weapon(mc);
-        if (t > 2724 && t <= 2756 && t % 4 == 0) shot(mc, "forgeback_" + t);
+        if (t > 2722 && t <= 2756 && t % 2 == 0) shot(mc, "forgeback_" + t);
         if (t == 2770) mc.stop();
     }
 

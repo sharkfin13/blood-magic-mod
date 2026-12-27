@@ -100,3 +100,66 @@ for px in range(S):
                 color = mix(color[:3], (255, 150, 150), shine)
             drop.putpixel((px, py), color)
 drop.save(f'{OUT}/textures/particle/blood_drop.png')
+
+
+# 突き出る刃(平たくて先がとがった形)と、飛ぶ斬撃(三日月)
+def _mesh(name, texture, quads, both=False):
+    lines = ['mtllib blood_tube.mtl', 'o ' + name, 'usemtl blood']
+    n = 0
+    for quad in quads:
+        for points in ([quad, quad[::-1]] if both else [quad]):
+            a, b, c = points[0][0], points[1][0], points[2][0]
+            u = [b[i] - a[i] for i in range(3)]
+            v = [c[i] - a[i] for i in range(3)]
+            normal = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+            size = math.sqrt(sum(x * x for x in normal)) or 1
+            for p, t in points:
+                lines.append('v %.5f %.5f %.5f' % (0.5 + p[0], 0.5 + p[1], 0.5 + p[2]))
+                lines.append('vt %.5f %.5f' % t)
+                lines.append('vn %.4f %.4f %.4f' % tuple(x / size for x in normal))
+            lines.append('f ' + ' '.join(f'{k}/{k}/{k}' for k in range(n + 1, n + 5)))
+            n += 4
+    with open(f'{OUT}/models/item/{name}.obj', 'w') as f:
+        f.write('\n'.join(lines) + '\n')
+    tex = 'bodymagic:item/' + texture
+    with open(f'{OUT}/models/item/{name}.json', 'w') as f:
+        json.dump({'loader': 'neoforge:obj', 'model': f'bodymagic:models/item/{name}.obj', 'flip_v': True,
+                   'textures': {'blood': tex, 'particle': tex}}, f)
+
+
+# 刃: z方向に長さ1。断面はひし形
+_rings = [(-0.5, 0.34), (-0.3, 0.52), (-0.05, 0.40), (0.2, 0.28), (0.5, 0.0)]
+_quads = []
+for (z0, r0), (z1, r1) in zip(_rings, _rings[1:]):
+    ring = lambda z, r: [(r, 0, z), (0, r * 0.3, z), (-r, 0, z), (0, -r * 0.3, z)]
+    low, high = ring(z0, r0), ring(z1, r1)
+    for j in range(4):
+        k = (j + 1) % 4
+        u0, u1 = j / 4, (j + 1) / 4
+        _quads.append([(low[j], (u0, z0 + 0.5)), (low[k], (u1, z0 + 0.5)),
+                       (high[k], (u1, z1 + 0.5)), (high[j], (u0, z1 + 0.5))])
+_mesh('blood_spike', 'blood_fluid', _quads)
+
+
+# 三日月: xが横幅、yが反り、zが進む向き。外側の縁が明るい
+def _arc(u):
+    z = -u * u * 0.45
+    outer = (u * 0.7, (1 - u * u) * 0.55 - 0.15, z)
+    inner = (u * 0.7, (1 - u * u) * 0.12 - 0.15, z - (1 - u * u) * 0.18)
+    return outer, inner
+
+
+_quads = []
+for i in range(24):
+    u0, u1 = i / 12 - 1, (i + 1) / 12 - 1
+    (o0, i0), (o1, i1) = _arc(u0), _arc(u1)
+    _quads.append([(o0, (i / 24, 1)), (o1, ((i + 1) / 24, 1)), (i1, ((i + 1) / 24, 0)), (i0, (i / 24, 0))])
+_mesh('blood_slash', 'blood_slash', _quads, both=True)
+
+_slash = Image.new('RGBA', (32, 32))
+for y in range(32):
+    k = y / 31
+    color = mix((255, 120, 110), (200, 8, 28), k * 4) if k < 0.25 else mix((200, 8, 28), (58, 0, 9), (k - 0.25) / 0.6)
+    for x in range(32):
+        _slash.putpixel((x, y), color)
+_slash.save(OUT + '/textures/item/blood_slash.png')

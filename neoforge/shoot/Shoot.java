@@ -107,10 +107,10 @@ public class Shoot {
             command(mc, "tp @s ~ ~ ~ 0 35");
         }
         if (t == 1340) key(mc, "key.bodymagic.trap");
-        if (t == 1352) shot(mc, "trap_placed");
+        if (t == 1368) shot(mc, "trap_placed");
         if (t == 1370) command(mc, "summon minecraft:husk ~ ~ ~2.3 {NoAI:1b,Health:100f,attributes:[{id:\"minecraft:generic.max_health\",base:100}]}");
         if (t > 1370 && t <= 1400 && t % 3 == 0) shot(mc, "trap_" + t);
-        if (t == 1402) command(mc, "data get entity @e[type=husk,limit=1] Health");
+        if (t == 1402) report(mc, "trap");
         // 付着と起爆
         if (t == 1405) weapon(mc);
         if (t == 1470 || t == 1500) attack(mc, true);
@@ -118,7 +118,8 @@ public class Shoot {
         if (t == 1530) shot(mc, "marked");
         if (t == 1535) key(mc, "key.bodymagic.detonate");
         if (t > 1535 && t <= 1550 && t % 3 == 0) shot(mc, "burst_" + t);
-        if (t == 1555) command(mc, "data get entity @e[type=husk,limit=1] Health");
+        if (t == 1532) report(mc, "marked");
+        if (t == 1555) report(mc, "burst");
         // 飛ぶ斬撃(クリエイティブなら溜めなしで出せる)
         if (t == 1565) {
             command(mc, "kill @e[type=!player]");
@@ -132,7 +133,7 @@ public class Shoot {
         // 血の瓶を飲む
         if (t == 1650) {
             mc.options.setCameraType(CameraType.FIRST_PERSON);
-            command(mc, "data get entity @s Inventory");
+            report(mc, "slash");
             command(mc, "gamemode survival");
             command(mc, "kill @e[type=!player]");
         }
@@ -146,7 +147,26 @@ public class Shoot {
         if (t == 1725) KeyMapping.set(mc.options.keyUse.getKey(), false);
         if (t == 1730) command(mc, "data get entity @s NeoForgeData.PlayerPersisted.bodymagic");
         if (t == 1740) shot(mc, "drunk");
-        if (t == 1750) mc.stop();
+        if (t == 1742) report(mc, "drunk");
+        // 比べる用に、バニラのポーションを飲むところも撮る
+        if (t == 1745) command(mc, "item replace entity @s weapon.mainhand with minecraft:potion");
+        if (t == 1755) KeyMapping.set(mc.options.keyUse.getKey(), true);
+        if (t == 1775) shot(mc, "vanilla_drinking");
+        if (t == 1777) KeyMapping.set(mc.options.keyUse.getKey(), false);
+        if (t == 1790) mc.stop();
+    }
+
+    /** 敵の体力と血ゲージをログに出す */
+    private static void report(Minecraft mc, String when) {
+        var server = mc.getSingleplayerServer();
+        server.execute(() -> {
+            var player = server.getPlayerList().getPlayers().get(0);
+            var husks = player.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class,
+                    player.getBoundingBox().inflate(30)).stream().map(h -> h.getHealth()).toList();
+            var data = player.getPersistentData().getCompound("PlayerPersisted").getCompound("bodymagic");
+            System.out.println("[shoot] " + when + " husk=" + husks + " data=" + data
+                    + " items=" + player.getInventory().items.stream().filter(i -> !i.isEmpty()).toList());
+        });
     }
 
     private static void cast(Minecraft mc) {

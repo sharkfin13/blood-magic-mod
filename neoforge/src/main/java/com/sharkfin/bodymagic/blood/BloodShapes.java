@@ -47,6 +47,11 @@ final class BloodShapes {
         place(level, a, blood, new Transformation(offset, turn, new Vector3f(w, w, (float) length), new Quaternionf()));
     }
 
+    /** 決まった形を、向きと大きさを指定して置く */
+    void shape(ServerLevel level, Vec3 pos, Quaternionf turn, float size, Item item) {
+        place(level, pos, item, new Transformation(new Vector3f(), turn, new Vector3f(size, size, size), new Quaternionf()));
+    }
+
     /** 地面に平らに広がる血の跡 */
     void splat(ServerLevel level, Vec3 pos, double size, double turn) {
         size = Math.max(size, 0.001);

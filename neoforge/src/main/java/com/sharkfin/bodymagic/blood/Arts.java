@@ -20,6 +20,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
@@ -239,7 +241,7 @@ public final class Arts {
             double r = i == 0 ? 0 : 0.35 + (i % 3) * 0.3;
             Vec3 base = t.pos.add(Math.cos(a) * r, 0, Math.sin(a) * r);
             double height = (i == 0 ? 2.3 : 1.7 - (i % 3) * 0.3) * grow;
-            spike(t.shapes, t.level, base, base.add(Math.cos(a) * r * 0.35, height, Math.sin(a) * r * 0.35), 0.2);
+            spike(t.shapes, t.level, base, base.add(Math.cos(a) * r * 0.35, height, Math.sin(a) * r * 0.35), i == 0 ? 0.5 : 0.36);
         }
         t.shapes.end();
         return t.burst > 25;
@@ -247,10 +249,7 @@ public final class Arts {
 
     /** 根元が太くて先がとがった刃 */
     private static void spike(BloodShapes shapes, ServerLevel level, Vec3 from, Vec3 to, double width) {
-        Vec3 d = to.subtract(from);
-        shapes.seg(level, from, from.add(d.scale(0.45)), width, BloodRegistry.CLOT.get());
-        shapes.seg(level, from.add(d.scale(0.45)), from.add(d.scale(0.75)), width * 0.65, BloodRegistry.FLUID.get());
-        shapes.seg(level, from.add(d.scale(0.75)), to, width * 0.3, BloodRegistry.EDGE.get());
+        shapes.seg(level, from, to, width, BloodRegistry.SPIKE.get());
     }
 
     private static boolean tickBurst(Burst b) {
@@ -265,7 +264,7 @@ public final class Arts {
             double y = 1 - 2.0 * (i + 0.5) / count;
             double r = Math.sqrt(1 - y * y);
             Vec3 dir = new Vec3(Math.cos(a) * r, y, Math.sin(a) * r);
-            spike(b.shapes, level, center, center.add(dir.scale(length)), 0.14);
+            spike(b.shapes, level, center, center.add(dir.scale(length)), 0.26);
         }
         b.shapes.end();
         return false;
@@ -287,21 +286,12 @@ public final class Arts {
             return true;
         }
         s.pos = next;
-        Vec3 flat = new Vec3(-s.dir.z, 0, s.dir.x);
-        Vec3 right = flat.lengthSqr() < 0.001 ? new Vec3(1, 0, 0) : flat.normalize();
+        // 三日月を進む向きに向けて、斜めに傾ける
+        Vector3f forward = new Vector3f((float) s.dir.x, (float) s.dir.y, (float) s.dir.z).normalize();
+        Quaternionf turn = new Quaternionf().rotationYXZ((float) Math.atan2(forward.x, forward.z),
+                (float) -Math.asin(forward.y), (float) Math.toRadians(35));
         s.shapes.begin();
-        Vec3 last = null;
-        for (int k = -6; k <= 6; k++) {
-            double u = k / 6.0;
-            Vec3 point = s.pos.add(right.scale(u * 1.7)).add(s.dir.scale(-u * u * 1.1)).add(0, u * 0.45, 0);
-            if (last != null) {
-                double thick = 0.26 * (1 - Math.abs(u - 1.0 / 12)) + 0.04;
-                s.shapes.seg(level, last, point, thick, BloodRegistry.FLUID.get());
-                s.shapes.seg(level, last.add(s.dir.scale(thick * 0.7)), point.add(s.dir.scale(thick * 0.7)),
-                        thick * 0.35, BloodRegistry.EDGE.get());
-            }
-            last = point;
-        }
+        s.shapes.shape(level, s.pos, turn, 2.6F, BloodRegistry.SLASH.get());
         s.shapes.end();
         drops(level, s.pos, 2, 0.6);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(s.pos, s.pos).inflate(1.6, 1.2, 1.6),

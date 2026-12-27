@@ -20,6 +20,8 @@ public final class BloodRegistry {
     public static final DeferredItem<Item> CLOT = ITEMS.registerSimpleItem("blood_clot");
     public static final DeferredItem<Item> SPLAT = ITEMS.registerSimpleItem("blood_splat");
     public static final DeferredItem<Item> EDGE = ITEMS.registerSimpleItem("blood_edge");
+    public static final DeferredItem<Item> SPIKE = ITEMS.registerSimpleItem("blood_spike");
+    public static final DeferredItem<Item> SLASH = ITEMS.registerSimpleItem("blood_slash");
 
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> DROP =
             PARTICLES.register("blood_drop", () -> new SimpleParticleType(false) {

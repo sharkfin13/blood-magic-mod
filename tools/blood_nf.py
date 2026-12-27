@@ -141,11 +141,12 @@ for (z0, r0), (z1, r1) in zip(_rings, _rings[1:]):
 _mesh('blood_spike', 'blood_fluid', _quads)
 
 
-# 三日月: xが横幅、zが進む向き、yが反り。丸い側(明るい刃)が前を向き、両端は後ろに流れる
+# 三日月: xが長さ(縦に立てて使う)、zが進む向き、yが横のふくらみ。丸い側(明るい刃)が前を向き、両端は後ろに流れる。
+# 撃った本人の後ろから見ても三日月に見えるように、横にも大きくふくらませる
 def _arc(u):
     arch = 1 - u * u
-    outer = (u * 0.75, arch * 0.38 - 0.15, arch * 0.6 - 0.3)
-    inner = (u * 0.75, arch * 0.1 - 0.15, arch * 0.2 - 0.3)
+    outer = (u * 0.75, arch * 0.64 - 0.32, arch * 0.6 - 0.3)
+    inner = (u * 0.75, arch * 0.3 - 0.32, arch * 0.2 - 0.3)
     return outer, inner
 
 

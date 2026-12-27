@@ -228,7 +228,11 @@ public class Shoot {
             mc.options.setCameraType(CameraType.FIRST_PERSON);
         }
         if (t > 2402 && t <= 2416) shot(mc, "side_" + t);
-        if (t == 2440) mc.stop();
+        // 撃った本人の後ろから(一人称)の見え方
+        if (t == 2420) command(mc, "tp @s ~-9 ~ ~-9 0 3");
+        if (t == 2445) cast(mc);
+        if (t > 2455 && t <= 2465) shot(mc, "back_" + t);
+        if (t == 2490) mc.stop();
     }
 
     /** 敵の体力と血ゲージをログに出す */

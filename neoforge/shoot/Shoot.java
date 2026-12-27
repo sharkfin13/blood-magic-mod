@@ -210,7 +210,7 @@ public class Shoot {
             mc.options.fov().set(70);
         }
         if (t == 2615) weapon(mc);
-        if (t > 2640 && t <= 2670 && t % 3 == 0) shot(mc, "finish_" + t);
+        if (t > 2628 && t <= 2670 && t % 3 == 0) shot(mc, "finish_" + t);
         if (t == 2680) mc.stop();
     }
 

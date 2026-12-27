@@ -162,27 +162,6 @@ public final class BloodForge {
         if (SPLASHES.size() > 40) SPLASHES.remove(0).shapes.clear();
     }
 
-    /** 手から出た血が、体のまわりを大きく回ってから手に吸い込まれる */
-    private static void whirl(ServerLevel level, BloodShapes shapes, Vec3 base, Vec3 hand, int t) {
-        if (t < 15 || t >= BloodMotion.ERUPT + 3) return;
-        double head = Math.min(1, (t - 14) / 9.0);
-        double pull = Math.max(0, Math.min(1, (t - 24) / 7.0));
-        for (int s = 0; s < 2; s++) {
-            Vec3 last = null;
-            for (int i = 0; i <= 16; i++) {
-                double k = head * i / 16.0;
-                double a = k * 6 + t * 0.5 + s * Math.PI;
-                double r = 0.95 * Math.sin(Math.PI * Math.min(1, k * 0.85 + 0.05));
-                Vec3 around = base.add(Math.cos(a) * r, 0.2 + k * 2.2, Math.sin(a) * r);
-                // 根元は手につながっている
-                Vec3 at = hand.lerp(around, Math.min(1, k * 3)).lerp(hand, pull);
-                double width = 0.07 * (1 - k * 0.6) * (1 - pull * 0.5);
-                if (last != null) shapes.seg(level, last, at, width, BloodRegistry.tone(s % 2 == 0 ? BloodMotion.DARK : BloodMotion.RED));
-                last = at;
-            }
-        }
-    }
-
     /** 噛む → 手から出た血が渦を巻く → 根元から武器が伸びる → 固まって血が飛び散る */
     private static void forge(ServerPlayer p) {
         Forge f = FORGING.get(p.getUUID());
@@ -254,7 +233,6 @@ public final class BloodForge {
             sound(p, SoundEvents.WARDEN_SONIC_BOOM, 0.5F, 1.5F);
             drop(level, p.position().add(0, 1.2, 0), 50, 1.2);
         }
-        whirl(level, shapes, p.position(), hand, t);
         // 渦は刃の通り道に巻く。handは実際に武器を握る位置
         Vec3 grip = p.position().add(0, 1.38, 0).add(forward.scale(0.55)).add(right.scale(0.34));
         Vec3 dir = up.add(forward.scale(0.3)).normalize();

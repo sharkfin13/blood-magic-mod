@@ -3,6 +3,7 @@ package com.sharkfin.bodymagic.mixin;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.sharkfin.bodymagic.blood.BloodMotion;
+import com.sharkfin.bodymagic.client.FirstPersonBlood;
 import com.sharkfin.bodymagic.client.ForgeAnim;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.ItemInHandRenderer;
@@ -50,6 +51,10 @@ public class ItemInHandRendererMixin {
     private void bodymagic$restore(AbstractClientPlayer player, float partial, float pitch, InteractionHand hand,
                                    float swing, ItemStack stack, float equip, PoseStack pose,
                                    MultiBufferSource buffer, int light, CallbackInfo ci) {
+        // 手の動きと同じ座標のまま、血を重ねて描く
+        if (hand == InteractionHand.MAIN_HAND && ForgeAnim.time(player.getId()) >= 0) {
+            FirstPersonBlood.draw((ItemInHandRenderer) (Object) this, player, stack, pose, buffer, light);
+        }
         pose.popPose();
     }
 }

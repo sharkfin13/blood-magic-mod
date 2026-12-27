@@ -82,12 +82,17 @@ public final class BloodForge {
     public static void toggle(ServerPlayer p) {
         if (!p.isAlive() || p.isSpectator()) return;
         var inv = p.getInventory();
+        boolean returned = false;
+        // 二刀流の時は両方とも戻す
         for (int i = 0; i < inv.getContainerSize(); i++) {
             if (Blade.of(inv.getItem(i)) != null) {
                 inv.setItem(i, ItemStack.EMPTY);
-                p.displayClientMessage(Component.literal("武器を血に戻した"), true);
-                return;
+                returned = true;
             }
+        }
+        if (returned) {
+            p.displayClientMessage(Component.literal("武器を血に戻した"), true);
+            return;
         }
         if (FORGING.containsKey(p.getUUID())) return;
         if (!p.getMainHandItem().isEmpty()) {

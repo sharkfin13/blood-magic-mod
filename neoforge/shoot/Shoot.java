@@ -167,7 +167,47 @@ public class Shoot {
         if (t == 1822) attack(mc, false);
         if (t == 1830) shot(mc, "broken");
         if (t == 1840) report(mc, "broken");
-        if (t == 1850) mc.stop();
+        // 一滴の血から作る二刀流(短剣 → 血の刃)
+        for (int i = 0; i < 2; i++) {
+            int k = t - (1850 + i * 250);
+            if (k == 0) {
+                command(mc, "clear @s");
+                command(mc, "kill @e[type=!player]");
+                command(mc, "gamemode survival");
+                command(mc, "bloodmagic gauge 100");
+                command(mc, "bloodmagic mastery 600 100 1000");
+                command(mc, "tp @s ~ ~ ~ 0 40");
+                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                // 短剣 = 選択1、血の刃 = 選択0
+                select(mc, i == 0 ? 1 : 0);
+            }
+            if (k == 20) key(mc, "key.bodymagic.seed");
+            if (k == 35) shot(mc, "seed_drop_" + i);
+            if (k == 40) key(mc, "key.bodymagic.seed");
+            if (k > 40 && k <= 62 && k % 3 == 0) shot(mc, "seed_rise_" + i + "_" + k);
+            if (k == 66) report(mc, "one_" + i);
+            if (k == 70) key(mc, "key.bodymagic.seed");
+            if (k == 85) key(mc, "key.bodymagic.seed");
+            if (k == 115) {
+                report(mc, "two_" + i);
+                command(mc, "tp @s ~ ~ ~ 0 10");
+                mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            }
+            if (k == 135) shot(mc, "dual_third_" + i);
+            if (k == 136) mc.options.setCameraType(CameraType.FIRST_PERSON);
+            if (k == 150) shot(mc, "dual_first_" + i);
+            if (k == 152) {
+                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                command(mc, "summon minecraft:husk ~ ~ ~2 {NoAI:1b,Health:100f,attributes:[{id:\"minecraft:generic.max_health\",base:100}]}");
+            }
+            if (k >= 165 && k < 215 && k % 10 == 5) attack(mc, true);
+            if (k >= 165 && k < 215 && k % 10 == 7) attack(mc, false);
+            if (k > 165 && k <= 215 && k % 5 == 0) shot(mc, "dual_swing_" + i + "_" + k);
+            if (k == 220) report(mc, "attacked_" + i);
+            if (k == 222) weapon(mc);
+            if (k == 232) report(mc, "returned_" + i);
+        }
+        if (t == 2350) mc.stop();
     }
 
     /** 敵の体力と血ゲージをログに出す */
@@ -179,8 +219,18 @@ public class Shoot {
                     player.getBoundingBox().inflate(30)).stream().map(h -> h.getHealth()).toList();
             var data = player.getPersistentData().getCompound("PlayerPersisted").getCompound("bodymagic");
             System.out.println("[shoot] " + when + " husk=" + husks + " data=" + data
-                    + " items=" + player.getInventory().items.stream().filter(i -> !i.isEmpty()).toList());
+                    + " items=" + player.getInventory().items.stream().filter(i -> !i.isEmpty()).toList()
+                    + " main=" + player.getMainHandItem() + ":" + player.getMainHandItem().getDamageValue()
+                    + " off=" + player.getOffhandItem() + ":" + player.getOffhandItem().getDamageValue()
+                    + " style=" + EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class)
+                            .getSkill(SkillSlots.WEAPON_INNATE).getSkill());
         });
+    }
+
+    private static void select(Minecraft mc, int index) {
+        var server = mc.getSingleplayerServer();
+        server.execute(() -> server.getPlayerList().getPlayers().get(0).getPersistentData()
+                .getCompound("PlayerPersisted").getCompound("bodymagic").putInt("selected", index));
     }
 
     private static void cast(Minecraft mc) {

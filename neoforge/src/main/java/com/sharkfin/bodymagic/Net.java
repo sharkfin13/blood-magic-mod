@@ -3,6 +3,7 @@ package com.sharkfin.bodymagic;
 import com.sharkfin.bodymagic.blood.Arts;
 import com.sharkfin.bodymagic.blood.BloodForge;
 import com.sharkfin.bodymagic.blood.Mastery;
+import com.sharkfin.bodymagic.blood.Seed;
 import com.sharkfin.bodymagic.client.BodyMagicClient;
 import com.sharkfin.bodymagic.client.ForgeAnim;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -63,7 +64,7 @@ public final class Net {
         }
     }
 
-    /** クライアント→サーバー。血の技(0 = 罠、1 = 起爆) */
+    /** クライアント→サーバー。血の技(0 = 罠、1 = 起爆、2 = 一滴の血) */
     public record Art(int id) implements CustomPacketPayload {
         public static final Type<Art> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "art"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Art> CODEC =
@@ -86,7 +87,8 @@ public final class Net {
         registrar.playToServer(Art.TYPE, Art.CODEC, (payload, context) -> {
             if (!(context.player() instanceof ServerPlayer p)) return;
             if (payload.id() == 0) Arts.trap(p);
-            else Arts.detonate(p);
+            else if (payload.id() == 1) Arts.detonate(p);
+            else Seed.use(p);
         });
         registrar.playToClient(Forging.TYPE, Forging.CODEC, (payload, context) -> ForgeAnim.start(payload.entityId()));
         registrar.playToClient(Blood.TYPE, Blood.CODEC, (payload, context) -> BodyMagicClient.blood(payload.value()));

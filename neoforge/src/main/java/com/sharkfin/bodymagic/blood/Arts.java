@@ -289,7 +289,9 @@ public final class Arts {
         // 三日月を進む向きに向けて、斜めに傾ける
         Vector3f forward = new Vector3f((float) s.dir.x, (float) s.dir.y, (float) s.dir.z).normalize();
         Quaternionf turn = new Quaternionf().rotationYXZ((float) Math.atan2(forward.x, forward.z),
-                (float) -Math.asin(forward.y), (float) Math.toRadians(35));
+                (float) -Math.asin(forward.y), (float) Math.toRadians(35))
+                // 表示エンティティが前後逆に描く分を打ち消す
+                .rotateY((float) Math.PI);
         s.shapes.begin();
         s.shapes.shape(level, s.pos, turn, 2.6F, BloodRegistry.SLASH.get());
         s.shapes.end();

@@ -213,7 +213,22 @@ public class Shoot {
             if (k == 232) shot(mc, "melt_" + i);
             if (k == 234) command(mc, "kill @e[type=!player]");
         }
-        if (t == 2350) mc.stop();
+        // 飛ぶ斬撃の向きを横から確認する
+        if (t == 2350) {
+            command(mc, "kill @e[type=!player]");
+            command(mc, "gamemode creative");
+            command(mc, "item replace entity @s weapon.mainhand with bodymagic:blood_blade");
+            command(mc, "tp @s ~ ~ ~ 0 5");
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        }
+        if (t == 2390) cast(mc);
+        // 斬撃が飛び出した後で、横に回って見る
+        if (t == 2402) {
+            command(mc, "tp @s ~9 ~ ~9 90 12");
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+        }
+        if (t > 2402 && t <= 2416) shot(mc, "side_" + t);
+        if (t == 2440) mc.stop();
     }
 
     /** 敵の体力と血ゲージをログに出す */

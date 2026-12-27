@@ -44,7 +44,9 @@ final class BloodShapes {
                 new Vector3f((float) d.x, (float) d.y, (float) d.z).normalize());
         float w = (float) width;
         Vector3f offset = turn.transform(new Vector3f(0, 0, (float) length / 2));
-        place(level, a, blood, new Transformation(offset, turn, new Vector3f(w, w, (float) length), new Quaternionf()));
+        // 表示エンティティは絵を前後逆(180度)に描くので、打ち消して先端をbの側にする
+        place(level, a, blood, new Transformation(offset, turn, new Vector3f(w, w, (float) length),
+                new Quaternionf().rotationY((float) Math.PI)));
     }
 
     /** 決まった形を、向きと大きさを指定して置く */

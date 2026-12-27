@@ -3,6 +3,7 @@ package com.sharkfin.bodymagic;
 import com.sharkfin.bodymagic.blood.Blade;
 import com.sharkfin.bodymagic.blood.BloodForge;
 import com.sharkfin.bodymagic.blood.BloodRegistry;
+import com.sharkfin.bodymagic.blood.Gauge;
 import com.sharkfin.bodymagic.blood.Mastery;
 import com.sharkfin.bodymagic.client.BodyMagicClient;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -36,6 +37,7 @@ public class BodyMagic {
         bus.addListener(Net::register);
         BloodForge.register();
         Mastery.register();
+        Gauge.register();
         if (FMLEnvironment.dist == Dist.CLIENT) BodyMagicClient.register(bus);
     }
 

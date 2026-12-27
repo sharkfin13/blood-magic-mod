@@ -43,7 +43,7 @@ public class Shoot {
             command(mc, "gamerule doMobSpawning false");
             command(mc, "kill @e[type=!player]");
             command(mc, "tp @s ~ ~ ~ 0 10");
-            command(mc, "bloodmagic mastery 600 100 100");
+            command(mc, "bloodmagic mastery 600 100 1000");
         }
         if (t >= 90 && t < 1155) mc.gui.getChat().clearMessages(false);
         if (t == 90) {
@@ -69,11 +69,13 @@ public class Shoot {
         if (t == 945) {
             mc.options.fov().set(70);
             mc.options.setCameraType(CameraType.FIRST_PERSON);
-            command(mc, "bloodmagic mastery 250 40 35");
+            command(mc, "bloodmagic mastery 250 40 350");
             command(mc, "tp @s ~ ~ ~ 0 30");
             for (int i = 0; i < 4; i++) key(mc, "key.bodymagic.select");
         }
+        if (t == 952) shot(mc, "gauge_full");
         if (t == 955) weapon(mc);
+        if (t == 1015) shot(mc, "gauge_used");
         if (t == 1025) command(mc, "summon minecraft:iron_golem ~ ~ ~1.8 {NoAI:1b}");
         if (t >= 1040 && t < 1140 && t % 20 == 0) attack(mc, true);
         if (t >= 1040 && t < 1140 && t % 20 == 2) attack(mc, false);

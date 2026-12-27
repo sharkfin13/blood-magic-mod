@@ -2,6 +2,7 @@ package com.sharkfin.bodymagic;
 
 import com.sharkfin.bodymagic.blood.BloodForge;
 import com.sharkfin.bodymagic.blood.Mastery;
+import com.sharkfin.bodymagic.client.BodyMagicClient;
 import com.sharkfin.bodymagic.client.ForgeAnim;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -49,6 +50,18 @@ public final class Net {
         }
     }
 
+    /** サーバー→クライアント。自分の血ゲージの量 */
+    public record Blood(int value) implements CustomPacketPayload {
+        public static final Type<Blood> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "blood"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Blood> CODEC =
+                StreamCodec.composite(ByteBufCodecs.VAR_INT, Blood::value, Blood::new);
+
+        @Override
+        public Type<Blood> type() {
+            return TYPE;
+        }
+    }
+
     static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar("1");
         registrar.playToServer(Weapon.TYPE, Weapon.CODEC, (payload, context) -> {
@@ -58,5 +71,6 @@ public final class Net {
             if (context.player() instanceof ServerPlayer p) Mastery.cycle(p);
         });
         registrar.playToClient(Forging.TYPE, Forging.CODEC, (payload, context) -> ForgeAnim.start(payload.entityId()));
+        registrar.playToClient(Blood.TYPE, Blood.CODEC, (payload, context) -> BodyMagicClient.blood(payload.value()));
     }
 }

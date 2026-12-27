@@ -95,7 +95,7 @@ public final class BloodForge {
             return;
         }
         Blade blade = Mastery.selected(p);
-        if (!p.isCreative() && p.getHealth() <= blade.cost * 2) {
+        if (!p.isCreative() && Gauge.get(p) < blade.cost) {
             p.displayClientMessage(Component.literal("血が足りない"), true);
             return;
         }
@@ -178,8 +178,8 @@ public final class BloodForge {
         Vec3 feet = p.position().add(0, 0.08, 0);
 
         if (t == BITE) {
-            // 代償: 自分の血(体力)を使う
-            if (!p.isCreative()) p.setHealth(Math.max(1, p.getHealth() - f.blade.cost * 2));
+            // 代償: 血ゲージを使う
+            if (!p.isCreative()) Gauge.spend(p, f.blade.cost);
             Mastery.add(p, "blood", f.blade.cost);
             sound(p, SoundEvents.FOX_BITE, 1.0F, 0.8F);
             drop(level, mouth, 10, 0.05);

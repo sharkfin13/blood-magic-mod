@@ -3,6 +3,7 @@ package com.sharkfin.bodymagic.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.sharkfin.bodymagic.Net;
 import com.sharkfin.bodymagic.blood.BloodRegistry;
+import com.sharkfin.bodymagic.blood.Gauge;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -25,6 +26,29 @@ public final class BodyMagicClient {
             GLFW.GLFW_KEY_B, "key.category.bodymagic.blood");
     /** 作る間だけ通常モードにしたので、終わったら戻す */
     private static boolean restore;
+    /** サーバーから届いた血ゲージ */
+    private static int blood = Gauge.MAX;
+
+    public static void blood(int value) {
+        blood = value;
+    }
+
+    /** ホットバーの左に、縦の血ゲージを出す */
+    private static void gauge(GuiGraphics g, Minecraft mc) {
+        if (mc.player.isSpectator()) return;
+        int x = g.guiWidth() / 2 - 91 - 44;
+        int bottom = g.guiHeight() - 3;
+        int top = bottom - 42;
+        g.fill(x - 1, top - 1, x + 9, bottom + 1, 0xFF000000);
+        g.fill(x, top, x + 8, bottom, 0xFF2A1014);
+        int fill = Math.round((bottom - top) * blood / (float) Gauge.MAX);
+        if (fill > 0) {
+            g.fill(x, bottom - fill, x + 8, bottom, 0xFFA00016);
+            g.fill(x + 1, bottom - fill, x + 3, bottom, 0xFFD8283C);
+            g.fill(x, bottom - fill, x + 8, bottom - fill + 1, 0xFFFF6070);
+        }
+        g.drawCenteredString(mc.font, String.valueOf(blood), x + 4, top - 11, 0xFF6070);
+    }
 
     public static void register(IEventBus bus) {
         bus.addListener((RegisterKeyMappingsEvent event) -> {
@@ -65,6 +89,7 @@ public final class BodyMagicClient {
         if (mc.player == null || mc.options.hideGui) return;
         int w = g.guiWidth();
         int h = g.guiHeight();
+        gauge(g, mc);
         float t = ForgeAnim.time(mc.player.getId());
         if (t > 16 && t < 38) {
             int a = (int) (Math.min(1F, (t - 16) / 20F) * 70);

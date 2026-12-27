@@ -40,7 +40,7 @@ public final class Mastery {
 
     private static final List<Wound> WOUNDS = new ArrayList<>();
 
-    private static CompoundTag data(ServerPlayer p) {
+    static CompoundTag data(ServerPlayer p) {
         CompoundTag all = p.getPersistentData();
         // この中に入れると、死んでも残る
         CompoundTag kept = all.getCompound(Player.PERSISTED_NBT_TAG);

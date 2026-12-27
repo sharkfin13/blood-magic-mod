@@ -17,9 +17,9 @@ import org.joml.Vector3f;
 /** 一人称では、三人称と同じ形の血を手の位置に描く(世界に置いた立体は自分の画面では隠す) */
 public final class FirstPersonBlood {
     /** 持った武器の握りのあたり */
-    private static final Vec3 HAND = new Vec3(0.52, -0.44, -0.82);
+    private static final Vec3 HAND = new Vec3(0.46, -0.48, -0.85);
     /** 三人称を小さくした割合。長さと太さに同じ値を使い、見た目の比率をそろえる */
-    private static final double SCALE = 0.55;
+    private static final double SCALE = 0.95;
 
     public static boolean active() {
         Minecraft mc = Minecraft.getInstance();

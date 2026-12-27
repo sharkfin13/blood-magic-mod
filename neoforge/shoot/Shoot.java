@@ -61,7 +61,7 @@ public class Shoot {
             if (k == 0 && i > 0) key(mc, "key.bodymagic.select");
             if (k == 3) shot(mc, "select_" + i);
             if (k == 8) weapon(mc);
-            if (i == 0 && k >= 24 && k <= 48 && k % 4 == 0) shot(mc, "vortex_" + k);
+            if (i == 0 && k >= 24 && k <= 56 && k % 2 == 0) shot(mc, "vortex_" + k);
             if (k == 80) {
                 System.out.println("[shoot] type " + i + " holds " + mc.player.getMainHandItem());
                 shot(mc, "hold_" + i);

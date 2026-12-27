@@ -161,6 +161,57 @@ public final class BloodForge {
         if (SPLASHES.size() > 40) SPLASHES.remove(0).shapes.clear();
     }
 
+    /** 手から出た血が、体のまわりを大きく回ってから手に吸い込まれる */
+    private static void whirl(ServerLevel level, BloodShapes shapes, Vec3 base, Vec3 hand, int t) {
+        if (t < 15 || t >= BloodMotion.ERUPT + 3) return;
+        double head = Math.min(1, (t - 14) / 9.0);
+        double pull = Math.max(0, Math.min(1, (t - 24) / 7.0));
+        for (int s = 0; s < 4; s++) {
+            Vec3 last = null;
+            for (int i = 0; i <= 16; i++) {
+                double k = head * i / 16.0;
+                double a = k * 6 + t * 0.5 + s * Math.PI / 2;
+                double r = 1.5 * Math.sin(Math.PI * Math.min(1, k * 0.85 + 0.05));
+                Vec3 around = base.add(Math.cos(a) * r, 0.2 + k * 2.2, Math.sin(a) * r);
+                // 根元は手につながっている
+                Vec3 at = hand.lerp(around, Math.min(1, k * 3)).lerp(hand, pull);
+                double width = 0.13 * (1 - k * 0.6) * (1 - pull * 0.5);
+                if (last != null) shapes.seg(level, last, at, width, BloodRegistry.tone(s % 2 == 0 ? BloodMotion.DARK : BloodMotion.RED));
+                last = at;
+            }
+        }
+    }
+
+    /** 刃が噴き出す時、足元のまわりに血の刃が突き上がる */
+    private static void spikes(ServerLevel level, BloodShapes shapes, Vec3 base, int t) {
+        if (t < BloodMotion.ERUPT) return;
+        double grow = Math.min(1, (t - BloodMotion.ERUPT) / 4.0);
+        double sink = Math.max(0, (t - (FORGE_TICKS - 4)) / 4.0);
+        double length = grow * (1 - sink);
+        for (int i = 0; i < 12; i++) {
+            double a = Math.PI * 2 * i / 12;
+            Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a));
+            Vec3 from = base.add(out.scale(1.6));
+            double height = (i % 2 == 0 ? 1.7 : 1.0) * length;
+            shapes.seg(level, from, from.add(out.scale(height * 0.45)).add(0, height, 0),
+                    (i % 2 == 0 ? 0.36 : 0.24) * length, BloodRegistry.SPIKE.get());
+        }
+    }
+
+    /** 固まる瞬間に、地面を血の輪が広がる */
+    private static void shockwave(ServerLevel level, BloodShapes shapes, Vec3 base, int t) {
+        if (t < BloodMotion.HARD) return;
+        double k = Math.min(1, (t - BloodMotion.HARD) / 7.0);
+        double r = 0.6 + 3.6 * k;
+        Vec3 last = null;
+        for (int i = 0; i <= 32; i++) {
+            double a = Math.PI * 2 * i / 32;
+            Vec3 at = base.add(Math.cos(a) * r, 0.15, Math.sin(a) * r);
+            if (last != null) shapes.seg(level, last, at, 0.24 * (1 - k) + 0.02, BloodRegistry.tone(BloodMotion.RED));
+            last = at;
+        }
+    }
+
     /** 噛む → 手から出た血が渦を巻く → 根元から武器が伸びる → 固まって血が飛び散る */
     private static void forge(ServerPlayer p) {
         Forge f = FORGING.get(p.getUUID());
@@ -217,13 +268,19 @@ public final class BloodForge {
             sound(p, SoundEvents.PLAYER_ATTACK_CRIT, 1.4F, 0.6F);
             sound(p, SoundEvents.SLIME_BLOCK_BREAK, 1.3F, 0.7F);
             drop(level, hand, 25, 0.25);
+            sound(p, SoundEvents.TRIDENT_RETURN, 1.6F, 0.6F);
         }
         if (t == BloodMotion.HARD) {
             sound(p, SoundEvents.AMETHYST_BLOCK_CHIME, 1.4F, 0.5F);
             sound(p, SoundEvents.ANVIL_LAND, 0.5F, 1.8F);
             drop(level, hand, 30, 0.35);
-            splash(p, p.position(), 14, 2.2, 1.4);
+            splash(p, p.position(), 22, 3.0, 1.6);
+            sound(p, SoundEvents.WARDEN_SONIC_BOOM, 0.5F, 1.5F);
+            drop(level, p.position().add(0, 1.2, 0), 50, 1.2);
         }
+        whirl(level, shapes, p.position(), hand, t);
+        spikes(level, shapes, p.position(), t);
+        shockwave(level, shapes, p.position(), t);
         Vec3 dir = forward.add(up.scale(0.75)).normalize();
         // 渦は刃の通り道に巻く
         BloodMotion.Frame frame = new BloodMotion.Frame(hand, dir, right.add(up.scale(0.6)).normalize(), forward, 1.0, 1.0);

@@ -38,6 +38,7 @@ public final class BloodMotion {
 
     public static void draw(Frame f, boolean blade, double t, Sink sink) {
         if (t >= START && t < HARD) vortex(f, t, sink);
+        if (t >= HARD - 1) burst(f, t, sink);
         if (t >= ERUPT) {
             if (blade) blade(f, t, sink);
             else whip(f, t, sink);
@@ -53,19 +54,47 @@ public final class BloodMotion {
         Vec3 a = axis.cross(f.bulge).normalize();
         Vec3 b = axis.cross(a).normalize();
         int n = 18;
-        for (int s = 0; s < 3; s++) {
+        for (int s = 0; s < 5; s++) {
             Vec3 last = null;
             for (int i = 0; i <= n; i++) {
                 double k = tail + (head - tail) * i / n;
-                double angle = k * 9 - t * 0.55 + s * Math.PI * 2 / 3;
+                double angle = k * 9 - t * 0.55 + s * Math.PI * 2 / 5;
                 // 手元から膨らんで、先でまた一つにまとまる
-                double r = (0.45 * Math.sin(Math.PI * k) + 0.03) * f.size;
+                double r = (0.65 * Math.sin(Math.PI * k) + 0.03) * f.size;
                 Vec3 at = f.hand.add(axis.scale(k * 1.4 * f.size))
                         .add(a.scale(Math.cos(angle) * r)).add(b.scale(Math.sin(angle) * r));
-                double width = (0.085 * (1 - k * 0.55) + 0.018 * Math.sin(k * 14 - t * 1.3)) * f.thick;
-                if (last != null) sink.seg(false, last, at, width, s == 0 ? DARK : RED);
+                double width = (0.11 * (1 - k * 0.55) + 0.022 * Math.sin(k * 14 - t * 1.3)) * f.thick;
+                if (last != null) sink.seg(false, last, at, width, s == 0 ? DARK : s == 3 ? EDGE : RED);
                 last = at;
             }
+        }
+    }
+
+    /** 固まる瞬間、刃のまわりに血の輪と破片が弾ける */
+    private static void burst(Frame f, double t, Sink sink) {
+        double k = clamp((t - HARD + 1) / 8.0);
+        double fade = 1 - k;
+        if (fade <= 0.02) return;
+        Vec3 axis = f.blade;
+        Vec3 a = axis.cross(f.bulge).normalize();
+        Vec3 b = axis.cross(a).normalize();
+        Vec3 mid = f.hand.add(axis.scale(0.75 * f.size));
+        for (int ring = 0; ring < 2; ring++) {
+            Vec3 center = f.hand.add(axis.scale((0.4 + ring * 0.7) * f.size));
+            double r = (0.2 + (1.0 - ring * 0.3) * k) * f.size;
+            Vec3 last = null;
+            for (int i = 0; i <= 18; i++) {
+                double angle = Math.PI * 2 * i / 18;
+                Vec3 at = center.add(a.scale(Math.cos(angle) * r)).add(b.scale(Math.sin(angle) * r));
+                if (last != null) sink.seg(false, last, at, 0.09 * fade * f.thick, ring == 0 ? RED : EDGE);
+                last = at;
+            }
+        }
+        for (int i = 0; i < 16; i++) {
+            double angle = i * 2.4;
+            Vec3 out = a.scale(Math.cos(angle)).add(b.scale(Math.sin(angle))).add(axis.scale((i % 5 - 2) * 0.4)).normalize();
+            Vec3 from = mid.add(out.scale((0.2 + k * (1.1 + (i % 3) * 0.3)) * f.size));
+            sink.seg(false, from, from.add(out.scale(0.45 * fade * f.size)), 0.1 * fade * f.thick, i % 4 == 0 ? EDGE : RED);
         }
     }
 

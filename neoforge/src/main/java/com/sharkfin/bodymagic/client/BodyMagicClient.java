@@ -48,6 +48,11 @@ public final class BodyMagicClient {
             g.fill(x, bottom - fill, x + 8, bottom - fill + 1, 0xFFFF6070);
         }
         g.drawCenteredString(mc.font, String.valueOf(blood), x + 4, top - 11, 0xFF6070);
+        if (!mc.player.isCreative() && blood < Gauge.ANEMIA) {
+            // 貧血: 枠が点滅して、上に文字を出す
+            if (mc.player.tickCount / 8 % 2 == 0) g.renderOutline(x - 2, top - 2, 12, bottom - top + 4, 0xFFFF3040);
+            g.drawCenteredString(mc.font, "貧血", x + 4, top - 22, 0xFF3040);
+        }
     }
 
     public static void register(IEventBus bus) {

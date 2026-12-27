@@ -122,7 +122,13 @@ public final class Mastery {
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent event) -> WOUNDS.clear());
         // 確認用: /bloodmagic mastery <当て> <倒し> <血> (チート有効の時だけ)
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> event.getDispatcher().register(
-                Commands.literal("bloodmagic").requires(s -> s.hasPermission(2)).then(Commands.literal("mastery")
+                Commands.literal("bloodmagic").requires(s -> s.hasPermission(2))
+                        .then(Commands.literal("gauge").then(Commands.argument("value", IntegerArgumentType.integer(0, Gauge.MAX))
+                                .executes(c -> {
+                                    Gauge.set(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "value"));
+                                    return 1;
+                                })))
+                        .then(Commands.literal("mastery")
                         .then(Commands.argument("hits", IntegerArgumentType.integer(0))
                                 .then(Commands.argument("kills", IntegerArgumentType.integer(0))
                                         .then(Commands.argument("blood", IntegerArgumentType.integer(0)).executes(c -> {

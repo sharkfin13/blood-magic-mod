@@ -84,7 +84,22 @@ public class Shoot {
         if (t == 1160) command(mc, "data get entity @e[type=iron_golem,limit=1] Health");
         if (t == 1170) command(mc, "data get entity @s NeoForgeData.PlayerPersisted.bodymagic");
         if (t == 1180) shot(mc, "data");
-        if (t == 1190) mc.stop();
+        // 貧血と、血が足りない時の確認
+        if (t == 1185) command(mc, "bloodmagic gauge 5");
+        if (t == 1215) attributes(mc);
+        if (t == 1225) shot(mc, "anemia");
+        if (t == 1232) weapon(mc);
+        if (t == 1245) weapon(mc);
+        if (t == 1252) shot(mc, "noblood");
+        if (t == 1260) command(mc, "bloodmagic gauge 100");
+        if (t == 1295) attributes(mc);
+        if (t == 1305) shot(mc, "recovered");
+        if (t == 1315) mc.stop();
+    }
+
+    private static void attributes(Minecraft mc) {
+        command(mc, "attribute @s minecraft:generic.movement_speed get");
+        command(mc, "attribute @s minecraft:generic.attack_speed get");
     }
 
     private static void weapon(Minecraft mc) {

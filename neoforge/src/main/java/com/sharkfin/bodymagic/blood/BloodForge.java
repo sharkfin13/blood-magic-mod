@@ -10,7 +10,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
@@ -22,6 +21,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -110,7 +111,7 @@ public final class BloodForge {
         }
         FORGING.put(p.getUUID(), new Forge(blade));
         p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, FORGE_TICKS, 2, false, false, false));
-        PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new Net.Forging(p.getId()));
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new Net.Forging(p.getId(), blade.ordinal()));
     }
 
     public static final int FORGE_TICKS = 46;
@@ -182,36 +183,6 @@ public final class BloodForge {
         }
     }
 
-    /** 刃が噴き出す時、足元のまわりに血の刃が突き上がる */
-    private static void spikes(ServerLevel level, BloodShapes shapes, Vec3 base, int t) {
-        if (t < BloodMotion.ERUPT) return;
-        double grow = Math.min(1, (t - BloodMotion.ERUPT) / 4.0);
-        double sink = Math.max(0, (t - (FORGE_TICKS - 4)) / 4.0);
-        double length = grow * (1 - sink);
-        for (int i = 0; i < 12; i++) {
-            double a = Math.PI * 2 * i / 12;
-            Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a));
-            Vec3 from = base.add(out.scale(1.6));
-            double height = (i % 2 == 0 ? 1.7 : 1.0) * length;
-            shapes.seg(level, from, from.add(out.scale(height * 0.45)).add(0, height, 0),
-                    (i % 2 == 0 ? 0.36 : 0.24) * length, BloodRegistry.SPIKE.get());
-        }
-    }
-
-    /** 固まる瞬間に、地面を血の輪が広がる */
-    private static void shockwave(ServerLevel level, BloodShapes shapes, Vec3 base, int t) {
-        if (t < BloodMotion.HARD) return;
-        double k = Math.min(1, (t - BloodMotion.HARD) / 7.0);
-        double r = 0.6 + 3.6 * k;
-        Vec3 last = null;
-        for (int i = 0; i <= 32; i++) {
-            double a = Math.PI * 2 * i / 32;
-            Vec3 at = base.add(Math.cos(a) * r, 0.15, Math.sin(a) * r);
-            if (last != null) shapes.seg(level, last, at, 0.24 * (1 - k) + 0.02, BloodRegistry.tone(BloodMotion.RED));
-            last = at;
-        }
-    }
-
     /** 噛む → 手から出た血が渦を巻く → 根元から武器が伸びる → 固まって血が飛び散る */
     private static void forge(ServerPlayer p) {
         Forge f = FORGING.get(p.getUUID());
@@ -271,6 +242,11 @@ public final class BloodForge {
             sound(p, SoundEvents.TRIDENT_RETURN, 1.6F, 0.6F);
         }
         if (t == BloodMotion.HARD) {
+            // 伸びきったら、そのまま手に収まる
+            var inv = p.getInventory();
+            ItemStack stack = new ItemStack(f.blade.item.get());
+            if (p.getMainHandItem().isEmpty()) inv.setItem(inv.selected, stack);
+            else if (!inv.add(stack)) p.drop(stack, false);
             sound(p, SoundEvents.AMETHYST_BLOCK_CHIME, 1.4F, 0.5F);
             sound(p, SoundEvents.ANVIL_LAND, 0.5F, 1.8F);
             drop(level, hand, 30, 0.35);
@@ -279,23 +255,23 @@ public final class BloodForge {
             drop(level, p.position().add(0, 1.2, 0), 50, 1.2);
         }
         whirl(level, shapes, p.position(), hand, t);
-        spikes(level, shapes, p.position(), t);
-        shockwave(level, shapes, p.position(), t);
-        Vec3 dir = forward.add(up.scale(0.75)).normalize();
-        // 渦は刃の通り道に巻く
-        BloodMotion.Frame frame = new BloodMotion.Frame(hand, dir, right.add(up.scale(0.6)).normalize(), forward, 1.0, 1.0);
-        BloodMotion.draw(frame, true, t, (isWeapon, a, b, width, tone) ->
-                (isWeapon ? weapon : shapes).seg(level, a, b, width, BloodRegistry.tone(tone)));
+        // 渦は刃の通り道に巻く。handは実際に武器を握る位置
+        Vec3 grip = p.position().add(0, 1.38, 0).add(forward.scale(0.55)).add(right.scale(0.34));
+        Vec3 dir = up.add(forward.scale(0.3)).normalize();
+        BloodMotion.Frame frame = new BloodMotion.Frame(grip, dir, right.add(up.scale(0.6)).normalize(), forward, 1.0, 1.0);
+        BloodMotion.draw(frame, t, (a, b, width, tone) -> shapes.seg(level, a, b, width, BloodRegistry.tone(tone)));
+        // 本物の武器の形が、手元から伸びていく
+        if (t >= BloodMotion.ERUPT && t < BloodMotion.HARD) {
+            float size = 0.8F * BloodMotion.grow(t);
+            Quaternionf turn = new Quaternionf().rotationTo(new Vector3f(0, 1, 0),
+                            new Vector3f((float) dir.x, (float) dir.y, (float) dir.z))
+                    .rotateY(-yaw - (float) Math.PI / 2);
+            // 握る所が手から離れないように、大きくなる分だけ中心を先へずらす
+            weapon.shape(level, grip.add(dir.scale(0.375 * size)), turn, size, f.blade.item.get());
+        }
         shapes.end();
         floor.end();
         weapon.end();
-        if (t == FORGE_TICKS) {
-            Item item = f.blade.item.get();
-            var inv = p.getInventory();
-            ItemStack stack = new ItemStack(item);
-            if (p.getMainHandItem().isEmpty()) inv.setItem(inv.selected, stack);
-            else if (!inv.add(stack)) p.drop(stack, false);
-        }
         if (t >= FORGE_TICKS) {
             f.clear();
             FORGING.remove(p.getUUID());

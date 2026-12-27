@@ -1,6 +1,7 @@
 package com.sharkfin.bodymagic.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.sharkfin.bodymagic.blood.Blade;
 import com.sharkfin.bodymagic.blood.BloodRegistry;
 import com.sharkfin.bodymagic.blood.BloodMotion;
 import net.minecraft.client.Minecraft;
@@ -42,7 +43,7 @@ public final class FirstPersonBlood {
         }
     }
 
-    public static void draw(ItemInHandRenderer renderer, AbstractClientPlayer player, PoseStack pose,
+    public static void draw(ItemInHandRenderer renderer, AbstractClientPlayer player, ItemStack held, PoseStack pose,
                             MultiBufferSource collector, int light) {
         float t = ForgeAnim.time(player.getId());
         if (t < BloodMotion.START || t >= 46) return; // 噛んでいる間は口元なので描かない
@@ -53,7 +54,17 @@ public final class FirstPersonBlood {
         Vec3 axis = new Vec3(-0.42, 0.8, -0.42).normalize();
         BloodMotion.Frame frame = new BloodMotion.Frame(HAND, axis, new Vec3(1, 0.3, 0).normalize(),
                 new Vec3(0, 0.55, -0.83), 0.55, 0.36);
-        BloodMotion.draw(frame, true, t, (weapon, a, b, width, tone) -> c.seg(a, b, width, tone));
+        BloodMotion.draw(frame, t, c::seg);
+        // 手に収まる前は、本物の武器を持つ時と同じ位置に、伸びていく形を描く
+        if (held.isEmpty() && t >= BloodMotion.ERUPT) {
+            ItemStack weapon = new ItemStack(Blade.values()[ForgeAnim.blade(player.getId())].item.get());
+            float size = BloodMotion.grow(t);
+            pose.pushPose();
+            pose.translate(0.56F, -0.52F, -0.72F);
+            pose.scale(size, size, size);
+            renderer.renderItem(player, weapon, ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, false, pose, collector, light);
+            pose.popPose();
+        }
         // 垂れてちぎれる血
         for (int i = 0; i < 3 && t >= BloodMotion.ERUPT; i++) {
             double k = ((t + i * 3) % 9) / 9.0;

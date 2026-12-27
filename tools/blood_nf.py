@@ -148,8 +148,8 @@ def _arc(u):
     x = u * 0.75
     outer = (x, 0, arch * 0.6 - 0.3)
     inner = (x, 0, arch * 0.2 - 0.3)
-    left = (x, arch * 0.11, arch * 0.38 - 0.3)
-    right = (x, -arch * 0.11, arch * 0.38 - 0.3)
+    left = (x, arch * 0.055, arch * 0.38 - 0.3)
+    right = (x, -arch * 0.055, arch * 0.38 - 0.3)
     return [(outer, 1), (left, 0.5), (inner, 0), (right, 0.5)]
 
 

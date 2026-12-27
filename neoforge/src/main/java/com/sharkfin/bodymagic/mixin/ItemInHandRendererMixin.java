@@ -2,6 +2,7 @@ package com.sharkfin.bodymagic.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.sharkfin.bodymagic.blood.BloodMotion;
 import com.sharkfin.bodymagic.client.FirstPersonBlood;
 import com.sharkfin.bodymagic.client.ForgeAnim;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -25,6 +26,8 @@ public class ItemInHandRendererMixin {
         if (hand != InteractionHand.MAIN_HAND) return;
         float t = ForgeAnim.time(player.getId());
         if (t < 0) return;
+        // 手に収まる時に、持ち替えの「下がって上がる」動きを出さない
+        if (t >= BloodMotion.ERUPT) pose.translate(0F, 0.6F * equip, 0F);
         float bite = ForgeAnim.bite(t);
         float reach = ForgeAnim.reach(t);
         float shake = ForgeAnim.shake(t);
@@ -50,7 +53,7 @@ public class ItemInHandRendererMixin {
                                    MultiBufferSource buffer, int light, CallbackInfo ci) {
         // 手の動きと同じ座標のまま、血を重ねて描く
         if (hand == InteractionHand.MAIN_HAND && ForgeAnim.time(player.getId()) >= 0) {
-            FirstPersonBlood.draw((ItemInHandRenderer) (Object) this, player, pose, buffer, light);
+            FirstPersonBlood.draw((ItemInHandRenderer) (Object) this, player, stack, pose, buffer, light);
         }
         pose.popPose();
     }

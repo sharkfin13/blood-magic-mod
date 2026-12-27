@@ -11,8 +11,16 @@ public final class ForgeAnim {
     private static final float LENGTH = 46;
     private static final Map<Integer, Long> STARTS = new HashMap<>();
 
-    public static void start(int entityId) {
+    private static final Map<Integer, Integer> BLADES = new HashMap<>();
+
+    /** 作っている型の番号 */
+    public static int blade(int entityId) {
+        return BLADES.getOrDefault(entityId, 0);
+    }
+
+    public static void start(int entityId, int blade) {
         Minecraft mc = Minecraft.getInstance();
+        BLADES.put(entityId, blade);
         if (mc.level != null) STARTS.put(entityId, mc.level.getGameTime());
     }
 

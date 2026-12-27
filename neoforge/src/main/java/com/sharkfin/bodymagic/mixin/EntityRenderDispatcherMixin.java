@@ -1,5 +1,6 @@
 package com.sharkfin.bodymagic.mixin;
 
+import com.sharkfin.bodymagic.blood.Blade;
 import com.sharkfin.bodymagic.blood.BloodRegistry;
 import com.sharkfin.bodymagic.client.FirstPersonBlood;
 import net.minecraft.client.Minecraft;
@@ -22,7 +23,8 @@ public class EntityRenderDispatcherMixin {
         if (!(entity instanceof Display.ItemDisplay display) || !FirstPersonBlood.active()) return;
         if (display.distanceToSqr(Minecraft.getInstance().player) > 3.2 * 3.2) return;
         ItemStack stack = display.getSlot(0).get();
-        if (stack.is(BloodRegistry.FLUID.get()) || stack.is(BloodRegistry.CLOT.get()) || stack.is(BloodRegistry.EDGE.get())) {
+        if (stack.is(BloodRegistry.FLUID.get()) || stack.is(BloodRegistry.CLOT.get()) || stack.is(BloodRegistry.EDGE.get())
+                || Blade.of(stack) != null) {
             cir.setReturnValue(false);
         }
     }

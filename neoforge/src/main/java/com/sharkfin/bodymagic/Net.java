@@ -41,10 +41,11 @@ public final class Net {
     }
 
     /** サーバー→クライアント。手を噛んで武器を作り始めた人 */
-    public record Forging(int entityId) implements CustomPacketPayload {
+    public record Forging(int entityId, int blade) implements CustomPacketPayload {
         public static final Type<Forging> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "forging"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Forging> CODEC =
-                StreamCodec.composite(ByteBufCodecs.VAR_INT, Forging::entityId, Forging::new);
+                StreamCodec.composite(ByteBufCodecs.VAR_INT, Forging::entityId,
+                        ByteBufCodecs.VAR_INT, Forging::blade, Forging::new);
 
         @Override
         public Type<Forging> type() {
@@ -90,7 +91,7 @@ public final class Net {
             else if (payload.id() == 1) Arts.detonate(p);
             else Seed.use(p);
         });
-        registrar.playToClient(Forging.TYPE, Forging.CODEC, (payload, context) -> ForgeAnim.start(payload.entityId()));
+        registrar.playToClient(Forging.TYPE, Forging.CODEC, (payload, context) -> ForgeAnim.start(payload.entityId(), payload.blade()));
         registrar.playToClient(Blood.TYPE, Blood.CODEC, (payload, context) -> BodyMagicClient.blood(payload.value()));
     }
 }

@@ -286,17 +286,18 @@ public final class Arts {
             return true;
         }
         s.pos = next;
-        // 三日月を進む向きに向けて、斜めに傾ける
+        // 三日月を進む向きに向けて、縦に立てる
         Vector3f forward = new Vector3f((float) s.dir.x, (float) s.dir.y, (float) s.dir.z).normalize();
         Quaternionf turn = new Quaternionf().rotationYXZ((float) Math.atan2(forward.x, forward.z),
-                (float) -Math.asin(forward.y), (float) Math.toRadians(35))
+                (float) -Math.asin(forward.y), (float) Math.toRadians(90))
                 // 表示エンティティが前後逆に描く分を打ち消す
                 .rotateY((float) Math.PI);
         s.shapes.begin();
-        s.shapes.shape(level, s.pos, turn, 2.6F, BloodRegistry.SLASH.get());
+        // 縦に長いので、下が地面に埋まらないように少し上げて描く
+        s.shapes.shape(level, s.pos.add(0, 0.6, 0), turn, 2.6F, BloodRegistry.SLASH.get());
         s.shapes.end();
         drops(level, s.pos, 2, 0.6);
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(s.pos, s.pos).inflate(1.6, 1.2, 1.6),
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(s.pos, s.pos).inflate(1.0, 1.8, 1.0),
                 e -> canHit(s.owner, e) && !s.hit.contains(e.getUUID()))) {
             s.hit.add(e.getUUID());
             hurt(s.owner, e, 8.0F);

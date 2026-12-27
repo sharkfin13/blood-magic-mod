@@ -57,6 +57,7 @@ public final class Impact {
     private static final List<Burst> BURSTS = new ArrayList<>();
 
     private static void hit(ServerPlayer p, LivingEntity target) {
+        System.out.println("[impact] " + target.getType().toShortString());
         // 連続で当たる技でも、増えすぎないようにする
         if (BURSTS.size() >= 6) return;
         ServerLevel level = p.serverLevel();
@@ -73,7 +74,7 @@ public final class Impact {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post event) -> {
-            if (event.getSource().getDirectEntity() instanceof ServerPlayer p && event.getEntity() != p
+            if (event.getSource().getEntity() instanceof ServerPlayer p && event.getEntity() != p
                     && event.getNewDamage() > 0 && Blade.of(p.getMainHandItem()) != null) {
                 hit(p, event.getEntity());
             }

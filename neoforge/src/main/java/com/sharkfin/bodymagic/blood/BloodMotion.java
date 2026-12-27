@@ -56,19 +56,19 @@ public final class BloodMotion {
         Vec3 a = axis.cross(f.bulge).normalize();
         Vec3 b = axis.cross(a).normalize();
         int n = 18;
-        for (int s = 0; s < 5; s++) {
+        for (int s = 0; s < 3; s++) {
             Vec3 last = null;
             for (int i = 0; i <= n; i++) {
                 double k = tail + (head - tail) * i / n;
-                double angle = k * 9 - t * 0.55 + s * Math.PI * 2 / 5;
+                double angle = k * 9 - t * 0.55 + s * Math.PI * 2 / 3;
                 // 手元から膨らんで、先でまた一つにまとまる
                 // 滑らかに回らず、荒々しく暴れる
-                double jag = 1 + 0.38 * Math.sin(i * 2.9 + Math.floor(t * 0.7) * 1.7 + s * 2.1);
-                double r = (0.65 * Math.sin(Math.PI * k) * jag + 0.03) * f.size;
+                double jag = 1 + 0.12 * Math.sin(i * 2.9 + Math.floor(t * 0.7) * 1.7 + s * 2.1);
+                double r = (0.34 * Math.sin(Math.PI * k) * jag + 0.03) * f.size;
                 Vec3 at = f.hand.add(axis.scale(k * 1.4 * f.size))
                         .add(a.scale(Math.cos(angle) * r)).add(b.scale(Math.sin(angle) * r));
-                double width = (0.11 * (1 - k * 0.55) + 0.022 * Math.sin(k * 14 - t * 1.3)) * f.thick;
-                if (last != null) sink.seg(last, at, width, s == 0 ? DARK : s == 3 ? EDGE : RED);
+                double width = (0.065 * (1 - k * 0.6) + 0.012 * Math.sin(k * 14 - t * 1.3)) * f.thick;
+                if (last != null) sink.seg(last, at, width, s == 0 ? DARK : s == 2 ? EDGE : RED);
                 last = at;
             }
         }
@@ -103,12 +103,12 @@ public final class BloodMotion {
             double k = 0.12 + i * 0.095;
             double angle = i * 2.4;
             Vec3 out = a.scale(Math.cos(angle)).add(b.scale(Math.sin(angle))).add(f.blade.scale(0.55)).normalize();
-            double length = (0.22 + 0.26 * ((i * 7) % 5) / 4.0) * f.size * grow * (1 - fly * 0.7);
+            double length = (0.14 + 0.18 * ((i * 7) % 5) / 4.0) * f.size * grow * (1 - fly * 0.7);
             Vec3 root = f.hand.add(f.blade.scale(k * 1.25 * f.size * grow)).add(out.scale(fly * 1.9 * f.size));
             // 根元が太く、先が尖る
             for (int j = 0; j < 3; j++) {
                 sink.seg(root.add(out.scale(length * j / 3)), root.add(out.scale(length * (j + 1) / 3)),
-                        (0.085 - 0.033 * j) * f.thick * (1 - fly * 0.6), j == 2 ? EDGE : i % 2 == 0 ? DARK : RED);
+                        (0.1 - 0.04 * j) * f.thick * (1 - fly * 0.6), j == 2 ? EDGE : i % 2 == 0 ? DARK : RED);
             }
         }
     }

@@ -167,16 +167,16 @@ public final class BloodForge {
         if (t < 15 || t >= BloodMotion.ERUPT + 3) return;
         double head = Math.min(1, (t - 14) / 9.0);
         double pull = Math.max(0, Math.min(1, (t - 24) / 7.0));
-        for (int s = 0; s < 4; s++) {
+        for (int s = 0; s < 2; s++) {
             Vec3 last = null;
             for (int i = 0; i <= 16; i++) {
                 double k = head * i / 16.0;
-                double a = k * 6 + t * 0.5 + s * Math.PI / 2;
-                double r = 1.5 * Math.sin(Math.PI * Math.min(1, k * 0.85 + 0.05));
+                double a = k * 6 + t * 0.5 + s * Math.PI;
+                double r = 0.95 * Math.sin(Math.PI * Math.min(1, k * 0.85 + 0.05));
                 Vec3 around = base.add(Math.cos(a) * r, 0.2 + k * 2.2, Math.sin(a) * r);
                 // 根元は手につながっている
                 Vec3 at = hand.lerp(around, Math.min(1, k * 3)).lerp(hand, pull);
-                double width = 0.13 * (1 - k * 0.6) * (1 - pull * 0.5);
+                double width = 0.07 * (1 - k * 0.6) * (1 - pull * 0.5);
                 if (last != null) shapes.seg(level, last, at, width, BloodRegistry.tone(s % 2 == 0 ? BloodMotion.DARK : BloodMotion.RED));
                 last = at;
             }

@@ -12,6 +12,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
@@ -69,6 +70,7 @@ public final class BodyMagicClient {
         bus.addListener((RegisterParticleProvidersEvent event) -> event.registerSpriteSet(BloodRegistry.DROP.get(),
                 sprites -> (type, level, x, y, z, xd, yd, zd) -> DropParticle.create(level, x, y, z, sprites)));
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick());
+        NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeCameraAngles event) -> quake(event));
         NeoForge.EVENT_BUS.addListener((RenderGuiEvent.Post event) -> hud(event.getGuiGraphics()));
         Updater.register();
     }
@@ -94,6 +96,17 @@ public final class BodyMagicClient {
             restore = false;
             patch.toEpicFightMode(true);
         }
+    }
+
+    /** 武器が固まった瞬間、画面が揺れる */
+    private static void quake(ViewportEvent.ComputeCameraAngles event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        float t = ForgeAnim.time(mc.player.getId());
+        if (t < 38 || t > 46) return;
+        float power = (46 - t) / 8F;
+        event.setRoll(event.getRoll() + (float) Math.sin(t * 4.1) * 3.2F * power);
+        event.setPitch(event.getPitch() + (float) Math.sin(t * 5.3) * 1.6F * power);
     }
 
     /** 血を固めている間は画面の上下が赤くにじみ、固まった瞬間に光る */

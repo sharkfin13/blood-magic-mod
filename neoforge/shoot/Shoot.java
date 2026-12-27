@@ -190,7 +190,28 @@ public class Shoot {
         if (t == 2420) command(mc, "tp @s ~-9 ~ ~-9 0 3");
         if (t == 2445) cast(mc);
         if (t > 2455 && t <= 2465) shot(mc, "back_" + t);
-        if (t == 2490) mc.stop();
+        // 斬った時の血のトゲと、一人称で作り終わる瞬間
+        if (t == 2490) {
+            command(mc, "kill @e[type=!player]");
+            command(mc, "tp @s ~ ~ ~ 0 12");
+            command(mc, "item replace entity @s weapon.mainhand with bodymagic:blood_great");
+            command(mc, "summon minecraft:husk ~ ~ ~2 {NoAI:1b,Silent:1b,Health:200f,attributes:[{id:\"minecraft:generic.max_health\",base:200}]}");
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        }
+        if (t == 2530 || t == 2550 || t == 2570) attack(mc, true);
+        if (t == 2532 || t == 2552 || t == 2572) attack(mc, false);
+        if (t > 2530 && t <= 2590 && t % 3 == 0) shot(mc, "impact_" + t);
+        if (t == 2600) {
+            command(mc, "clear @s");
+            command(mc, "kill @e[type=!player]");
+            command(mc, "tp @s ~ ~ ~ 0 15");
+            command(mc, "bloodmagic gauge 100");
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+            mc.options.fov().set(70);
+        }
+        if (t == 2615) weapon(mc);
+        if (t > 2640 && t <= 2670 && t % 3 == 0) shot(mc, "finish_" + t);
+        if (t == 2680) mc.stop();
     }
 
     /** 敵の体力と血ゲージをログに出す */

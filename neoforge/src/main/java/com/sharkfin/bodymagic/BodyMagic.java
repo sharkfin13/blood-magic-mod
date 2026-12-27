@@ -7,6 +7,7 @@ import com.sharkfin.bodymagic.blood.BloodBottle;
 import com.sharkfin.bodymagic.blood.BloodForge;
 import com.sharkfin.bodymagic.blood.BloodRegistry;
 import com.sharkfin.bodymagic.blood.Gauge;
+import com.sharkfin.bodymagic.blood.Impact;
 import com.sharkfin.bodymagic.blood.Mastery;
 import com.sharkfin.bodymagic.client.BodyMagicClient;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -46,6 +47,7 @@ public class BodyMagic {
         Mastery.register();
         Gauge.register();
         Arts.register();
+        Impact.register();
         if (FMLEnvironment.dist == Dist.CLIENT) BodyMagicClient.register(bus);
     }
 

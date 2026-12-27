@@ -10,6 +10,7 @@ os.makedirs(OUT + '/textures/item', exist_ok=True)
 
 # 絵の横の区画(0〜1): 刃 / 黒い血の金具 / 柄 / 赤い玉
 BLADE, DARK, GRIP, GEM = (0.0, 0.5), (0.5, 0.75), (0.75, 0.875), (0.875, 1.0)
+GLOW = (0.0, 1.0)  # 光る部分は専用の絵を使う
 verts, uvs, normals, faces = [], [], [], []
 mats = []  # 面ごとの素材
 material = ["blade"]
@@ -144,54 +145,172 @@ def prism(points, half, column):
              [(u0, 0.2), (u1, 0.2), (u1, 0.4), (u0, 0.4)], center, None)
 
 
+def tube3(points, column, sides=8, steps=6, smooth=True):
+    """(x, y, z, 太さ)の列に沿った管。柄や刃に巻きつく血に使う"""
+    path = spline(points, steps)
+    rings, centers = [], []
+    for i, (x, y, z, r) in enumerate(path):
+        a, b = path[max(0, i - 1)], path[min(len(path) - 1, i + 1)]
+        d = unit([b[k] - a[k] for k in range(3)])
+        u = unit(cross(d, [0, 0, 1] if abs(d[2]) < 0.9 else [1, 0, 0]))
+        w = cross(d, u)
+        r = max(0.02, r)
+        rings.append([[(x, y, z)[k] + r * (u[k] * math.cos(t) + w[k] * math.sin(t)) for k in range(3)]
+                      for t in (2 * math.pi * j / sides for j in range(sides))])
+        centers.append([x, y, z])
+    loft(rings, centers, column, smooth)
+
+
+def at(rows, y):
+    """高さyでの(幅の半分, 厚みの半分)"""
+    for (y0, w0, d0), (y1, w1, d1) in zip(rows, rows[1:]):
+        if y <= y1:
+            k = max(0, (y - y0) / (y1 - y0))
+            return (w0 + (w1 - w0) * k) / 2, (d0 + (d1 - d0) * k) / 2
+    return rows[-1][1] / 2, rows[-1][2] / 2
+
+
+def thorns(rows, spots, center=lambda y: 8):
+    """刃のふちから不揃いに突き出すトゲ。spots: (左右, 高さ, 長さ)"""
+    for side, y, size in spots:
+        x = center(y) + side * at(rows, y)[0] * 0.8
+        prism([(x, y - size * 0.45), (x + side * size, y + size * 0.95), (x + side * size * 0.3, y + size * 0.3),
+               (x, y + size * 0.55)], 0.2, DARK)
+
+
+def veins(rows, low, high, center=lambda y: 8, shift=0.0):
+    """刃の両面を稲妻のように走る、光る血管"""
+    material[0] = 'glow'
+    for z in (-1, 1):
+        main = []
+        n = 9
+        for i in range(n + 1):
+            y = low + (high - low) * i / n
+            half, thick = at(rows, y)
+            x = center(y) + half * (shift + (0.3 if i % 2 else -0.22) * z * (1 - i / n))
+            main.append((x, y, 8 + z * (thick * 0.82 + 0.12), 0.24 * (1 - i / n) + 0.04))
+        tube3(main, GLOW, sides=6, steps=2, smooth=False)
+        for i in (2, 4, 6):
+            x, y, zz, r = main[i]
+            side = 1 if (i // 2 + (z > 0)) % 2 else -1
+            half = at(rows, y + 1.6)[0]
+            tube3([(x, y, zz, r * 0.8), (x + side * half * 0.4, y + 0.6, zz, r * 0.5),
+                   (center(y) + side * half * 0.8, y + 1.9, 8 + z * 0.2, 0.02)], GLOW, sides=5, steps=2, smooth=False)
+    material[0] = 'blade'
+
+
+def coil(low, high, radius, turns, start, thick):
+    """握りから刃の根元へ荒く巻きつく血"""
+    n = int(turns * 8)
+    points = []
+    for i in range(n + 1):
+        k = i / n
+        a = start + k * turns * 2 * math.pi
+        r = radius * (1 + 0.22 * math.sin(i * 2.7))
+        points.append((8 + r * math.cos(a), low + (high - low) * k + 0.3 * math.sin(i * 1.9),
+                       8 + r * math.sin(a), thick * math.sin(math.pi * (0.08 + 0.84 * k))))
+    tube3(points, DARK, sides=7, steps=4)
+
+
+def drips(spots):
+    """鍔から垂れかけて固まった血。spots: (x, 高さ, 長さ)"""
+    for x, y, size in spots:
+        tube3([(x, y, 8, 0.36), (x, y - size * 0.6, 8, 0.14), (x, y - size, 8, 0.02)], DARK, sides=7)
+        material[0] = 'glow'
+        ball(x, y - size * 0.72, 0.27, 0.4, 0.27, GLOW, sides=8, stacks=6)
+        material[0] = 'blade'
+
+
 def grip(low, high, r=0.72):
     tube([(8, low, r + 0.1), (8, low + (high - low) * 0.35, r - 0.05), (8, high, r + 0.15)], GRIP, steps=10)
 
 
 def sword():
-    blade([(5.6, 2.6, 1.3), (7.5, 3.6, 1.25), (11, 2.9, 1.1), (15, 3.3, 1.05),
-           (19, 2.8, 0.95), (23, 2.1, 0.8), (26, 1.25, 0.55), (29, 0.02, 0.05)])
-    for s in (-1, 1):
-        tube([(8, 5.0, 1.1), (8 + s * 2.4, 5.0, 0.95), (8 + s * 4.1, 6.4, 0.65), (8 + s * 5.0, 9.6, 0.0)], DARK)
-    ball(8, 5.3, 1.15, 1.35, 1.45, GEM)
+    rows = [(5.6, 2.6, 1.3), (7.5, 3.9, 1.25), (11, 2.7, 1.1), (15, 3.7, 1.05),
+            (19, 2.6, 0.95), (23, 2.7, 0.8), (26, 1.35, 0.55), (30, 0.02, 0.05)]
+    blade(rows)
+    veins(rows, 6.0, 27.5)
+    thorns(rows, [(1, 9.0, 2.4), (-1, 12.2, 1.7), (1, 16.4, 1.9), (-1, 17.6, 2.7), (1, 22.4, 2.1), (-1, 23.6, 1.3)])
+    for s, reach, rise in [(-1, 5.4, 11.2), (1, 4.6, 8.8)]:
+        tube([(8, 5.0, 1.15), (8 + s * 2.4, 4.6, 0.95), (8 + s * 4.3, 6.2, 0.65), (8 + s * reach, rise, 0.0)], DARK)
+        tube([(8 + s * 2.2, 4.6, 0.6), (8 + s * 4.2, 3.6, 0.35), (8 + s * 5.4, 4.6, 0.0)], DARK, sides=8)
+    material[0] = 'glow'
+    ball(8, 5.3, 0.8, 1.0, 1.55, GLOW)
+    material[0] = 'blade'
+    ball(8, 5.3, 1.25, 1.45, 1.3, DARK)
     grip(-0.8, 4.6)
-    ball(8, -1.5, 1.25, 1.3, 1.25, GEM)
-    tube([(7.0, 9.0, 0.6), (5.6, 9.7, 0.38), (4.7, 11.9, 0.0)], DARK, sides=8)
-    tube([(9.0, 13.0, 0.6), (10.4, 13.8, 0.36), (11.3, 15.9, 0.0)], DARK, sides=8)
+    coil(-0.6, 9.5, 1.15, 2.6, 0.4, 0.45)
+    drips([(5.2, 4.7, 2.8), (10.4, 4.7, 1.9)])
+    ball(8, -1.5, 1.2, 1.3, 1.2, GEM)
+    tube([(8, -2.2, 0.7), (7.6, -3.6, 0.4), (8.5, -5.0, 0.0)], DARK, sides=8)
 
 
 def dagger():
-    blade([(4.8, 2.0, 1.1), (6.5, 2.7, 1.0), (10, 2.3, 0.85), (13, 1.3, 0.55), (15.5, 0.02, 0.05)])
+    rows = [(4.8, 2.0, 1.1), (6.5, 3.0, 1.0), (10, 2.0, 0.85), (13, 1.7, 0.55), (16.5, 0.02, 0.05)]
+    blade(rows)
+    veins(rows, 5.0, 14.5)
+    thorns(rows, [(1, 7.6, 1.6), (-1, 9.8, 1.9), (1, 12.0, 1.2)])
     for s in (-1, 1):
-        tube([(8, 4.4, 0.8), (8 + s * 1.8, 4.3, 0.55), (8 + s * 2.6, 5.6, 0.0)], DARK)
-    ball(8, 4.6, 0.8, 0.9, 1.05, GEM)
+        tube([(8, 4.4, 0.8), (8 + s * 1.8, 4.1, 0.55), (8 + s * (2.9 + 0.3 * s), 5.8 + s * 0.5, 0.0)], DARK)
+    material[0] = 'glow'
+    ball(8, 4.6, 0.55, 0.65, 1.2, GLOW)
+    material[0] = 'blade'
+    ball(8, 4.6, 0.85, 0.95, 1.0, DARK)
     grip(0.2, 4.0, 0.62)
-    ball(8, -0.3, 0.85, 0.9, 0.85, GEM)
+    coil(0.3, 7.0, 0.95, 2.0, 2.0, 0.34)
+    drips([(6.4, 4.1, 1.8)])
+    ball(8, -0.3, 0.8, 0.85, 0.8, GEM)
 
 
 def katana():
-    blade([(5.8, 1.9, 0.85), (9, 1.9, 0.8), (15, 1.85, 0.75), (22, 1.75, 0.7), (28, 1.6, 0.6), (30.5, 1.1, 0.4),
-           (32, 0.02, 0.05)], edge_right=True, bend=0.0046)
+    rows = [(5.8, 1.9, 0.85), (9, 2.2, 0.8), (15, 1.85, 0.75), (22, 2.0, 0.7), (28, 1.6, 0.6), (30.5, 1.2, 0.4),
+            (32.5, 0.02, 0.05)]
+    bend = 0.0046
+
+    def curve(y):
+        return 8 - bend * (y - 5.8) ** 2
+
+    blade(rows, edge_right=True, bend=bend)
+    veins(rows, 6.4, 29, center=curve, shift=0.15)
+    thorns(rows, [(-1, 9.4, 1.9), (-1, 13.0, 1.1), (-1, 20.5, 1.5)], center=curve)
     ball(8, 5.2, 2.3, 0.45, 2.0, DARK, sides=20, stacks=8)  # 鍔
-    ball(8, 6.0, 1.1, 0.5, 0.7, GEM)
+    for k in range(7):
+        a = k * 2 * math.pi / 7 + 0.3
+        tube3([(8 + 1.8 * math.cos(a), 5.2, 8 + 1.6 * math.sin(a), 0.4),
+               (8 + 3.1 * math.cos(a), 5.3, 8 + 2.7 * math.sin(a), 0.2),
+               (8 + 3.6 * math.cos(a + 0.35), 6.4, 8 + 3.1 * math.sin(a + 0.35), 0.02)], DARK, sides=6)
+    material[0] = 'glow'
+    ball(8, 6.0, 0.85, 0.55, 0.9, GLOW)
+    material[0] = 'blade'
     grip(-3.0, 4.8, 0.68)
+    coil(-2.8, 10.0, 1.05, 3.2, 1.0, 0.36)
+    drips([(6.4, 4.9, 2.2), (9.4, 4.9, 1.4)])
     ball(8, -3.2, 0.85, 0.6, 0.85, DARK)
 
 
 def great():
-    blade([(6.5, 4.4, 1.7), (9, 6.4, 1.6), (15, 5.6, 1.45), (22, 6.0, 1.35), (29, 5.2, 1.15), (33, 3.2, 0.8),
-           (37, 0.02, 0.05)])
+    rows = [(6.5, 4.4, 1.7), (9, 7.0, 1.6), (15, 5.0, 1.45), (22, 6.8, 1.35), (29, 4.8, 1.15), (33, 3.6, 0.8),
+            (38, 0.02, 0.05)]
+    blade(rows)
+    veins(rows, 7.0, 35)
+    thorns(rows, [(1, 11.0, 3.6), (-1, 14.0, 2.4), (-1, 20.0, 4.2), (1, 24.5, 3.0), (-1, 28.5, 2.2), (1, 31.5, 2.4)])
     for s in (-1, 1):
-        tube([(8, 5.8, 1.6), (8 + s * 3.6, 5.4, 1.35), (8 + s * 6.0, 7.0, 0.9), (8 + s * 7.0, 11.0, 0.0)], DARK)
-        tube([(8 + s * 2.4, 13.0, 0.9), (8 + s * 4.4, 14.4, 0.5), (8 + s * 5.0, 17.4, 0.0)], DARK, sides=8)
-    ball(8, 6.3, 1.7, 1.9, 2.0, GEM)
+        tube([(8, 5.8, 1.6), (8 + s * 3.6, 5.2, 1.35), (8 + s * 6.0, 6.8, 0.9), (8 + s * (7.2 + s * 0.6), 11.6 + s, 0.0)], DARK)
+        tube([(8 + s * 3.4, 5.4, 0.9), (8 + s * 6.0, 3.6, 0.5), (8 + s * 8.0, 4.6, 0.0)], DARK, sides=8)
+    material[0] = 'glow'
+    ball(8, 6.3, 1.15, 1.35, 2.15, GLOW)
+    material[0] = 'blade'
+    ball(8, 6.3, 1.8, 2.0, 1.85, DARK)
     grip(-4.5, 5.2, 0.9)
+    coil(-4.2, 13.0, 1.5, 3.4, 0.4, 0.62)
+    drips([(4.0, 5.0, 3.6), (11.8, 5.0, 2.6), (6.0, 4.6, 1.8)])
     ball(8, -5.4, 1.6, 1.6, 1.6, GEM)
 
 
 def saw():
-    blade([(5.6, 2.6, 0.9), (8, 3.2, 0.8), (18, 3.5, 0.75), (25, 3.8, 0.7), (27.5, 3.2, 0.6), (28.6, 1.6, 0.4)],
-          edge_right=True)
+    rows = [(5.6, 2.6, 0.9), (8, 3.2, 0.8), (18, 3.5, 0.75), (25, 3.8, 0.7), (27.5, 3.2, 0.6), (28.6, 1.6, 0.4)]
+    blade(rows, edge_right=True)
+    veins(rows, 6.0, 26.5, shift=-0.1)
     y = 7.6
     while y < 26:
         x = 9.45 + (y - 8) * 0.017
@@ -200,6 +319,8 @@ def saw():
     tube([(8, 5.2, 1.0), (10.6, 5.0, 0.7), (11.2, 2.0, 0.55), (10.4, -1.0, 0.5), (8.4, -1.6, 0.6)], DARK)  # 護拳
     ball(8, 5.3, 1.3, 1.0, 1.2, GEM)
     grip(-1.4, 4.8)
+    coil(-1.2, 9.0, 1.1, 2.4, 0.8, 0.4)
+    drips([(6.3, 4.8, 2.2)])
 
 
 def chainsaw():
@@ -246,7 +367,14 @@ def chainsaw():
         rings.append(ring)
         centers.append([8, y, 8])
     loft(rings, centers, DARK)
-    ball(8, 4.2, 1.5, 1.5, 2.6, GEM)
+    material[0] = 'glow'
+    ball(8, 4.2, 1.5, 1.5, 2.6, GLOW)
+    for z in (-0.5, 0.5):
+        tube3([(8, 8.2, 8 + z, 0.3), (8.6, 12, 8 + z, 0.22), (7.4, 17, 8 + z, 0.2), (8.5, 22, 8 + z, 0.16),
+               (8, 26.5, 8 + z, 0.05)], GLOW, sides=6, steps=2, smooth=False)
+    material[0] = 'blade'
+    coil(-1.0, 9.5, 3.6, 2.0, 0.3, 0.5)
+    drips([(5.4, 1.0, 2.4), (10.8, 1.2, 1.6)])
     tube([(6.2, 7.4, 0.55), (3.4, 9.0, 0.55), (3.0, 12.0, 0.55), (6.2, 12.6, 0.55)], GRIP)
     tube([(10.0, 1.8, 0.6), (11.4, -1.6, 0.6), (9.6, -4.4, 0.65), (6.8, -3.6, 0.6), (6.6, 0.9, 0.6)], DARK)
     grip(-4.2, 1.0, 0.75)
@@ -273,18 +401,20 @@ def write(name, shape, trail):
     used = sorted(set(mats))
     with open(f'{OUT}/models/item/{name}.mtl', 'w') as f:
         for m in used:
-            f.write(f'newmtl {m}\nmap_Kd #{m}\n')
+            f.write(f'newmtl {m}\nmap_Kd #{m}\n' + ('Ka 1 1 1\n' if m == 'glow' else ''))
     textures = {'blade': TEX, 'particle': TEX}
     if 'chain' in used:
         textures['chain'] = 'bodymagic:item/blood_chain'
+    if 'glow' in used:
+        textures['glow'] = 'bodymagic:item/blood_glow'
     with open(f'{OUT}/models/item/{name}.json', 'w') as f:
         json.dump({'loader': 'neoforge:obj', 'model': f'bodymagic:models/item/{name}.obj', 'flip_v': True,
                    'textures': textures, 'gui_light': 'front', 'display': DISPLAY}, f)
     # エピックファイトの軌跡の長さ
     os.makedirs(OUT + '/item_skins', exist_ok=True)
     with open(f'{OUT}/item_skins/{name}.json', 'w') as f:
-        json.dump({'trail': {'color': [176, 10, 30], 'begin_pos': [0, 0.1, -0.2], 'end_pos': [0, -0.05, -trail],
-                             'lifetime': 5, 'interpolations': 6,
+        json.dump({'trail': {'color': [150, 0, 18], 'begin_pos': [0, 0.1, -0.2], 'end_pos': [0, -0.05, -trail],
+                             'lifetime': 9, 'interpolations': 8,
                              'texture_path': 'epicfight:textures/particle/swing_trail.png',
                              'particle_type': 'epicfight:swing_trail'}}, f)
 
@@ -307,8 +437,8 @@ for px in range(SIZE):
         flow = math.sin(v * 17 + math.sin(u * 40) * 1.3) * 0.5 + math.sin(v * 7 - u * 25) * 0.5
         if u < BLADE[1]:
             a = u / BLADE[1]  # 0=中央の筋, 1=刃先
-            c = grad([(0, (190, 14, 30)), (0.1, (112, 2, 16)), (0.24, (40, 0, 8)), (0.55, (70, 0, 12)),
-                      (0.78, (140, 4, 20)), (0.93, (222, 30, 42)), (1, (255, 132, 124))], a)
+            c = grad([(0, (150, 8, 24)), (0.12, (62, 0, 12)), (0.3, (22, 0, 6)), (0.6, (44, 0, 9)),
+                      (0.8, (116, 2, 18)), (0.93, (214, 22, 36)), (1, (255, 110, 100))], a)
             c = [x * (1 + 0.14 * flow) for x in c]
         elif u < DARK[1]:
             a = (u - DARK[0]) / 0.25
@@ -322,6 +452,12 @@ for px in range(SIZE):
             c = grad([(0, (255, 120, 116)), (0.3, (196, 8, 28)), (1, (68, 0, 10))], abs(a * 0.7 + v * 0.5 - 0.35))
         im.putpixel((px, py), tuple(max(0, min(255, int(x))) for x in c) + (255,))
 im.save(OUT + '/textures/item/blood_blade_smooth.png')
+glow = Image.new('RGBA', (32, 32))
+for px in range(32):
+    for py in range(32):
+        k = 0.5 + 0.5 * math.sin(py * 0.6 + math.sin(px * 0.7))
+        glow.putpixel((px, py), (255, int(24 + 70 * k), int(34 + 40 * k), 255))
+glow.save(OUT + '/textures/item/blood_glow.png')
 
 # チェーンソーの鎖: 4コマでずれて、回って見える
 os.makedirs(OUT + '/textures/item', exist_ok=True)

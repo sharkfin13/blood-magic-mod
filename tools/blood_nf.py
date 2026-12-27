@@ -141,20 +141,26 @@ for (z0, r0), (z1, r1) in zip(_rings, _rings[1:]):
 _mesh('blood_spike', 'blood_fluid', _quads)
 
 
-# 三日月: xが長さ(縦に立てて使う)、zが進む向き、yが横のふくらみ。丸い側(明るい刃)が前を向き、両端は後ろに流れる。
-# 撃った本人の後ろから見ても三日月に見えるように、横にも大きくふくらませる
+# 三日月: xが長さ(縦に立てて使う)、zが進む向き、yが厚み。丸い側(明るい刃)が前を向き、両端は後ろに流れる。
+# 左右対称にする(横にふくらませると、後ろから見た時に横を向いて見える)
 def _arc(u):
     arch = 1 - u * u
-    outer = (u * 0.75, arch * 0.64 - 0.32, arch * 0.6 - 0.3)
-    inner = (u * 0.75, arch * 0.3 - 0.32, arch * 0.2 - 0.3)
-    return outer, inner
+    x = u * 0.75
+    outer = (x, 0, arch * 0.6 - 0.3)
+    inner = (x, 0, arch * 0.2 - 0.3)
+    left = (x, arch * 0.11, arch * 0.38 - 0.3)
+    right = (x, -arch * 0.11, arch * 0.38 - 0.3)
+    return [(outer, 1), (left, 0.5), (inner, 0), (right, 0.5)]
 
 
 _quads = []
 for i in range(24):
     u0, u1 = i / 12 - 1, (i + 1) / 12 - 1
-    (o0, i0), (o1, i1) = _arc(u0), _arc(u1)
-    _quads.append([(o0, (i / 24, 1)), (o1, ((i + 1) / 24, 1)), (i1, ((i + 1) / 24, 0)), (i0, (i / 24, 0))])
+    low, high = _arc(u0), _arc(u1)
+    for j in range(4):
+        (p0, v0), (p1, v1) = low[j], low[(j + 1) % 4]
+        (q0, _), (q1, _) = high[j], high[(j + 1) % 4]
+        _quads.append([(p0, (i / 24, v0)), (q0, ((i + 1) / 24, v0)), (q1, ((i + 1) / 24, v1)), (p1, (i / 24, v1))])
 _mesh('blood_slash', 'blood_slash', _quads, both=True)
 
 _slash = Image.new('RGBA', (32, 32))

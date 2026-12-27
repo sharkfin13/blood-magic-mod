@@ -162,6 +162,11 @@ public final class BloodForge {
         if (SPLASHES.size() > 40) SPLASHES.remove(0).shapes.clear();
     }
 
+    private static double ease(double t, double from, double to) {
+        double k = Math.max(0, Math.min(1, (t - from) / (to - from)));
+        return k * k * (3 - 2 * k);
+    }
+
     /** 噛む → 手から出た血が渦を巻く → 根元から武器が伸びる → 固まって血が飛び散る */
     private static void forge(ServerPlayer p) {
         Forge f = FORGING.get(p.getUUID());
@@ -184,7 +189,10 @@ public final class BloodForge {
         Vec3 right = new Vec3(-forward.z, 0, forward.x);
         Vec3 up = new Vec3(0, 1, 0);
         Vec3 mouth = p.getEyePosition().add(forward.scale(0.45)).add(0, -0.3, 0);
-        Vec3 hand = p.position().add(0, p.getBbHeight() * 0.68, 0).add(forward.scale(0.75)).add(right.scale(0.34));
+        // 三人称の右のこぶしの位置。突き上げる動きに合わせて追いかける(ForgeAnim.thrustと同じ時間)
+        double lift = ease(t, 27, 30) * (1 - ease(t, 34, 42));
+        Vec3 hand = p.position().add(0, (p.isCrouching() ? 1.02 : 1.3) + 0.22 * lift, 0)
+                .add(forward.scale(0.56 - 0.06 * lift)).add(right.scale(0.3));
         Vec3 feet = p.position().add(0, 0.08, 0);
 
         if (t == BITE) {
@@ -234,9 +242,8 @@ public final class BloodForge {
             drop(level, p.position().add(0, 1.2, 0), 50, 1.2);
         }
         // 渦は刃の通り道に巻く。handは実際に武器を握る位置
-        Vec3 grip = p.position().add(0, 1.38, 0).add(forward.scale(0.55)).add(right.scale(0.34));
         Vec3 dir = up.add(forward.scale(0.3)).normalize();
-        BloodMotion.Frame frame = new BloodMotion.Frame(grip, dir, right.add(up.scale(0.6)).normalize(), forward, 1.0, 1.0);
+        BloodMotion.Frame frame = new BloodMotion.Frame(hand, dir, right.add(up.scale(0.6)).normalize(), forward, 1.0, 1.0);
         BloodMotion.draw(frame, t, (a, b, width, tone) -> shapes.seg(level, a, b, width, BloodRegistry.tone(tone)));
         // 本物の武器の形が、手元から伸びていく
         if (t >= BloodMotion.ERUPT && t < BloodMotion.HARD) {
@@ -245,7 +252,7 @@ public final class BloodForge {
                             new Vector3f((float) dir.x, (float) dir.y, (float) dir.z))
                     .rotateY(-yaw - (float) Math.PI / 2);
             // 握る所が手から離れないように、大きくなる分だけ中心を先へずらす
-            weapon.shape(level, grip.add(dir.scale(0.375 * size)), turn, size, f.blade.item.get());
+            weapon.shape(level, hand.add(dir.scale(0.375 * size)), turn, size, f.blade.item.get());
         }
         shapes.end();
         floor.end();

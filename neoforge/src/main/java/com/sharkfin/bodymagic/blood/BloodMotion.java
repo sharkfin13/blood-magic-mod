@@ -76,8 +76,8 @@ public final class BloodMotion {
 
     /** 手から腕の方へ、稲妻のように脈打って走る血 */
     private static void veins(Frame f, double t, Sink sink) {
-        Vec3 a = f.blade.cross(f.bulge).normalize();
-        Vec3 b = f.blade.cross(a).normalize();
+        Vec3 a = f.bulge.cross(f.blade).normalize();
+        Vec3 b = f.bulge.cross(a).normalize();
         double flicker = Math.floor(t * 0.8);
         for (int s = 0; s < 4; s++) {
             Vec3 last = f.hand;
@@ -85,7 +85,7 @@ public final class BloodMotion {
                 double k = i / 6.0;
                 double angle = s * Math.PI / 2 + k * 3 + Math.sin(flicker + s + i * 2.3) * 1.2;
                 double r = (0.07 + 0.11 * Math.sin(i * 1.9 + flicker * 2 + s)) * f.size;
-                Vec3 at = f.hand.add(f.blade.scale(-k * 0.6 * f.size))
+                Vec3 at = f.hand.add(f.bulge.scale(-k * 0.42 * f.size))
                         .add(a.scale(Math.cos(angle) * r)).add(b.scale(Math.sin(angle) * r));
                 sink.seg(last, at, 0.055 * (1 - k * 0.6) * f.thick, i % 2 == 0 ? RED : DARK);
                 last = at;

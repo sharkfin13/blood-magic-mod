@@ -211,7 +211,17 @@ public class Shoot {
         }
         if (t == 2615) weapon(mc);
         if (t > 2628 && t <= 2670 && t % 3 == 0) shot(mc, "finish_" + t);
-        if (t == 2680) mc.stop();
+        // 三人称(後ろ)で作る途中の位置を確認する
+        if (t == 2690) {
+            command(mc, "clear @s");
+            command(mc, "tp @s ~ ~ ~ 0 10");
+            command(mc, "bloodmagic gauge 100");
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            mc.options.fov().set(45);
+        }
+        if (t == 2710) weapon(mc);
+        if (t > 2724 && t <= 2756 && t % 4 == 0) shot(mc, "forgeback_" + t);
+        if (t == 2770) mc.stop();
     }
 
     /** 敵の体力と血ゲージをログに出す */

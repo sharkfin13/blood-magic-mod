@@ -48,7 +48,7 @@ public final class Seed {
 
         void pool(double size) {
             pool.begin();
-            pool.splat(level, pos.add(0, -0.065, 0), size, 0.7);
+            pool.splat(level, pos, size, 0.7);
             pool.end();
         }
 

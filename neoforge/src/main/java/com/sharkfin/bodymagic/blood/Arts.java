@@ -169,10 +169,10 @@ public final class Arts {
         }
         Trap trap = new Trap(p, at.add(0, 0.02, 0));
         trap.shapes.begin();
-        trap.shapes.splat(level, trap.pos.add(0, -0.065, 0), 1.6, 0.4);
+        trap.shapes.splat(level, trap.pos, 1.6, 0.4);
         for (int i = 0; i < 5; i++) {
             double a = i * 2.4;
-            trap.shapes.splat(level, trap.pos.add(Math.cos(a) * 0.7, -0.06 + i * 0.001, Math.sin(a) * 0.7), 0.45, a);
+            trap.shapes.splat(level, trap.pos.add(Math.cos(a) * 0.7, 0.001 + i * 0.001, Math.sin(a) * 0.7), 0.45, a);
         }
         trap.shapes.end();
         TRAPS.add(trap);
@@ -235,7 +235,7 @@ public final class Arts {
         // 地面から刃が突き出す
         double grow = Math.min(1, (++t.burst) / 3.0);
         t.shapes.begin();
-        t.shapes.splat(t.level, t.pos.add(0, -0.065, 0), 1.8, 0.4);
+        t.shapes.splat(t.level, t.pos, 1.8, 0.4);
         for (int i = 0; i < 9; i++) {
             double a = i * 2.4;
             double r = i == 0 ? 0 : 0.35 + (i % 3) * 0.3;

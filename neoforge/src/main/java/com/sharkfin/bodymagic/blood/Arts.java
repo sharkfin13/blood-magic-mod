@@ -20,25 +20,18 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import yesman.epicfight.api.event.EpicFightEventHooks;
-import yesman.epicfight.skill.SkillCategories;
-import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
-/** 血の技: 血の罠、付着と起爆、飛ぶ斬撃、血の瓶 */
+/** 血の技: 血の罠、付着と起爆、血の瓶 */
 public final class Arts {
     private static final int TRAP_COST = 15;
     private static final int DETONATE_COST = 10;
@@ -88,26 +81,9 @@ public final class Arts {
         }
     }
 
-    /** 飛んでいく血の斬撃 */
-    private static final class Slash {
-        final BloodShapes shapes = new BloodShapes();
-        final ServerPlayer owner;
-        final Set<UUID> hit = new HashSet<>();
-        Vec3 pos;
-        Vec3 dir;
-        /** 剣を振り切るまで待つ */
-        int delay = 10;
-        int age;
-
-        Slash(ServerPlayer owner) {
-            this.owner = owner;
-        }
-    }
-
     private static final List<Trap> TRAPS = new ArrayList<>();
     private static final Map<UUID, Mark> MARKS = new LinkedHashMap<>();
     private static final List<Burst> BURSTS = new ArrayList<>();
-    private static final List<Slash> SLASHES = new ArrayList<>();
     /** 血の技でダメージを与えている最中 */
     private static boolean casting;
 
@@ -270,41 +246,6 @@ public final class Arts {
         return false;
     }
 
-    private static boolean tickSlash(Slash s) {
-        if (!s.owner.isAlive() || s.owner.hasDisconnected()) return true;
-        ServerLevel level = s.owner.serverLevel();
-        if (s.delay-- > 0) return false;
-        if (s.pos == null) {
-            s.dir = s.owner.getLookAngle();
-            s.pos = s.owner.getEyePosition().add(0, -0.4, 0).add(s.dir);
-            sound(level, s.pos, SoundEvents.PLAYER_ATTACK_SWEEP, 1.6F, 0.5F);
-        }
-        Vec3 next = s.pos.add(s.dir.scale(1.3));
-        if (++s.age > 16 || level.clip(new ClipContext(s.pos, next, ClipContext.Block.COLLIDER,
-                ClipContext.Fluid.NONE, s.owner)).getType() != HitResult.Type.MISS) {
-            drops(level, s.pos, 25, 0.5);
-            return true;
-        }
-        s.pos = next;
-        // 三日月を進む向きに向けて、縦に立てる
-        Vector3f forward = new Vector3f((float) s.dir.x, (float) s.dir.y, (float) s.dir.z).normalize();
-        Quaternionf turn = new Quaternionf().rotationYXZ((float) Math.atan2(forward.x, forward.z),
-                (float) -Math.asin(forward.y), (float) Math.toRadians(90))
-                // 表示エンティティが前後逆に描く分を打ち消す
-                .rotateY((float) Math.PI);
-        s.shapes.begin();
-        // 縦に長いので、下が地面に埋まらないように少し上げて描く
-        s.shapes.shape(level, s.pos.add(0, 0.6, 0), turn, 2.6F, BloodRegistry.SLASH.get());
-        s.shapes.end();
-        drops(level, s.pos, 2, 0.6);
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(s.pos, s.pos).inflate(1.0, 1.8, 1.0),
-                e -> canHit(s.owner, e) && !s.hit.contains(e.getUUID()))) {
-            s.hit.add(e.getUUID());
-            hurt(s.owner, e, 8.0F);
-        }
-        return false;
-    }
-
     private static void tick() {
         TRAPS.removeIf(t -> {
             boolean done = tickTrap(t);
@@ -314,11 +255,6 @@ public final class Arts {
         BURSTS.removeIf(b -> {
             boolean done = tickBurst(b);
             if (done) b.shapes.clear();
-            return done;
-        });
-        SLASHES.removeIf(s -> {
-            boolean done = tickSlash(s);
-            if (done) s.shapes.clear();
             return done;
         });
         MARKS.values().removeIf(m -> {
@@ -334,10 +270,8 @@ public final class Arts {
     private static void clearAll() {
         TRAPS.forEach(t -> t.shapes.clear());
         BURSTS.forEach(b -> b.shapes.clear());
-        SLASHES.forEach(s -> s.shapes.clear());
         TRAPS.clear();
         BURSTS.clear();
-        SLASHES.clear();
         MARKS.clear();
     }
 
@@ -364,16 +298,6 @@ public final class Arts {
                     && (casting || Blade.of(p.getMainHandItem()) != null)) {
                 bottle(p);
             }
-        });
-        // 溜め技を出すと、血の斬撃が飛ぶ(刀は居合のまま)
-        EpicFightEventHooks.Player.CAST_SKILL.registerEvent(event -> {
-            if (!(event.getEntityPatch() instanceof ServerPlayerPatch patch) || !event.isExecutable()) return;
-            var container = event.getSkillContainer();
-            if (container.getSkill() == null || container.getSkill().getCategory() != SkillCategories.WEAPON_INNATE) return;
-            ServerPlayer p = patch.getOriginal();
-            Blade blade = Blade.of(p.getMainHandItem());
-            if (blade == null || blade == Blade.KATANA || !p.isCreative() && container.getStack() < 1) return;
-            if (SLASHES.stream().noneMatch(s -> s.owner == p)) SLASHES.add(new Slash(p));
         });
     }
 }

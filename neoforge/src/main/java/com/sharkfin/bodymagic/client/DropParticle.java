@@ -26,7 +26,8 @@ final class DropParticle extends TextureSheetParticle {
 
     static DropParticle create(ClientLevel level, double x, double y, double z, SpriteSet sprites) {
         // 一人称で作っている間は、顔の前の粒は出さない
-        if (FirstPersonBlood.active() && Minecraft.getInstance().player.getEyePosition().distanceToSqr(x, y, z) < 1.4 * 1.4) {
+        if (Minecraft.getInstance().options.getCameraType().isFirstPerson()
+                && ForgeAnim.time(Minecraft.getInstance().player.getId()) >= 0 && Minecraft.getInstance().player.getEyePosition().distanceToSqr(x, y, z) < 0.5 * 0.5) {
             return null;
         }
         return new DropParticle(level, x, y, z, sprites);

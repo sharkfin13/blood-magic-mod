@@ -71,6 +71,7 @@ public class Shoot {
             mc.options.setCameraType(CameraType.FIRST_PERSON);
             command(mc, "bloodmagic mastery 250 40 350");
             command(mc, "tp @s ~ ~ ~ 0 30");
+            command(mc, "gamemode survival");
             for (int i = 0; i < 4; i++) key(mc, "key.bodymagic.select");
         }
         if (t == 952) shot(mc, "gauge_full");

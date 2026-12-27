@@ -16,10 +16,10 @@ import org.joml.Vector3f;
 
 /** 一人称では、三人称と同じ形の血を手の位置に描く(世界に置いた立体は自分の画面では隠す) */
 public final class FirstPersonBlood {
-    /** 持った武器の握りのあたり */
-    private static final Vec3 HAND = new Vec3(0.46, -0.48, -0.85);
-    /** 三人称を小さくした割合。長さと太さに同じ値を使い、見た目の比率をそろえる */
-    private static final double SCALE = 0.95;
+    /** 三人称の握りの位置を、目の前が塞がらないように少し前へ置いた場所 */
+    private static final Vec3 GRIP = new Vec3(0.36, -0.58, -1.4);
+    /** 三人称と同じ向き(まっすぐ上、少し前) */
+    private static final Vec3 DIR = new Vec3(0, 1, -0.3).normalize();
 
     public static boolean active() {
         Minecraft mc = Minecraft.getInstance();
@@ -45,26 +45,29 @@ public final class FirstPersonBlood {
         }
     }
 
-    public static void draw(ItemInHandRenderer renderer, AbstractClientPlayer player, ItemStack held, PoseStack pose,
+    public static void draw(ItemInHandRenderer renderer, AbstractClientPlayer player, PoseStack pose,
                             MultiBufferSource collector, int light) {
         float t = ForgeAnim.time(player.getId());
         if (t < BloodMotion.START || t >= 46) return; // 噛んでいる間は口元なので描かない
         Ctx c = new Ctx(renderer, player, pose, collector, light,
                 new ItemStack[]{new ItemStack(BloodRegistry.CLOT.get()), new ItemStack(BloodRegistry.FLUID.get()),
                         new ItemStack(BloodRegistry.EDGE.get())});
-        // 三人称と同じく、まっすぐ上(少し前)へ伸びる
-        Vec3 axis = new Vec3(-0.1, 0.92, -0.38).normalize();
-        BloodMotion.Frame frame = new BloodMotion.Frame(HAND, axis, new Vec3(1, 0.3, 0).normalize(),
-                new Vec3(0, 0.38, -0.92), SCALE, SCALE);
+        // 大きさ・太さ・形は三人称(BloodForge)と同じ値を使う
+        BloodMotion.Frame frame = new BloodMotion.Frame(GRIP, DIR, new Vec3(1, 0.6, 0).normalize(),
+                new Vec3(0, 0, -1), 1.0, 1.0);
         BloodMotion.draw(frame, t, c::seg);
-        // 手に収まる前は、本物の武器を持つ時と同じ位置に、伸びていく形を描く
-        if (held.isEmpty() && t >= BloodMotion.ERUPT) {
+        // 本物の武器の形が、三人称と同じように縦に伸びていく
+        if (t >= BloodMotion.ERUPT && t < BloodMotion.HARD) {
             ItemStack weapon = new ItemStack(Blade.values()[ForgeAnim.blade(player.getId())].item.get());
-            float size = BloodMotion.grow(t);
+            float size = 0.8F * BloodMotion.grow(t);
+            Vec3 at = GRIP.add(DIR.scale(0.375 * size));
             pose.pushPose();
-            pose.translate(0.56F, -0.52F, -0.72F);
+            pose.translate(at.x, at.y, at.z);
+            pose.mulPose(new Quaternionf().rotationTo(new Vector3f(0, 1, 0),
+                    new Vector3f((float) DIR.x, (float) DIR.y, (float) DIR.z))
+                    .rotateY((float) -Math.PI / 2));
             pose.scale(size, size, size);
-            renderer.renderItem(player, weapon, ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, false, pose, collector, light);
+            renderer.renderItem(player, weapon, ItemDisplayContext.NONE, false, pose, collector, light);
             pose.popPose();
         }
     }

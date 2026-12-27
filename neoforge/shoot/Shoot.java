@@ -171,48 +171,6 @@ public class Shoot {
         if (t == 1840) report(mc, "broken");
         // 敵を消した時の煙が、次の撮影に写らないように先に消す
         if (t == 1842) command(mc, "kill @e[type=!player]");
-        // 一滴の血から作る二刀流(短剣 → 血の刃)
-        for (int i = 0; i < 2; i++) {
-            int k = t - (1850 + i * 250);
-            if (k == 0) {
-                command(mc, "clear @s");
-                command(mc, "gamemode survival");
-                command(mc, "bloodmagic gauge 100");
-                command(mc, "bloodmagic mastery 600 100 1000");
-                command(mc, "tp @s ~ ~ ~ 0 40");
-                mc.options.setCameraType(CameraType.FIRST_PERSON);
-                // 短剣 = 選択1、血の刃 = 選択0
-                select(mc, i == 0 ? 1 : 0);
-            }
-            if (k == 20) key(mc, "key.bodymagic.seed");
-            if (k == 22) report(mc, "dropped_" + i);
-            if (k == 35) shot(mc, "seed_drop_" + i);
-            if (k == 40) key(mc, "key.bodymagic.seed");
-            if (k > 40 && k <= 62 && k % 3 == 0) shot(mc, "seed_rise_" + i + "_" + k);
-            if (k == 66) report(mc, "one_" + i);
-            if (k == 70) key(mc, "key.bodymagic.seed");
-            if (k == 85) key(mc, "key.bodymagic.seed");
-            if (k == 115) {
-                report(mc, "two_" + i);
-                command(mc, "tp @s ~ ~ ~ 0 10");
-                mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
-            }
-            if (k == 135) shot(mc, "dual_third_" + i);
-            if (k == 136) mc.options.setCameraType(CameraType.FIRST_PERSON);
-            if (k == 150) shot(mc, "dual_first_" + i);
-            if (k == 152) {
-                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-                command(mc, "summon minecraft:husk ~ ~ ~2 {NoAI:1b,Health:100f,attributes:[{id:\"minecraft:generic.max_health\",base:100}]}");
-            }
-            if (k >= 165 && k < 215 && k % 10 == 5) attack(mc, true);
-            if (k >= 165 && k < 215 && k % 10 == 7) attack(mc, false);
-            if (k > 165 && k <= 215 && k % 5 == 0) shot(mc, "dual_swing_" + i + "_" + k);
-            if (k == 220) report(mc, "attacked_" + i);
-            if (k == 222) weapon(mc);
-            if (k == 232) report(mc, "returned_" + i);
-            if (k == 232) shot(mc, "melt_" + i);
-            if (k == 234) command(mc, "kill @e[type=!player]");
-        }
         // 飛ぶ斬撃の向きを横から確認する
         if (t == 2350) {
             command(mc, "kill @e[type=!player]");

@@ -28,8 +28,6 @@ public final class BodyMagicClient {
             GLFW.GLFW_KEY_Z, "key.category.bodymagic.blood");
     private static final KeyMapping DETONATE = new KeyMapping("key.bodymagic.detonate", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_X, "key.category.bodymagic.blood");
-    private static final KeyMapping SEED = new KeyMapping("key.bodymagic.seed", InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_H, "key.category.bodymagic.blood");
     /** 作る間だけ通常モードにしたので、終わったら戻す */
     private static boolean restore;
     /** サーバーから届いた血ゲージ */
@@ -67,7 +65,6 @@ public final class BodyMagicClient {
             event.register(SELECT);
             event.register(TRAP);
             event.register(DETONATE);
-            event.register(SEED);
         });
         bus.addListener((RegisterParticleProvidersEvent event) -> event.registerSpriteSet(BloodRegistry.DROP.get(),
                 sprites -> (type, level, x, y, z, xd, yd, zd) -> DropParticle.create(level, x, y, z, sprites)));
@@ -86,7 +83,6 @@ public final class BodyMagicClient {
         while (SELECT.consumeClick()) PacketDistributor.sendToServer(new Net.Select(0));
         while (TRAP.consumeClick()) PacketDistributor.sendToServer(new Net.Art(0));
         while (DETONATE.consumeClick()) PacketDistributor.sendToServer(new Net.Art(1));
-        while (SEED.consumeClick()) PacketDistributor.sendToServer(new Net.Art(2));
         // 戦闘モードの体の動きには噛む動きがないので、作る間だけ通常モードで見せる
         LocalPlayerPatch patch = EpicFightCapabilities.getEntityPatch(mc.player, LocalPlayerPatch.class);
         if (patch == null) return;

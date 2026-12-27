@@ -3,7 +3,6 @@ package com.sharkfin.bodymagic;
 import com.sharkfin.bodymagic.blood.Arts;
 import com.sharkfin.bodymagic.blood.BloodForge;
 import com.sharkfin.bodymagic.blood.Mastery;
-import com.sharkfin.bodymagic.blood.Seed;
 import com.sharkfin.bodymagic.client.BodyMagicClient;
 import com.sharkfin.bodymagic.client.ForgeAnim;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -88,8 +87,7 @@ public final class Net {
         registrar.playToServer(Art.TYPE, Art.CODEC, (payload, context) -> {
             if (!(context.player() instanceof ServerPlayer p)) return;
             if (payload.id() == 0) Arts.trap(p);
-            else if (payload.id() == 1) Arts.detonate(p);
-            else Seed.use(p);
+            else Arts.detonate(p);
         });
         registrar.playToClient(Forging.TYPE, Forging.CODEC, (payload, context) -> ForgeAnim.start(payload.entityId(), payload.blade()));
         registrar.playToClient(Blood.TYPE, Blood.CODEC, (payload, context) -> BodyMagicClient.blood(payload.value()));

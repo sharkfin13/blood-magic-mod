@@ -201,6 +201,8 @@ public class Shoot {
         if (t == 2530 || t == 2550 || t == 2570) attack(mc, true);
         if (t == 2532 || t == 2552 || t == 2572) attack(mc, false);
         if (t > 2530 && t <= 2590 && t % 3 == 0) shot(mc, "impact_" + t);
+        // 倒れた時の白い煙が写らないように、敵は遠くへどかす
+        if (t == 2594) command(mc, "tp @e[type=!player] ~ -300 ~");
         if (t == 2600) {
             command(mc, "clear @s");
             command(mc, "kill @e[type=!player]");

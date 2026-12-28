@@ -50,7 +50,8 @@ public final class BloodMotion {
     /** 手から血があふれて、刃の通り道に巻きつきながら渦を巻く */
     private static void vortex(Frame f, double t, Sink sink) {
         double head = clamp((t - START) / 10.0);
-        double tail = clamp((t - 30) / 8.0); // 刃が出たら、根元から吸い込まれて消える
+        double tail = clamp((t - ERUPT) / (double) (HARD - ERUPT));
+        double thin = 1 - 0.65 * smooth((t - ERUPT) / 7.0); // 武器が見えるように、出てきたら渦は細くする // 刃が出たら、根元から吸い込まれて消える
         if (head - tail < 0.02) return;
         Vec3 axis = f.blade;
         Vec3 a = axis.cross(f.bulge).normalize();
@@ -67,7 +68,7 @@ public final class BloodMotion {
                 double r = (0.34 * Math.sin(Math.PI * k) * jag + 0.03) * f.size;
                 Vec3 at = f.hand.add(axis.scale(k * 1.4 * f.size))
                         .add(a.scale(Math.cos(angle) * r)).add(b.scale(Math.sin(angle) * r));
-                double width = (0.065 * (1 - k * 0.6) + 0.012 * Math.sin(k * 14 - t * 1.3)) * f.thick;
+                double width = (0.065 * (1 - k * 0.6) + 0.012 * Math.sin(k * 14 - t * 1.3)) * f.thick * thin;
                 if (last != null) sink.seg(last, at, width, s == 0 ? DARK : s == 2 ? EDGE : RED);
                 last = at;
             }
@@ -108,7 +109,7 @@ public final class BloodMotion {
             // 根元が太く、先が尖る
             for (int j = 0; j < 3; j++) {
                 sink.seg(root.add(out.scale(length * j / 3)), root.add(out.scale(length * (j + 1) / 3)),
-                        (0.1 - 0.04 * j) * f.thick * (1 - fly * 0.6), j == 2 ? EDGE : i % 2 == 0 ? DARK : RED);
+                        (0.075 - 0.03 * j) * f.thick * (1 - fly * 0.6), j == 2 ? EDGE : i % 2 == 0 ? DARK : RED);
             }
         }
     }

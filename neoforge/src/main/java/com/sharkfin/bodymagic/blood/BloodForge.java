@@ -192,9 +192,11 @@ public final class BloodForge {
         Vec3 up = new Vec3(0, 1, 0);
         Vec3 mouth = p.getEyePosition().add(forward.scale(0.45)).add(0, -0.3, 0);
         // 三人称の右のこぶしの位置。口元 → 外へ振る → 前に突き上げる、の順に追いかける(時間はForgeAnimと同じ)
-        double bite = ease(t, 0, 10) * (1 - ease(t, 18, 22));
-        double out = ease(t, 18, 21) * (1 - ease(t, 24, 28));
-        double lift = ease(t, 27, 30) * (1 - ease(t, 34, 42));
+        // 表示エンティティは少し遅れて動くので、2tick先の手の位置を使う
+        int lead = t + 2;
+        double bite = ease(lead, 0, 10) * (1 - ease(lead, 18, 22));
+        double out = ease(lead, 18, 21) * (1 - ease(lead, 24, 28));
+        double lift = ease(lead, 27, 30) * (1 - ease(lead, 34, 42));
         double ahead = 0.56 - 0.06 * lift;
         double side = 0.3;
         double height = (p.isCrouching() ? 1.02 : 1.3) + 0.22 * lift;

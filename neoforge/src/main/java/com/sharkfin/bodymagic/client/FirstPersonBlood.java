@@ -17,7 +17,7 @@ import org.joml.Vector3f;
 /** 一人称では、三人称と同じ形の血を手の位置に描く(世界に置いた立体は自分の画面では隠す) */
 public final class FirstPersonBlood {
     /** 三人称の握りの位置を、目の前が塞がらないように少し前へ置いた場所 */
-    private static final Vec3 GRIP = new Vec3(0.36, -0.58, -1.4);
+    private static final Vec3 GRIP = new Vec3(0.28, -0.36, -1.4);
     /** 三人称と同じ向き(まっすぐ上、少し前) */
     private static final Vec3 DIR = new Vec3(0, 1, -0.3).normalize();
 

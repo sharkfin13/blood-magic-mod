@@ -37,8 +37,8 @@ public class ItemInHandRendererMixin {
         pose.translate(px, py, pz);
         pose.mulPose(Axis.ZP.rotationDegrees(86F * bite + shake * 50F));
         pose.translate(-px, -py, -pz);
-        // 画面の中ほどへ突き出す
-        pose.translate(-0.2F * reach + shake * 0.3F, 0.14F * reach + shake * 0.2F, -0.3F * reach);
+        // 画面の中ほどまで持ち上げて突き出す(渦と武器がこの手から出る)
+        pose.translate(-0.26F * reach + shake * 0.3F, 0.32F * reach + shake * 0.2F, -0.3F * reach);
         pose.mulPose(Axis.XP.rotationDegrees(-10F * reach));
         // 外へ振り抜いてから、引き戻して突き出す
         float out = ForgeAnim.swing(t);

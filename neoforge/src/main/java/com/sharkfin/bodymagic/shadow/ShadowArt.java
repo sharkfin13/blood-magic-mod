@@ -254,7 +254,8 @@ public final class ShadowArt {
         Vec3[] path = new Vec3[n + 1];
         for (int i = 0; i <= n; i++) {
             double k = i / (double) n * progress;
-            path[i] = ground(level, p, from.lerp(to, k));
+            double wave = Math.sin(k * line.length() * 2 - b.age * 0.2) * 0.16 * Math.sin(Math.PI * k);
+            path[i] = ground(level, p, from.lerp(to, k).add(side.scale(wave)));
             // 自分の足元は見ない。影が通る所の光を調べる
             if (k > 0.1 && level.getBrightness(LightLayer.BLOCK, BlockPos.containing(path[i])) >= TEAR_LIGHT) {
                 return path[i];

@@ -40,7 +40,9 @@ with open(OUT + '/models/item/blood_tube.mtl', 'w') as f:
 RES = 8
 for name, colors in [('blood_fluid', ((30, 0, 4), (108, 0, 10), (220, 66, 66))),
                      ('blood_clot', ((14, 0, 3), (46, 0, 7), (86, 4, 14))),
-                     ('blood_edge', ((132, 0, 14), (196, 6, 26), (255, 104, 96)))]:
+                     ('blood_edge', ((132, 0, 14), (196, 6, 26), (255, 104, 96))),
+                     ('blood_hot', ((170, 24, 0), (240, 90, 8), (255, 220, 120))),
+                     ('blood_cold', ((44, 20, 78), (104, 72, 150), (176, 212, 255)))]:
     size = 16 * RES
     deep, body, shine = colors
     im = Image.new('RGBA', (size, size * 8))

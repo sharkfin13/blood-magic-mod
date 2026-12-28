@@ -2,7 +2,8 @@ package com.sharkfin.bodymagic;
 
 import com.sharkfin.bodymagic.blood.Arts;
 import com.sharkfin.bodymagic.blood.BloodForge;
-import com.sharkfin.bodymagic.blood.Mastery;
+import com.sharkfin.bodymagic.blood.Lineage;
+import com.sharkfin.bodymagic.blood.Thermal;
 import com.sharkfin.bodymagic.client.BodyMagicClient;
 import com.sharkfin.bodymagic.client.ForgeAnim;
 import com.sharkfin.bodymagic.shadow.ShadowArt;
@@ -183,23 +184,39 @@ public final class Net {
         }
     }
 
+    /** サーバー→クライアント。血の系統(0: 硬血、1: 変血)と温度(0: 熱、1: 冷) */
+    public record Kind(int lineage, int cold) implements CustomPacketPayload {
+        public static final Type<Kind> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "kind"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Kind> CODEC =
+                StreamCodec.composite(ByteBufCodecs.VAR_INT, Kind::lineage, ByteBufCodecs.VAR_INT, Kind::cold, Kind::new);
+
+        @Override
+        public Type<Kind> type() {
+            return TYPE;
+        }
+    }
+
     static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar("1");
         registrar.playToServer(Weapon.TYPE, Weapon.CODEC, (payload, context) -> {
             if (!(context.player() instanceof ServerPlayer p)) return;
             if (Magic.get(p) == Magic.SHADOW) ShadowArt.bind(p);
+            else if (Lineage.changing(p)) Thermal.shoot(p);
             else BloodForge.toggle(p);
         });
         registrar.playToServer(Select.TYPE, Select.CODEC, (payload, context) -> {
             if (!(context.player() instanceof ServerPlayer p)) return;
             if (Magic.get(p) == Magic.SHADOW) ShadowArt.cycleStyle(p);
-            else Mastery.cycle(p);
+            else Lineage.select(p);
         });
         registrar.playToServer(Art.TYPE, Art.CODEC, (payload, context) -> {
             if (!(context.player() instanceof ServerPlayer p)) return;
             if (Magic.get(p) == Magic.SHADOW) {
                 if (payload.id() == 0) ShadowArt.split(p);
                 else ShadowArt.dive(p);
+            } else if (Lineage.changing(p)) {
+                if (payload.id() == 0) Thermal.pool(p);
+                else Thermal.flip(p);
             } else if (payload.id() == 0) Arts.trap(p);
             else Arts.detonate(p);
         });
@@ -209,6 +226,8 @@ public final class Net {
             else if (payload.id() == 1) ShadowArt.spear(p);
             else ShadowArt.absorb(p, payload.arg());
         });
+        registrar.playToClient(Kind.TYPE, Kind.CODEC,
+                (payload, context) -> BodyMagicClient.kind(payload.lineage(), payload.cold()));
         registrar.playToClient(Aura.TYPE, Aura.CODEC,
                 (payload, context) -> BodyMagicClient.aura(payload.entityId(), payload.ticks()));
         registrar.playToClient(Stored.TYPE, Stored.CODEC, (payload, context) -> BodyMagicClient.stored(payload.items()));

@@ -69,7 +69,24 @@ public final class GuideScreen extends Screen {
             }
             return;
         }
-        g.drawString(font, "血魔法(血ゲージを使う)", x, y, BLOOD);
+        if (BodyMagicClient.changing) {
+            g.drawString(font, "血魔法・変血(血の性質を変える)", x, y, BLOOD);
+            String[] change = {
+                    "温度型",
+                    "B: 熱と冷を切り替える",
+                    "V: 熱血・冷血を狙った敵に飛ばす",
+                    "熱: 血が沸いて、やけどし続ける",
+                    "冷: 血が結晶になって、動きが鈍る",
+                    "温度差: 冷えた敵を熱する(逆も)と大ダメージ",
+                    "Z: 地面に熱い・冷たい血だまりを仕掛ける",
+                    "X: 敵に付いた血を、今の温度に一気に変える",
+                    "",
+                    "しゃがみ+Bで硬血(血を固めて武器にする)に戻る",
+                    "血は時間で回復。少ないと貧血"};
+            for (int i = 0; i < change.length; i++) g.drawString(font, change[i], x, y + 13 + i * 11, TEXT);
+            return;
+        }
+        g.drawString(font, "血魔法・硬血(血を固める)  しゃがみ+Bで変血へ", x, y, BLOOD);
         String[] blood = {
                 "V: 手を噛んで刃を作る / しまう",
                 "B: 次に作る刃を選ぶ",

@@ -82,6 +82,15 @@ final class MagicHud {
             var a = BodyMagicClient.arsenal;
             Blade blade = Blade.values()[Math.floorMod(a.selected(), Blade.values().length)];
             int blood = BodyMagicClient.blood;
+            status(g, mc, -10, "系統: " + (BodyMagicClient.changing ? "変血" : "硬血") + " しゃがみ+" + key(BodyMagicClient.SELECT), BLOOD_COLOR);
+            if (BodyMagicClient.changing) {
+                boolean cold = BodyMagicClient.cold;
+                status(g, mc, 0, "温度: " + (cold ? "冷" : "熱") + " 切替 " + key(BodyMagicClient.SELECT), cold ? 0xA8C8FF : 0xFFA050);
+                line(g, mc, 1, BodyMagicClient.WEAPON, cold ? "冷血を飛ばす" : "熱血を飛ばす", creative || blood >= 8, BLOOD_COLOR);
+                line(g, mc, 2, BodyMagicClient.TRAP, cold ? "冷たい血だまり" : "熱い血だまり", creative || blood >= 15, BLOOD_COLOR);
+                line(g, mc, 3, BodyMagicClient.DETONATE, cold ? "一気に冷やす" : "一気に熱する", creative || blood >= 10, BLOOD_COLOR);
+                return;
+            }
             status(g, mc, 0, "次: " + blade.label, BLOOD_COLOR);
             line(g, mc, 1, BodyMagicClient.WEAPON, "刃", creative || blood >= blade.cost, BLOOD_COLOR);
             line(g, mc, 2, BodyMagicClient.TRAP, "罠", creative || blood >= 15, BLOOD_COLOR);

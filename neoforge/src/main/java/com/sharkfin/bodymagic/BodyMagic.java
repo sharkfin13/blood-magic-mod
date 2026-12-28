@@ -9,6 +9,7 @@ import com.sharkfin.bodymagic.blood.BloodRegistry;
 import com.sharkfin.bodymagic.blood.Gauge;
 import com.sharkfin.bodymagic.blood.Impact;
 import com.sharkfin.bodymagic.blood.Mastery;
+import com.sharkfin.bodymagic.blood.Thermal;
 import com.sharkfin.bodymagic.client.BodyMagicClient;
 import com.sharkfin.bodymagic.shadow.ShadowArt;
 import com.sharkfin.bodymagic.shadow.ShadowRegistry;
@@ -54,6 +55,7 @@ public class BodyMagic {
         Mastery.register();
         Gauge.register();
         Arts.register();
+        Thermal.register();
         Impact.register();
         ShadowArt.register();
         ShadowStore.register();

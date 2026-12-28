@@ -37,7 +37,7 @@ public final class BodyMagicClient {
     /** Rはエピックファイトの戦闘モード切り替えなので、Vにする */
     static final KeyMapping WEAPON = new KeyMapping("key.bodymagic.weapon", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_V, "key.category.bodymagic.blood");
-    private static final KeyMapping SELECT = new KeyMapping("key.bodymagic.select", InputConstants.Type.KEYSYM,
+    static final KeyMapping SELECT = new KeyMapping("key.bodymagic.select", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_B, "key.category.bodymagic.blood");
     static final KeyMapping TRAP = new KeyMapping("key.bodymagic.trap", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_Z, "key.category.bodymagic.blood");
@@ -56,6 +56,15 @@ public final class BodyMagicClient {
     public static void aura(int entityId, int ticks) {
         if (ticks <= 0) AURAS.remove(entityId);
         else AURAS.put(entityId, System.currentTimeMillis() + ticks * 50L);
+    }
+
+    /** 血の系統と温度 */
+    static boolean changing;
+    static boolean cold;
+
+    public static void kind(int lineage, int temperature) {
+        changing = lineage == 1;
+        cold = temperature == 1;
     }
 
     static ShadowStyle style = ShadowStyle.BIND;

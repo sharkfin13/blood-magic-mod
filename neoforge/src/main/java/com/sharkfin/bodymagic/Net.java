@@ -78,11 +78,13 @@ public final class Net {
     }
 
     /** サーバー→クライアント。自分の影の持ち分(使える分と、ちぎれた分) */
-    public record ShadowGauge(int free, int torn) implements CustomPacketPayload {
+    public record ShadowGauge(int free, int torn, int dark, int held, int wait, int bindLeft) implements CustomPacketPayload {
         public static final Type<ShadowGauge> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "shadow_gauge"));
         public static final StreamCodec<RegistryFriendlyByteBuf, ShadowGauge> CODEC =
                 StreamCodec.composite(ByteBufCodecs.VAR_INT, ShadowGauge::free,
-                        ByteBufCodecs.VAR_INT, ShadowGauge::torn, ShadowGauge::new);
+                        ByteBufCodecs.VAR_INT, ShadowGauge::torn, ByteBufCodecs.VAR_INT, ShadowGauge::dark,
+                        ByteBufCodecs.VAR_INT, ShadowGauge::held, ByteBufCodecs.VAR_INT, ShadowGauge::wait,
+                        ByteBufCodecs.VAR_INT, ShadowGauge::bindLeft, ShadowGauge::new);
 
         @Override
         public Type<ShadowGauge> type() {
@@ -90,7 +92,34 @@ public final class Net {
         }
     }
 
-    /** クライアント→サーバー。技(0 = 血の罠、1 = 起爆) */
+    /** サーバー→クライアント。影に潜って見えなくなる人と、その時間 */
+    public record Dive(int entityId, int ticks) implements CustomPacketPayload {
+        public static final Type<Dive> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "dive"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Dive> CODEC =
+                StreamCodec.composite(ByteBufCodecs.VAR_INT, Dive::entityId,
+                        ByteBufCodecs.VAR_INT, Dive::ticks, Dive::new);
+
+        @Override
+        public Type<Dive> type() {
+            return TYPE;
+        }
+    }
+
+    /** サーバー→クライアント。選んでいる刃と、解放の進み具合 */
+    public record Arsenal(int selected, int unlocked, int hits, int kills, int blood) implements CustomPacketPayload {
+        public static final Type<Arsenal> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "arsenal"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Arsenal> CODEC =
+                StreamCodec.composite(ByteBufCodecs.VAR_INT, Arsenal::selected,
+                        ByteBufCodecs.VAR_INT, Arsenal::unlocked, ByteBufCodecs.VAR_INT, Arsenal::hits,
+                        ByteBufCodecs.VAR_INT, Arsenal::kills, ByteBufCodecs.VAR_INT, Arsenal::blood, Arsenal::new);
+
+        @Override
+        public Type<Arsenal> type() {
+            return TYPE;
+        }
+    }
+
+    /** クライアント→サーバー。技(血: 罠/起爆、影: 分身/潜り) */
     public record Art(int id) implements CustomPacketPayload {
         public static final Type<Art> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "art"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Art> CODEC =
@@ -114,13 +143,18 @@ public final class Net {
         });
         registrar.playToServer(Art.TYPE, Art.CODEC, (payload, context) -> {
             if (!(context.player() instanceof ServerPlayer p)) return;
-            if (Magic.get(p) != Magic.BLOOD) return;
-            if (payload.id() == 0) Arts.trap(p);
+            if (Magic.get(p) == Magic.SHADOW) {
+                if (payload.id() == 0) ShadowArt.split(p);
+                else ShadowArt.dive(p);
+            } else if (payload.id() == 0) Arts.trap(p);
             else Arts.detonate(p);
         });
         registrar.playToClient(Current.TYPE, Current.CODEC, (payload, context) -> BodyMagicClient.magic(payload.magic()));
         registrar.playToClient(ShadowGauge.TYPE, ShadowGauge.CODEC,
-                (payload, context) -> BodyMagicClient.shadow(payload.free(), payload.torn()));
+                (payload, context) -> BodyMagicClient.shadow(payload));
+        registrar.playToClient(Dive.TYPE, Dive.CODEC,
+                (payload, context) -> BodyMagicClient.dive(payload.entityId(), payload.ticks()));
+        registrar.playToClient(Arsenal.TYPE, Arsenal.CODEC, (payload, context) -> BodyMagicClient.arsenal(payload));
         registrar.playToClient(Forging.TYPE, Forging.CODEC, (payload, context) -> ForgeAnim.start(payload.entityId(), payload.blade()));
         registrar.playToClient(Blood.TYPE, Blood.CODEC, (payload, context) -> BodyMagicClient.blood(payload.value()));
     }

@@ -15,38 +15,66 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
+import java.util.HashMap;
+import java.util.Map;
 import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 
 public final class BodyMagicClient {
     /** Rはエピックファイトの戦闘モード切り替えなので、Vにする */
-    private static final KeyMapping WEAPON = new KeyMapping("key.bodymagic.weapon", InputConstants.Type.KEYSYM,
+    static final KeyMapping WEAPON = new KeyMapping("key.bodymagic.weapon", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_V, "key.category.bodymagic.blood");
     private static final KeyMapping SELECT = new KeyMapping("key.bodymagic.select", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_B, "key.category.bodymagic.blood");
-    private static final KeyMapping TRAP = new KeyMapping("key.bodymagic.trap", InputConstants.Type.KEYSYM,
+    static final KeyMapping TRAP = new KeyMapping("key.bodymagic.trap", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_Z, "key.category.bodymagic.blood");
-    private static final KeyMapping DETONATE = new KeyMapping("key.bodymagic.detonate", InputConstants.Type.KEYSYM,
+    static final KeyMapping DETONATE = new KeyMapping("key.bodymagic.detonate", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_X, "key.category.bodymagic.blood");
+    static final KeyMapping GUIDE = new KeyMapping("key.bodymagic.guide", InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_H, "key.category.bodymagic.blood");
     /** 今使っている魔法(サーバーから届く) */
-    private static int magic = Magic.BLOOD;
+    static int magic = Magic.BLOOD;
+    /** ログインした時の切り替えでは、大きな文字を出さない */
+    private static boolean known;
 
     public static void magic(int value) {
+        if (known && value != magic) MagicHud.switched(value);
+        known = true;
         magic = value;
     }
-    /** サーバーから届いた影の持ち分 */
-    private static int shadowFree = 100;
-    private static int shadowTorn;
 
-    public static void shadow(int free, int torn) {
-        shadowFree = free;
-        shadowTorn = torn;
+    /** サーバーから届いた影の状態 */
+    static Net.ShadowGauge shadow = new Net.ShadowGauge(100, 0, 0, 0, 0, 0);
+
+    public static void shadow(Net.ShadowGauge value) {
+        shadow = value;
+    }
+
+    /** 選んでいる刃と解放の進み具合 */
+    static Net.Arsenal arsenal = new Net.Arsenal(0, 1, 0, 0, 0);
+
+    public static void arsenal(Net.Arsenal value) {
+        arsenal = value;
+    }
+
+    /** 影に潜っていて描かない人と、その終わりの時刻 */
+    private static final Map<Integer, Long> HIDDEN = new HashMap<>();
+
+    public static void dive(int entityId, int ticks) {
+        if (ticks <= 0) HIDDEN.remove(entityId);
+        else HIDDEN.put(entityId, System.currentTimeMillis() + ticks * 50L + 200);
+    }
+
+    static boolean hidden(int entityId) {
+        Long until = HIDDEN.get(entityId);
+        return until != null && until > System.currentTimeMillis();
     }
 
     /** 影魔法の時のゲージ。紫が使える分、薄い灰色が貸している分、赤い線がちぎれた分 */
@@ -57,13 +85,13 @@ public final class BodyMagicClient {
         int top = bottom - 42;
         g.fill(x - 1, top - 1, x + 9, bottom + 1, 0xFF000000);
         g.fill(x, top, x + 8, bottom, 0xFF4A4652);
-        int fill = Math.round((bottom - top) * shadowFree / 100F);
+        int fill = Math.round((bottom - top) * shadow.free() / 100F);
         if (fill > 0) {
             g.fill(x, bottom - fill, x + 8, bottom, 0xFF2A1450);
             g.fill(x + 1, bottom - fill, x + 3, bottom, 0xFF5C3496);
             g.fill(x, bottom - fill, x + 8, bottom - fill + 1, 0xFF9A70E0);
         }
-        int torn = Math.round((bottom - top) * shadowTorn / 100F);
+        int torn = Math.round((bottom - top) * shadow.torn() / 100F);
         for (int y = top; y < top + torn; y += 3) g.fill(x, y, x + 8, y + 1, 0xFFB03040);
         g.drawCenteredString(mc.font, "影", x + 4, top - 11, 0x9A70E0);
         // 血が足りないと影魔法の時も体が重いので、文字だけ出す
@@ -73,7 +101,7 @@ public final class BodyMagicClient {
     /** 作る間だけ通常モードにしたので、終わったら戻す */
     private static boolean restore;
     /** サーバーから届いた血ゲージ */
-    private static int blood = Gauge.MAX;
+    static int blood = Gauge.MAX;
 
     public static void blood(int value) {
         blood = value;
@@ -107,13 +135,21 @@ public final class BodyMagicClient {
             event.register(SELECT);
             event.register(TRAP);
             event.register(DETONATE);
+            event.register(GUIDE);
         });
         bus.addListener((RegisterParticleProvidersEvent event) -> event.registerSpriteSet(BloodRegistry.DROP.get(),
                 sprites -> (type, level, x, y, z, xd, yd, zd) -> DropParticle.create(level, x, y, z, sprites)));
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick());
         NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeCameraAngles event) -> quake(event));
         NeoForge.EVENT_BUS.addListener((RenderGuiEvent.Post event) -> hud(event.getGuiGraphics()));
-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (RenderLivingEvent.Pre<?, ?> event) -> faceForward(event.getEntity()));
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (RenderLivingEvent.Pre<?, ?> event) -> {
+            if (hidden(event.getEntity().getId())) event.setCanceled(true);
+            else faceForward(event.getEntity());
+        });
+        NeoForge.EVENT_BUS.addListener((RenderHandEvent event) -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player != null && hidden(mc.player.getId())) event.setCanceled(true);
+        });
         Updater.register();
     }
 
@@ -128,8 +164,11 @@ public final class BodyMagicClient {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) {
             restore = false;
+            known = false;
+            HIDDEN.clear();
             return;
         }
+        while (GUIDE.consumeClick()) mc.setScreen(new GuideScreen());
         while (WEAPON.consumeClick()) PacketDistributor.sendToServer(new Net.Weapon(0));
         while (SELECT.consumeClick()) PacketDistributor.sendToServer(new Net.Select(0));
         while (TRAP.consumeClick()) PacketDistributor.sendToServer(new Net.Art(0));
@@ -164,8 +203,11 @@ public final class BodyMagicClient {
         if (mc.player == null || mc.options.hideGui) return;
         int w = g.guiWidth();
         int h = g.guiHeight();
+        if (magic == Magic.SHADOW && shadow.held() >= 100) MagicHud.depth(g);
         if (magic == Magic.SHADOW) shadowGauge(g, mc);
         else gauge(g, mc);
+        MagicHud.draw(g, mc);
+        MagicHud.banner(g, mc);
         float t = ForgeAnim.time(mc.player.getId());
         if (t > 16 && t < 38) {
             int a = (int) (Math.min(1F, (t - 16) / 20F) * 70);

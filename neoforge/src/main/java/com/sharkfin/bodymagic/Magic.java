@@ -29,7 +29,8 @@ public final class Magic {
         p.getPersistentData().put(Player.PERSISTED_NBT_TAG, kept);
         // 影を伸ばしたまま血に切り替えると呼び戻せなくなるので、ここで戻す
         if (next == BLOOD) ShadowArt.recall(p);
-        p.displayClientMessage(Component.literal(next == SHADOW ? "影魔法に切り替えた" : "血魔法に切り替えた"), true);
+        p.displayClientMessage(Component.literal(next == SHADOW ? "影魔法に切り替えた" : "血魔法に切り替えた")
+                .withStyle(style -> style.withStyle(style -> style.withColor(next == SHADOW ? 0xB490F0 : 0xFF6070))), true);
         p.level().playSound(null, p.getX(), p.getY(), p.getZ(),
                 next == SHADOW ? SoundEvents.SCULK_CLICKING : SoundEvents.HONEY_BLOCK_SLIDE, SoundSource.PLAYERS, 1, 0.8F);
         sync(p);
@@ -43,6 +44,7 @@ public final class Magic {
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
             if (!(event.getEntity() instanceof ServerPlayer p)) return;
             sync(p);
+            p.sendSystemMessage(Component.literal("体の魔法: Hキーで手引きを開けます").withStyle(style -> style.withStyle(style -> style.withColor(0xB490F0))));
             // 最初の1回だけ、切り替えの石を渡す
             CompoundTag kept = p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
             if (kept.getBoolean("bodymagic_stone")) return;

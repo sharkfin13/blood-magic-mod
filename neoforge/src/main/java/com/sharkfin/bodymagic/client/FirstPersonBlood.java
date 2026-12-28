@@ -8,18 +8,22 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/** 一人称では、三人称と同じ形の血を手の位置に描く(世界に置いた立体は自分の画面では隠す) */
+/** 一人称では、三人称と同じ形の血を手の位置に小さめに描く(世界に置いた立体は自分の画面では隠す) */
 public final class FirstPersonBlood {
     /** 三人称の握りの位置を、目の前が塞がらないように少し前へ置いた場所 */
     private static final Vec3 GRIP = new Vec3(0.28, -0.36, -1.4);
     /** 三人称と同じ向き(まっすぐ上、少し前) */
     private static final Vec3 DIR = new Vec3(0, 1, -0.3).normalize();
+
+    /** 三人称と同じくらいの大きさに見えるようにする倍率(手元はカメラに近くて大きく映るため) */
+    private static final double SMALL = 0.55;
 
     public static boolean active() {
         Minecraft mc = Minecraft.getInstance();
@@ -52,14 +56,16 @@ public final class FirstPersonBlood {
         Ctx c = new Ctx(renderer, player, pose, collector, light,
                 new ItemStack[]{new ItemStack(BloodRegistry.CLOT.get()), new ItemStack(BloodRegistry.FLUID.get()),
                         new ItemStack(BloodRegistry.EDGE.get())});
-        // 大きさ・太さ・形は三人称(BloodForge)と同じ値を使う
+        // 形は三人称(BloodForge)と同じで、画面で見える大きさをそろえる
         BloodMotion.Frame frame = new BloodMotion.Frame(GRIP, DIR, new Vec3(1, 0.6, 0).normalize(),
-                new Vec3(0, 0, -1), 1.0, 1.0);
+                new Vec3(0, 0, -1), SMALL, SMALL);
         BloodMotion.draw(frame, t, c::seg);
         // 本物の武器の形が、三人称と同じように縦に伸びていく
         if (t >= BloodMotion.ERUPT && t < BloodMotion.HARD) {
             ItemStack weapon = new ItemStack(Blade.values()[ForgeAnim.blade(player.getId())].item.get());
-            float size = 0.8F * BloodMotion.grow(t);
+            // 伸びる間は渦に合わせた大きさで、固まる直前に手に持つ大きさへ寄せる
+            float size = 0.8F * BloodMotion.grow(t)
+                    * Mth.lerp(Mth.clamp((t - BloodMotion.HARD + 4) / 3F, 0F, 1F), (float) SMALL, 1F);
             Vec3 at = GRIP.add(DIR.scale(0.375 * size));
             pose.pushPose();
             pose.translate(at.x, at.y, at.z);

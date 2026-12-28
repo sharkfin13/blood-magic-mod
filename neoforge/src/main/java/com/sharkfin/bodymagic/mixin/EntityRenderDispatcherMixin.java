@@ -21,7 +21,7 @@ public class EntityRenderDispatcherMixin {
     private void bodymagic$hide(Entity entity, Frustum frustum, double x, double y, double z,
                                 CallbackInfoReturnable<Boolean> cir) {
         if (!(entity instanceof Display.ItemDisplay display) || !FirstPersonBlood.active()) return;
-        if (display.distanceToSqr(Minecraft.getInstance().player) > 8 * 8) return;
+        if (display.distanceToSqr(Minecraft.getInstance().player) > 3.2 * 3.2) return;
         ItemStack stack = display.getSlot(0).get();
         if (stack.is(BloodRegistry.FLUID.get()) || stack.is(BloodRegistry.CLOT.get()) || stack.is(BloodRegistry.EDGE.get())
                 || Blade.of(stack) != null) {

@@ -87,34 +87,34 @@ public final class Arts {
     /** 血の技でダメージを与えている最中 */
     private static boolean casting;
 
-    private static boolean canHit(ServerPlayer owner, LivingEntity e) {
+    static boolean canHit(ServerPlayer owner, LivingEntity e) {
         if (e == owner || !e.isAlive() || e instanceof ArmorStand || owner.isAlliedTo(e)) return false;
         if (e instanceof OwnableEntity pet && owner.getUUID().equals(pet.getOwnerUUID())) return false;
         return !(e instanceof Player other) || owner.canHarmPlayer(other);
     }
 
-    private static void hurt(ServerPlayer owner, LivingEntity victim, float damage) {
+    static void hurt(ServerPlayer owner, LivingEntity victim, float damage) {
         casting = true;
         victim.invulnerableTime = 0;
         victim.hurt(victim.damageSources().indirectMagic(owner, owner), damage);
         casting = false;
     }
 
-    private static void sound(ServerLevel level, Vec3 pos, SoundEvent sound, float volume, float pitch) {
+    static void sound(ServerLevel level, Vec3 pos, SoundEvent sound, float volume, float pitch) {
         level.playSound(null, pos.x, pos.y, pos.z, sound, SoundSource.PLAYERS, volume, pitch);
     }
 
-    private static void drops(ServerLevel level, Vec3 pos, int count, double spread) {
+    static void drops(ServerLevel level, Vec3 pos, int count, double spread) {
         level.sendParticles(BloodRegistry.DROP.get(), pos.x, pos.y, pos.z, count, spread, spread, spread, 0);
     }
 
-    private static boolean enough(ServerPlayer p, int cost) {
+    static boolean enough(ServerPlayer p, int cost) {
         if (p.isCreative() || Gauge.get(p) >= cost) return true;
         p.displayClientMessage(Component.literal("血が足りない").withStyle(style -> style.withColor(0xFF6070)), true);
         return false;
     }
 
-    private static void pay(ServerPlayer p, int cost) {
+    static void pay(ServerPlayer p, int cost) {
         if (p.isCreative()) return;
         Gauge.spend(p, cost);
         Mastery.add(p, "blood", cost);

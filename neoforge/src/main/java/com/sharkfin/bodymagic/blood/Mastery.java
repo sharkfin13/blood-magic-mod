@@ -133,6 +133,7 @@ public final class Mastery {
                     if (unlocked(p, b)) mask |= 1 << b.ordinal();
                 }
                 CompoundTag d = data(p);
+                Lineage.sync(p);
                 PacketDistributor.sendToPlayer(p, new Net.Arsenal(selected(p).ordinal(), mask,
                         d.getInt("hits"), d.getInt("kills"), d.getInt("blood")));
             }

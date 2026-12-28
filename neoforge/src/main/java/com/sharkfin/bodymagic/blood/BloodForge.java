@@ -80,6 +80,10 @@ public final class BloodForge {
         });
     }
 
+    static boolean busy(ServerPlayer p) {
+        return FORGING.containsKey(p.getUUID());
+    }
+
     /** キーを押した時: 持っていれば崩して捨て、なければ噛んで作り始める */
     public static void toggle(ServerPlayer p) {
         if (!p.isAlive() || p.isSpectator()) return;

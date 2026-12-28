@@ -232,7 +232,43 @@ public class Shoot {
         if (t == 2830) command(mc, "tp @s ~ ~ ~ 45 65");
         if (t == 2850) weapon(mc);
         if (t > 2860 && t <= 2896 && t % 4 == 0) shot(mc, "forgetop_" + t);
-        if (t == 2910) mc.stop();
+        // 影縛り: 夜に2体、松明でちぎれる、昼は1体
+        if (t == 2910) {
+            command(mc, "clear @s");
+            command(mc, "kill @e[type=!player]");
+            command(mc, "time set midnight");
+            command(mc, "effect give @s minecraft:night_vision 999 0 true");
+            command(mc, "tp @s ~ ~ ~ 0 20");
+        }
+        if (t == 2940) command(mc, "summon minecraft:husk ~ ~ ~6 {Silent:1b,Rotation:[180f,0f]}");
+        if (t == 2942) command(mc, "summon minecraft:husk ~3 ~ ~6 {Silent:1b,Rotation:[180f,0f]}");
+        if (t == 2955) key(mc, "key.bodymagic.shadow");
+        if (t == 2959 || t == 2963 || t == 2975) shot(mc, "shadow_" + t);
+        if (t == 2980) command(mc, "tp @s ~ ~ ~ -27 20");
+        if (t == 2985) key(mc, "key.bodymagic.shadow");
+        if (t == 3005) shot(mc, "shadow_two");
+        if (t == 3006) command(mc, "effect clear @s minecraft:night_vision");
+        if (t == 3012) shot(mc, "shadow_night");
+        if (t == 3014) command(mc, "effect give @s minecraft:night_vision 999 0 true");
+        if (t == 3020) command(mc, "setblock ~1 ~ ~3 minecraft:torch");
+        if (t == 3030) shot(mc, "shadow_torch");
+        if (t == 3040) {
+            command(mc, "setblock ~1 ~ ~3 minecraft:air");
+            command(mc, "tp @s ~ ~ ~ 0 20");
+        }
+        if (t == 3045) key(mc, "key.bodymagic.shadow");
+        if (t == 3050) {
+            command(mc, "kill @e[type=!player]");
+            command(mc, "time set day");
+            command(mc, "effect clear @s");
+        }
+        if (t == 3090) command(mc, "summon minecraft:husk ~ ~ ~5 {Silent:1b,Rotation:[180f,0f]}");
+        if (t == 3092) command(mc, "summon minecraft:husk ~3 ~ ~5 {Silent:1b,Rotation:[180f,0f]}");
+        if (t == 3105) key(mc, "key.bodymagic.shadow");
+        if (t == 3125) command(mc, "tp @s ~ ~ ~ -31 20");
+        if (t == 3130) key(mc, "key.bodymagic.shadow");
+        if (t == 3140) shot(mc, "shadow_day");
+        if (t == 3150) mc.stop();
     }
 
     /** 敵の体力と血ゲージをログに出す */

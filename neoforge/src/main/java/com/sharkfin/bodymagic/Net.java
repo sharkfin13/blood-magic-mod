@@ -5,6 +5,7 @@ import com.sharkfin.bodymagic.blood.BloodForge;
 import com.sharkfin.bodymagic.blood.Mastery;
 import com.sharkfin.bodymagic.client.BodyMagicClient;
 import com.sharkfin.bodymagic.client.ForgeAnim;
+import com.sharkfin.bodymagic.shadow.ShadowArt;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -64,7 +65,20 @@ public final class Net {
         }
     }
 
-    /** クライアント→サーバー。血の技(0 = 罠、1 = 起爆、2 = 一滴の血) */
+    /** サーバー→クライアント。自分の影の持ち分(使える分と、ちぎれた分) */
+    public record ShadowGauge(int free, int torn) implements CustomPacketPayload {
+        public static final Type<ShadowGauge> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "shadow_gauge"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, ShadowGauge> CODEC =
+                StreamCodec.composite(ByteBufCodecs.VAR_INT, ShadowGauge::free,
+                        ByteBufCodecs.VAR_INT, ShadowGauge::torn, ShadowGauge::new);
+
+        @Override
+        public Type<ShadowGauge> type() {
+            return TYPE;
+        }
+    }
+
+    /** クライアント→サーバー。技(0 = 血の罠、1 = 起爆、2 = 影縛り) */
     public record Art(int id) implements CustomPacketPayload {
         public static final Type<Art> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "art"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Art> CODEC =
@@ -87,8 +101,11 @@ public final class Net {
         registrar.playToServer(Art.TYPE, Art.CODEC, (payload, context) -> {
             if (!(context.player() instanceof ServerPlayer p)) return;
             if (payload.id() == 0) Arts.trap(p);
-            else Arts.detonate(p);
+            else if (payload.id() == 1) Arts.detonate(p);
+            else ShadowArt.bind(p);
         });
+        registrar.playToClient(ShadowGauge.TYPE, ShadowGauge.CODEC,
+                (payload, context) -> BodyMagicClient.shadow(payload.free(), payload.torn()));
         registrar.playToClient(Forging.TYPE, Forging.CODEC, (payload, context) -> ForgeAnim.start(payload.entityId(), payload.blade()));
         registrar.playToClient(Blood.TYPE, Blood.CODEC, (payload, context) -> BodyMagicClient.blood(payload.value()));
     }

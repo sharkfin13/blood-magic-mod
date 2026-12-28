@@ -33,6 +33,36 @@ public final class BodyMagicClient {
             GLFW.GLFW_KEY_Z, "key.category.bodymagic.blood");
     private static final KeyMapping DETONATE = new KeyMapping("key.bodymagic.detonate", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_X, "key.category.bodymagic.blood");
+    private static final KeyMapping BIND = new KeyMapping("key.bodymagic.shadow", InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_H, "key.category.bodymagic.shadow");
+    /** サーバーから届いた影の持ち分 */
+    private static int shadowFree = 100;
+    private static int shadowTorn;
+
+    public static void shadow(int free, int torn) {
+        shadowFree = free;
+        shadowTorn = torn;
+    }
+
+    /** 血ゲージの左に影の持ち分。紫が使える分、薄い灰色が貸している分、赤い線がちぎれた分 */
+    private static void shadowGauge(GuiGraphics g, Minecraft mc) {
+        if (mc.player.isSpectator()) return;
+        int x = g.guiWidth() / 2 - 91 - 62;
+        int bottom = g.guiHeight() - 3;
+        int top = bottom - 42;
+        g.fill(x - 1, top - 1, x + 9, bottom + 1, 0xFF000000);
+        g.fill(x, top, x + 8, bottom, 0xFF4A4652);
+        int fill = Math.round((bottom - top) * shadowFree / 100F);
+        if (fill > 0) {
+            g.fill(x, bottom - fill, x + 8, bottom, 0xFF2A1450);
+            g.fill(x + 1, bottom - fill, x + 3, bottom, 0xFF5C3496);
+            g.fill(x, bottom - fill, x + 8, bottom - fill + 1, 0xFF9A70E0);
+        }
+        int torn = Math.round((bottom - top) * shadowTorn / 100F);
+        for (int y = top; y < top + torn; y += 3) g.fill(x, y, x + 8, y + 1, 0xFFB03040);
+        g.drawCenteredString(mc.font, "影", x + 4, top - 11, 0x9A70E0);
+    }
+
     /** 作る間だけ通常モードにしたので、終わったら戻す */
     private static boolean restore;
     /** サーバーから届いた血ゲージ */
@@ -70,6 +100,7 @@ public final class BodyMagicClient {
             event.register(SELECT);
             event.register(TRAP);
             event.register(DETONATE);
+            event.register(BIND);
         });
         bus.addListener((RegisterParticleProvidersEvent event) -> event.registerSpriteSet(BloodRegistry.DROP.get(),
                 sprites -> (type, level, x, y, z, xd, yd, zd) -> DropParticle.create(level, x, y, z, sprites)));
@@ -97,6 +128,7 @@ public final class BodyMagicClient {
         while (SELECT.consumeClick()) PacketDistributor.sendToServer(new Net.Select(0));
         while (TRAP.consumeClick()) PacketDistributor.sendToServer(new Net.Art(0));
         while (DETONATE.consumeClick()) PacketDistributor.sendToServer(new Net.Art(1));
+        while (BIND.consumeClick()) PacketDistributor.sendToServer(new Net.Art(2));
         // 戦闘モードの体の動きには噛む動きがないので、作る間だけ通常モードで見せる
         LocalPlayerPatch patch = EpicFightCapabilities.getEntityPatch(mc.player, LocalPlayerPatch.class);
         if (patch == null) return;
@@ -128,6 +160,7 @@ public final class BodyMagicClient {
         int w = g.guiWidth();
         int h = g.guiHeight();
         gauge(g, mc);
+        shadowGauge(g, mc);
         float t = ForgeAnim.time(mc.player.getId());
         if (t > 16 && t < 38) {
             int a = (int) (Math.min(1F, (t - 16) / 20F) * 70);

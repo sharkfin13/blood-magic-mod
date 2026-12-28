@@ -170,3 +170,5 @@ for y in range(32):
     for x in range(32):
         _slash.putpixel((x, y), color)
 _slash.save(OUT + '/textures/item/blood_slash.png')
+
+import shadow_nf  # noqa: E402,F401 (影魔法の絵とモデルも一緒に作る)

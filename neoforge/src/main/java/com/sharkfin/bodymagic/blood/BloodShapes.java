@@ -17,8 +17,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-/** 血の立体。細長い箱(表示エンティティ)をつないで、液体の筋や刃を作る。毎tick begin → seg → end */
-final class BloodShapes {
+/** 血や影の立体。細長い箱(表示エンティティ)をつないで、液体の筋や刃を作る。毎tick begin → seg → end */
+public final class BloodShapes {
     private static final String TAG = "bodymagic_fx";
     private static final Set<UUID> LIVE = new HashSet<>();
     private final List<Display.ItemDisplay> parts = new ArrayList<>();
@@ -29,14 +29,14 @@ final class BloodShapes {
         return entity.getTags().contains(TAG) && !LIVE.contains(entity.getUUID());
     }
 
-    void begin() {
+    public void begin() {
         used = 0;
     }
 
     private final List<Item> items = new ArrayList<>();
 
     /** aからbまでの、太さwidthの血 */
-    void seg(ServerLevel level, Vec3 a, Vec3 b, double width, Item blood) {
+    public void seg(ServerLevel level, Vec3 a, Vec3 b, double width, Item blood) {
         Vec3 d = b.subtract(a);
         double length = d.length();
         if (length < 0.001 || width < 0.001) return;
@@ -52,6 +52,26 @@ final class BloodShapes {
         // 表示エンティティは絵を前後逆(180度)に描くので、打ち消して先端をbの側にする
         place(level, a, blood, new Transformation(offset, turn, new Vector3f(w, w, (float) length),
                 new Quaternionf().rotationY((float) Math.PI)));
+    }
+
+    /** 地面に貼りつく、aからbまでの平たい筋 */
+    public void flat(ServerLevel level, Vec3 a, Vec3 b, double width, Item item) {
+        Vec3 d = b.subtract(a);
+        double length = d.length();
+        if (length < 0.001 || width < 0.001) return;
+        Quaternionf turn = new Quaternionf().rotationTo(new Vector3f(0, 0, 1),
+                new Vector3f((float) d.x, (float) d.y, (float) d.z).normalize());
+        a = a.subtract(d.scale(0.18));
+        length *= 1.36;
+        Vector3f offset = turn.transform(new Vector3f(0, 0, (float) length / 2));
+        place(level, a, item, new Transformation(offset, turn, new Vector3f((float) width, 0.012F, (float) length),
+                new Quaternionf().rotationY((float) Math.PI)));
+    }
+
+    /** 地面に平らに置く丸い形 */
+    public void flatMark(ServerLevel level, Vec3 pos, double size, double turn, Item item) {
+        place(level, pos, item, new Transformation(new Vector3f(), new Quaternionf().rotationY((float) turn),
+                new Vector3f((float) size, 1, (float) size), new Quaternionf()));
     }
 
     /** 決まった形を、向きと大きさを指定して置く */
@@ -93,7 +113,7 @@ final class BloodShapes {
     }
 
     /** このtickで使わなかった箱を消す */
-    void end() {
+    public void end() {
         while (parts.size() > used) {
             Entity part = parts.removeLast();
             items.removeLast();
@@ -102,7 +122,7 @@ final class BloodShapes {
         }
     }
 
-    void clear() {
+    public void clear() {
         used = 0;
         end();
     }

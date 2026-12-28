@@ -71,6 +71,8 @@ public final class ShadowArt {
         final BloodShapes pool = new BloodShapes();
         final List<ShadowClone> clones = new ArrayList<>();
         int torn;
+        /** 今の明るさで使える影の上限 */
+        int cap = TOTAL;
         /** 潜っている時間。潜っていなければ -1 */
         int dive = -1;
         int wait;
@@ -81,7 +83,7 @@ public final class ShadowArt {
 
         int free() {
             if (dive >= 0) return 0;
-            return Math.max(0, TOTAL - torn - binds.size() * BIND_COST - clones.size() * CLONE_COST);
+            return Math.max(0, cap - torn - binds.size() * BIND_COST - clones.size() * CLONE_COST);
         }
 
         void clear() {
@@ -150,6 +152,7 @@ public final class ShadowArt {
     public static void bind(ServerPlayer p) {
         if (!p.isAlive() || p.isSpectator()) return;
         Shadow s = shadow(p);
+        measure(p, s);
         if (s.dive >= 0) {
             surface(p);
             return;
@@ -178,6 +181,15 @@ public final class ShadowArt {
         sound(p.serverLevel(), p.position(), SoundEvents.SCULK_BLOCK_BREAK, 1.2F, 0.5F);
     }
 
+    /** 暗いうちは全部使える。明るくなるほど、自分の影しか使えなくなって上限が下がる */
+    public static int cap(int light) {
+        return TOTAL - Math.max(0, light - DARKNESS) * 6;
+    }
+
+    private static void measure(ServerPlayer p, Shadow s) {
+        s.cap = cap(p.level().getMaxLocalRawBrightness(p.blockPosition()));
+    }
+
     /** 伸ばしている影を全部戻す */
     public static void recall(ServerPlayer p) {
         Shadow s = shadow(p);
@@ -192,6 +204,7 @@ public final class ShadowArt {
     public static void split(ServerPlayer p) {
         if (!p.isAlive() || p.isSpectator()) return;
         Shadow s = shadow(p);
+        measure(p, s);
         if (s.dive >= 0) return;
         if (!dark(p) && !s.clones.isEmpty()) {
             say(p, "明るい所では自分の影ひとつだけ。分身は1体");
@@ -202,9 +215,6 @@ public final class ShadowArt {
             return;
         }
         s.clones.add(new ShadowClone(p));
-        // 分身と入れ替わるように、少しだけ姿が消える
-        p.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 30, 0, false, false, true));
-        sendDive(p, 30);
         sound(p.serverLevel(), p.position(), SoundEvents.SCULK_CATALYST_BLOOM, 1.4F, 0.6F);
         sound(p.serverLevel(), p.position(), SoundEvents.ILLUSIONER_MIRROR_MOVE, 0.8F, 0.6F);
     }
@@ -213,6 +223,7 @@ public final class ShadowArt {
     public static void dive(ServerPlayer p) {
         if (!p.isAlive() || p.isSpectator()) return;
         Shadow s = shadow(p);
+        measure(p, s);
         if (s.dive >= 0) {
             surface(p);
             return;
@@ -244,6 +255,7 @@ public final class ShadowArt {
 
     private static void surface(ServerPlayer p) {
         Shadow s = shadow(p);
+        measure(p, s);
         s.dive = -1;
         s.wait = DIVE_WAIT;
         p.removeEffect(MobEffects.INVISIBILITY);
@@ -299,6 +311,7 @@ public final class ShadowArt {
 
     private static void tick(ServerPlayer p) {
         Shadow s = shadow(p);
+        measure(p, s);
         ServerLevel level = p.serverLevel();
         if (!p.isAlive() || p.isSpectator()) {
             if (s.dive >= 0) surface(p);
@@ -342,7 +355,7 @@ public final class ShadowArt {
         Vec3 feet = ground(level, p, p.position());
         if (s.dive >= 0) {
             serpent(p.serverLevel(), p, s);
-        } else if (s.free() < TOTAL) {
+        } else if (s.torn > 0 || !s.binds.isEmpty() || !s.clones.isEmpty()) {
             s.pool.flatMark(level, feet.add(0, 0.004, 0), 0.25 + 1.5 * s.free() / TOTAL, 0, ShadowRegistry.BLOB.get());
         }
         s.pool.end();

@@ -355,7 +355,39 @@ public class Shoot {
         if (t == 3692) shot(mc, "climb_roof");
         if (t == 3700) mc.options.keyUp.setDown(false);
         if (t == 3712) shot(mc, "climb_hang");
-        if (t == 3740) mc.stop();
+        // 分身を纏う・影の槍・影にしまう
+        if (t == 3735) key(mc, "key.bodymagic.detonate");
+        if (t == 3742) command(mc, "tp @s 200 -60 200 0 15");
+        if (t == 3748) {
+            for (KeyMapping k : mc.options.keyMappings) {
+                String n = k.getKey().getName();
+                if (n.equals("key.keyboard.c") || n.equals("key.keyboard.g")) System.out.println("[shoot] bound " + n + " " + k.getName());
+            }
+        }
+        if (t == 3760) key(mc, "key.bodymagic.trap");
+        if (t == 3815) command(mc, "tp @s ~ ~ ~ facing entity @e[type=bodymagic:shadow_clone,limit=1] eyes");
+        if (t == 3818) shot(mc, "clone_aim");
+        if (t == 3820) KeyMapping.click(mc.options.keyUse.getKey());
+        if (t == 3826) shot(mc, "aura_start");
+        if (t == 3840) shot(mc, "aura");
+        if (t == 3841) report(mc, "aura");
+        if (t == 3844) mc.options.setCameraType(CameraType.FIRST_PERSON);
+        if (t == 3850) shot(mc, "aura_first");
+        if (t == 3852) mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        if (t == 3855) command(mc, "tp @s 220 -60 200 0 18");
+        if (t == 3860) command(mc, "summon minecraft:husk 220 -60 207 {Silent:1b,NoAI:1b,Rotation:[180f,0f],Health:100f,attributes:[{id:\"minecraft:generic.max_health\",base:100}]}");
+        if (t == 3880) key(mc, "key.bodymagic.spear");
+        if (t == 3884) shot(mc, "spear_a");
+        if (t == 3889) shot(mc, "spear_b");
+        if (t == 3894) shot(mc, "spear_c");
+        if (t == 3920) report(mc, "spear");
+        if (t == 3925) command(mc, "item replace entity @s weapon.mainhand with minecraft:diamond_sword");
+        if (t == 3940) key(mc, "key.bodymagic.store");
+        if (t == 3955) report(mc, "stored");
+        if (t == 3956) shot(mc, "stored");
+        if (t == 3958) key(mc, "key.bodymagic.store");
+        if (t == 3975) report(mc, "taken");
+        if (t == 3990) mc.stop();
     }
 
     /** 敵の体力と血ゲージをログに出す */
@@ -366,7 +398,7 @@ public class Shoot {
             var husks = player.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class,
                     player.getBoundingBox().inflate(30)).stream().map(h -> h.getHealth()).toList();
             var data = player.getPersistentData().getCompound("PlayerPersisted").getCompound("bodymagic");
-            System.out.println("[shoot] " + when + " pos=" + player.position() + " husk=" + husks + " data=" + data
+            System.out.println("[shoot] " + when + " fx=" + player.getActiveEffects().stream().map(e -> e.getDescriptionId() + e.getAmplifier()).toList() + " pos=" + player.position() + " husk=" + husks + " data=" + data
                     + " items=" + player.getInventory().items.stream().filter(i -> !i.isEmpty()).toList()
                     + " main=" + player.getMainHandItem() + ":" + player.getMainHandItem().getDamageValue()
                     + " off=" + player.getOffhandItem() + ":" + player.getOffhandItem().getDamageValue()

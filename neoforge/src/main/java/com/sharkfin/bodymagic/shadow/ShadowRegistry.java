@@ -17,6 +17,7 @@ public final class ShadowRegistry {
     static final DeferredItem<Item> DARK = ITEMS.registerSimpleItem("shadow_dark");
     static final DeferredItem<Item> RIM = ITEMS.registerSimpleItem("shadow_rim");
     static final DeferredItem<Item> BLOB = ITEMS.registerSimpleItem("shadow_blob");
+    static final DeferredItem<Item> SPIKE = ITEMS.registerSimpleItem("shadow_spike");
 
     private static final DeferredRegister<EntityType<?>> ENTITIES =
             DeferredRegister.create(Registries.ENTITY_TYPE, BodyMagic.ID);

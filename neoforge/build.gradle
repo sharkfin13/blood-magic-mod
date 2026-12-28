@@ -20,6 +20,10 @@ neoForge {
 
 repositories {
     exclusiveContent {
+        forRepository { maven { url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/' } }
+        filter { includeGroup 'software.bernie.geckolib' }
+    }
+    exclusiveContent {
         forRepository { maven { url = 'https://api.modrinth.com/maven' } }
         filter { includeGroup 'maven.modrinth' }
     }
@@ -28,6 +32,13 @@ repositories {
 dependencies {
     // jarには入れない(遊ぶ人が別に入れる)
     implementation 'maven.modrinth:epic-fight:21.17.3.1-mc1.21.1-neoforge'
+    // 分身の動き。jarに同梱するので、別に入れなくていい
+    jarJar(implementation('software.bernie.geckolib:geckolib-neoforge-1.21.1')) {
+        version {
+            strictly '[4.9,5)'
+            prefer '4.9.2'
+        }
+    }
 }
 
 tasks.processResources {

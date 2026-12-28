@@ -89,7 +89,7 @@ public final class ShadowArt {
         void clear() {
             binds.forEach(b -> b.shapes.clear());
             binds.clear();
-            clones.forEach(c -> c.shapes.clear());
+            clones.forEach(ShadowClone::remove);
             clones.clear();
             pool.clear();
         }

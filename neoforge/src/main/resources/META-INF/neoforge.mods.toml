@@ -23,3 +23,10 @@ type = "required"
 versionRange = "[21.17,)"
 ordering = "AFTER"
 side = "BOTH"
+
+[[dependencies.bodymagic]]
+modId = "geckolib"
+type = "required"
+versionRange = "[4.9,)"
+ordering = "AFTER"
+side = "BOTH"

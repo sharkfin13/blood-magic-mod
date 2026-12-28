@@ -1,14 +1,13 @@
 package com.sharkfin.bodymagic.shadow;
 
-import com.sharkfin.bodymagic.blood.BloodShapes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -16,53 +15,61 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
-/** 影分身。影が立ち上がって人の形になり、敵を引きつける */
+/** 影分身。宙返りや側転で敵のまわりを跳び回って、引きつける */
 final class ShadowClone {
     private static final int LIFE = 160;
     private static final int HITS = 5;
-    private static final double SPEED = 0.18;
+    private static final double RUN = 0.38;
+    // ShadowCloneEntity.MOVES と同じ順番
+    private static final int RISE = 0, READY = 1, DASH = 2, LEAP = 3, BACKFLIP = 4, CARTWHEEL = 5, OVER = 6, KICK = 7;
+    /** 敵がいる時の技の順番 */
+    private static final int[] COMBO = {KICK, BACKFLIP, LEAP, CARTWHEEL, OVER, KICK, BACKFLIP, OVER};
 
-    final BloodShapes shapes = new BloodShapes();
     final Set<UUID> lured = new HashSet<>();
     final ServerLevel level;
     Vec3 pos;
-    private final Vec3 anchor;
-    private Vec3 side;
-    private Vec3 front;
+    private final ShadowCloneEntity body;
     private float yaw;
-    private double phase;
-    private double swing;
-    private int struck = -100;
     private int age;
     private int hits;
+    private int move = RISE;
+    private int time;
+    private int length = 12;
+    private int combo;
+    private Vec3 from;
+    private Vec3 to;
+    private double height;
 
     ShadowClone(ServerPlayer owner) {
         level = owner.serverLevel();
-        face((float) Math.toRadians(owner.getYRot()));
+        yaw = owner.getYRot();
         pos = place(owner);
-        anchor = pos;
+        from = pos;
+        to = pos;
+        body = new ShadowCloneEntity(ShadowRegistry.CLONE.get(), level);
+        body.moveTo(pos.x, pos.y, pos.z, yaw, 0);
+        body.play(RISE);
+        level.addFreshEntity(body);
+        ShadowShards.burst(level, pos.add(0, 0.2, 0), 14);
     }
 
-    private void face(float value) {
-        yaw = value;
-        side = new Vec3(Math.cos(yaw), 0, Math.sin(yaw));
-        front = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
-    }
-
-    /** 自分と重なると、体がはみ出してちらつく。前、左右の順に空いている所を探す */
+    /** 自分と重ならないように、前、左右の順に空いている所を探す */
     private Vec3 place(ServerPlayer owner) {
+        Vec3 front = Vec3.directionFromRotation(0, owner.getYRot());
+        Vec3 side = Vec3.directionFromRotation(0, owner.getYRot() + 90);
         for (Vec3 offset : new Vec3[]{front.scale(1.6), side.scale(1.4), side.scale(-1.4), front.scale(-1.4)}) {
-            Vec3 at = owner.position().add(offset);
-            if (level.noCollision(owner.getBoundingBox().move(offset))) return at;
+            if (level.noCollision(owner.getBoundingBox().move(offset))) return owner.position().add(offset);
         }
         return owner.position();
     }
 
     /** 消える時は true */
     boolean tick(ServerPlayer owner) {
-        if (++age > LIFE || hits >= HITS || owner.level() != level) return true;
-        walk(owner);
-        draw();
+        if (++age > LIFE || hits >= HITS || owner.level() != level || body.isRemoved()) return true;
+        Mob nearest = nearest(owner);
+        act(nearest);
+        body.setPos(pos.x, pos.y, pos.z);
+        body.setYRot(yaw);
         for (Mob mob : level.getEntitiesOfClass(Mob.class, new AABB(pos, pos).inflate(12, 5, 12))) {
             if (!(mob instanceof Enemy) && mob.getTarget() != owner) continue;
             lured.add(mob.getUUID());
@@ -72,93 +79,158 @@ final class ShadowClone {
             if (age % 20 == 0 && mob.position().distanceToSqr(pos) < 3.2) {
                 mob.swing(InteractionHand.MAIN_HAND);
                 hits++;
-                struck = age;
                 ShadowShards.burst(level, pos.add(0, 1.1, 0), 8);
-                level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.SCULK_BLOCK_HIT, SoundSource.PLAYERS, 1.2F, 0.7F);
+                sound(SoundEvents.SCULK_BLOCK_HIT, 1.2F, 0.7F);
             }
         }
         return false;
     }
 
-    /** 立ち上がったら、一番近い敵へ歩いていく。敵がいなければ少し前へ歩いて止まる */
-    private void walk(ServerPlayer owner) {
-        if (age <= 8) return;
+    private Mob nearest(ServerPlayer owner) {
         Mob nearest = null;
         for (Mob mob : level.getEntitiesOfClass(Mob.class, new AABB(pos, pos).inflate(12, 4, 12))) {
             if (!mob.isAlive() || !(mob instanceof Enemy) && mob.getTarget() != owner) continue;
             if (nearest == null || mob.position().distanceToSqr(pos) < nearest.position().distanceToSqr(pos)) nearest = mob;
         }
-        boolean go = age < 48;
-        if (nearest != null) {
-            Vec3 to = nearest.position().subtract(pos);
-            if (to.horizontalDistanceSqr() > 0.01) face((float) Math.atan2(-to.x, to.z));
-            go = to.horizontalDistance() > 1.3;
+        return nearest;
+    }
+
+    private void act(Mob target) {
+        time++;
+        if (move == DASH) {
+            if (target == null || flat(target) < 3.8) next(target);
+            else {
+                face(target);
+                step(pos.add(forward().scale(RUN)));
+            }
+            return;
         }
-        boolean moved = false;
-        if (go) {
-            Vec3 next = pos.add(front.scale(SPEED));
-            // 1段までは上り、壁は通らない
-            if (open(next)) {
-                pos = next;
-                moved = true;
-            } else if (open(next.add(0, 1, 0))) {
-                pos = next.add(0, 1, 0);
-                moved = true;
+        if (move != RISE && move != READY) {
+            double t = Math.min(1, time / (double) length);
+            // 技の初めと終わりは地面で踏ん張るので、その間だけ移動する
+            double m = Math.max(0, Math.min(1, (t - 0.12) / 0.72));
+            Vec3 at = from.lerp(to, m).add(0, height * 4 * m * (1 - m), 0);
+            if (open(at)) pos = at;
+            else step(new Vec3(pos.x, at.y, pos.z));
+            if (time == (int) (length * 0.85)) {
+                ShadowShards.burst(level, pos.add(0, 0.15, 0), 6);
+                sound(SoundEvents.WOOL_STEP, 1.2F, 0.6F);
+            }
+        } else if (target != null) {
+            face(target);
+        }
+        if (time >= length) next(target);
+    }
+
+    /** 次の技を決める */
+    private void next(Mob target) {
+        if (target == null) {
+            // 敵がいなければ、立ち上がって宙返りと側転を1回ずつ見せてから構える
+            int show = combo++;
+            if (show == 0) start(BACKFLIP, 14, pos.add(forward().scale(-1.6)), 1.3);
+            else if (show == 1) start(CARTWHEEL, 14, pos.add(side().scale(1.8)), 0.15);
+            else start(READY, 20, pos, 0);
+            return;
+        }
+        face(target);
+        double far = flat(target);
+        Vec3 toward = forward();
+        Vec3 there = target.position();
+        if (far > 7) {
+            start(DASH, LIFE, pos, 0);
+        } else if (far > 3.8) {
+            start(LEAP, 14, there.subtract(toward.scale(1.4)), 1.5);
+        } else {
+            int m = COMBO[combo++ % COMBO.length];
+            if (move == READY || move == DASH || move == RISE || combo % 3 != 0) {
+                switch (m) {
+                    case KICK -> start(KICK, 12, there.subtract(toward.scale(1.2)), 0.6);
+                    case BACKFLIP -> start(BACKFLIP, 14, pos.subtract(toward.scale(2.4)), 1.5);
+                    case LEAP -> start(LEAP, 14, there.subtract(toward.scale(1.3)), 1.6);
+                    case CARTWHEEL -> start(CARTWHEEL, 14, pos.add(side().scale(combo % 2 == 0 ? 2.2 : -2.2)), 0.15);
+                    default -> start(OVER, 16, there.add(toward.scale(1.6)), target.getBbHeight() + 1.0);
+                }
+            } else {
+                // 時々、低く構えて間を作る
+                combo--;
+                start(READY, 7, pos, 0);
             }
         }
-        if (open(pos.add(0, -0.25, 0))) pos = pos.add(0, -0.25, 0);
-        if (moved) {
-            phase += 0.55;
-            swing = Math.sin(phase) * 0.34;
-        } else {
-            swing *= 0.6;
+    }
+
+    private void start(int m, int ticks, Vec3 goal, double up) {
+        move = m;
+        time = 0;
+        length = ticks;
+        from = pos;
+        height = up;
+        // 壁や崖の先へは行かない
+        to = pos;
+        for (double part = 1; part > 0; part -= 0.25) {
+            Vec3 at = ground(pos.lerp(new Vec3(goal.x, pos.y, goal.z), part));
+            if (at != null) {
+                to = at;
+                break;
+            }
         }
+        body.play(m);
+        if (m == LEAP || m == BACKFLIP || m == OVER || m == KICK) {
+            ShadowShards.burst(level, pos.add(0, 0.15, 0), 6);
+            sound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.7F, m == KICK ? 0.8F : 1.4F);
+        }
+    }
+
+    /** その場所の足元の地面。立てなければ null */
+    private Vec3 ground(Vec3 at) {
+        Vec3 high = at.add(0, 1.05, 0);
+        if (!open(high)) return null;
+        for (int i = 0; i < 16; i++) {
+            Vec3 low = high.add(0, -0.25, 0);
+            if (!open(low)) return high;
+            high = low;
+        }
+        return null;
+    }
+
+    /** 走る時の1歩。1段までは上り、壁は通らず、下へは落ちる */
+    private void step(Vec3 next) {
+        if (open(next)) pos = next;
+        else if (open(next.add(0, 1, 0))) pos = next.add(0, 1, 0);
+        if (move == DASH && open(pos.add(0, -0.25, 0))) pos = pos.add(0, -0.25, 0);
+    }
+
+    private double flat(Mob target) {
+        return target.position().subtract(pos).horizontalDistance();
+    }
+
+    private void face(Mob target) {
+        Vec3 d = target.position().subtract(pos);
+        if (d.horizontalDistanceSqr() > 0.01) yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
+    }
+
+    private Vec3 forward() {
+        return Vec3.directionFromRotation(0, yaw);
+    }
+
+    private Vec3 side() {
+        return Vec3.directionFromRotation(0, yaw + 90);
     }
 
     private boolean open(Vec3 at) {
-        return level.noCollision(new AABB(at.x - 0.28, at.y, at.z - 0.28, at.x + 0.28, at.y + 1.9, at.z + 0.28));
+        return level.noCollision(new AABB(at.x - 0.28, at.y, at.z - 0.28, at.x + 0.28, at.y + 1.8, at.z + 0.28));
     }
 
-    /** 足元から人の形に立ち上がり、手足を振って歩く */
-    private void draw() {
-        double rise = Math.min(1, age / 8.0);
-        shapes.begin();
-        shapes.mark(level, anchor, pos.add(0, 0.03, 0), 1.3, ShadowRegistry.BLOB.get());
-        boolean punch = age - struck < 6;
-        for (int s = -1; s <= 1; s += 2) {
-            double step = swing * s;
-            double lift = Math.max(0, Math.cos(phase) * s) * Math.abs(swing) * 0.3;
-            limb(point(0.13 * s, 0.76, 0, rise), point(0.13 * s, lift, step, rise), 0.21, 0.21);
-            Vec3 hand = punch && s > 0 ? point(0.24, 1.32, 0.68, rise) : point(0.37 * s, 0.76, -step * 0.8, rise);
-            limb(point(0.32 * s, 1.44, 0, rise), hand, 0.17, 0.17);
-        }
-        limb(point(0, 0.72, 0, rise), point(0, 1.48, 0, rise), 0.46, 0.27);
-        limb(point(0, 1.48, 0, rise), point(0, 1.94, 0, rise), 0.46, 0.46);
-        if (rise >= 1) {
-            for (int s = -1; s <= 1; s += 2) {
-                limb(point(0.07 * s, 1.72, 0.235, rise), point(0.16 * s, 1.72, 0.235, rise), 0.035, 0.035,
-                        ShadowRegistry.RIM.get());
-            }
-        }
-        shapes.end();
+    private void sound(SoundEvent event, float volume, float pitch) {
+        level.playSound(null, pos.x, pos.y, pos.z, event, SoundSource.PLAYERS, volume, pitch);
     }
 
-    /** 体の向きに合わせた場所。右がx、上がy、前がz */
-    private Vec3 point(double x, double y, double z, double rise) {
-        return pos.add(side.scale(x)).add(front.scale(z)).add(0, y * rise, 0);
-    }
-
-    private void limb(Vec3 from, Vec3 to, double width, double depth) {
-        limb(from, to, width, depth, ShadowRegistry.DARK.get());
-    }
-
-    private void limb(Vec3 from, Vec3 to, double width, double depth, Item item) {
-        shapes.limb(level, anchor, from, to, width, depth, yaw, item);
+    void remove() {
+        body.discard();
     }
 
     void shatter() {
-        shapes.clear();
+        remove();
         ShadowShards.burst(level, pos.add(0, 0.9, 0), 26);
-        level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.SCULK_BLOCK_BREAK, SoundSource.PLAYERS, 1.4F, 0.6F);
+        sound(SoundEvents.SCULK_BLOCK_BREAK, 1.4F, 0.6F);
     }
 }

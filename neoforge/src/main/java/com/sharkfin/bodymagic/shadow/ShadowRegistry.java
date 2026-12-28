@@ -1,7 +1,11 @@
 package com.sharkfin.bodymagic.shadow;
 
 import com.sharkfin.bodymagic.BodyMagic;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -14,7 +18,17 @@ public final class ShadowRegistry {
     static final DeferredItem<Item> RIM = ITEMS.registerSimpleItem("shadow_rim");
     static final DeferredItem<Item> BLOB = ITEMS.registerSimpleItem("shadow_blob");
 
+    private static final DeferredRegister<EntityType<?>> ENTITIES =
+            DeferredRegister.create(Registries.ENTITY_TYPE, BodyMagic.ID);
+
+    public static final DeferredHolder<EntityType<?>, EntityType<ShadowCloneEntity>> CLONE =
+            ENTITIES.register("shadow_clone", () -> EntityType.Builder
+                    .<ShadowCloneEntity>of(ShadowCloneEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 1.9F).clientTrackingRange(8).updateInterval(1).noSave().noSummon()
+                    .build("shadow_clone"));
+
     public static void register(IEventBus bus) {
         ITEMS.register(bus);
+        ENTITIES.register(bus);
     }
 }

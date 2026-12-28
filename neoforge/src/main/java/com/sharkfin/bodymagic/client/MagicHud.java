@@ -1,0 +1,143 @@
+package com.sharkfin.bodymagic.client;
+
+import com.sharkfin.bodymagic.Magic;
+import com.sharkfin.bodymagic.blood.Blade;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+/** 技の一覧、狙っている相手の目印、切り替えた時の大きな文字 */
+final class MagicHud {
+    private static final int BLOOD_COLOR = 0xFF6070;
+    private static final int SHADOW_COLOR = 0xB490F0;
+    private static final int OFF_COLOR = 0x6A6672;
+
+    /** 切り替えた時の文字を出し終わる時間(ミリ秒) */
+    private static long bannerUntil;
+    private static int bannerMagic;
+
+    static void switched(int magic) {
+        bannerMagic = magic;
+        bannerUntil = System.currentTimeMillis() + 1400;
+    }
+
+    private static String key(KeyMapping mapping) {
+        return mapping.getTranslatedKeyMessage().getString().toUpperCase(java.util.Locale.ROOT);
+    }
+
+    /** ゲージの左に、今の魔法の技とキーを並べる。使えない技は灰色 */
+    private static void line(GuiGraphics g, Minecraft mc, int row, KeyMapping mapping, String text, boolean usable, int color) {
+        String full = text + " " + key(mapping);
+        int right = g.guiWidth() / 2 - 91 - 48;
+        int y = g.guiHeight() - 40 + row * 10;
+        int x = Math.max(2, right - mc.font.width(full));
+        g.fill(x - 2, y - 1, x + mc.font.width(full) + 2, y + 9, 0x90000000);
+        g.drawString(mc.font, full, x, y, usable ? color : OFF_COLOR);
+    }
+
+    static void draw(GuiGraphics g, Minecraft mc) {
+        if (mc.player.isSpectator()) return;
+        boolean creative = mc.player.isCreative();
+        if (BodyMagicClient.magic == Magic.SHADOW) {
+            var s = BodyMagicClient.shadow;
+            boolean diving = s.held() >= 100;
+            int binds = s.held() / 10;
+            int clones = s.held() % 10;
+            boolean dark = s.dark() == 1;
+            status(g, mc, dark ? "暗い(大技OK)" : "明るい", dark ? SHADOW_COLOR : 0xFFD060);
+            line(g, mc, 1, BodyMagicClient.WEAPON, "縛る", s.free() >= 30 && (dark || binds == 0), SHADOW_COLOR);
+            line(g, mc, 2, BodyMagicClient.TRAP, "分身", s.free() >= 50 && (dark || clones == 0), SHADOW_COLOR);
+            line(g, mc, 3, BodyMagicClient.DETONATE, s.wait() > 0 ? "潜り " + s.wait() + "秒" : "潜り",
+                    diving || dark && s.free() >= 100 && s.wait() == 0, SHADOW_COLOR);
+            // 縛っている残り時間
+            if (s.bindLeft() > 0) {
+                int x = g.guiWidth() / 2 - 25;
+                int y = g.guiHeight() / 2 + 22;
+                g.fill(x - 1, y - 1, x + 51, y + 3, 0xC0000000);
+                g.fill(x, y, x + s.bindLeft() / 2, y + 2, 0xFF9A70E0);
+            }
+            target(g, mc, dark, binds, s.free());
+        } else {
+            var a = BodyMagicClient.arsenal;
+            Blade blade = Blade.values()[Math.floorMod(a.selected(), Blade.values().length)];
+            int blood = BodyMagicClient.blood;
+            status(g, mc, "次: " + blade.label, BLOOD_COLOR);
+            line(g, mc, 1, BodyMagicClient.WEAPON, "刃", creative || blood >= blade.cost, BLOOD_COLOR);
+            line(g, mc, 2, BodyMagicClient.TRAP, "罠", creative || blood >= 15, BLOOD_COLOR);
+            line(g, mc, 3, BodyMagicClient.DETONATE, "起爆", creative || blood >= 10, BLOOD_COLOR);
+        }
+    }
+
+    private static void status(GuiGraphics g, Minecraft mc, String text, int color) {
+        int right = g.guiWidth() / 2 - 91 - 48;
+        int y = g.guiHeight() - 40;
+        int x = Math.max(2, right - mc.font.width(text));
+        g.fill(x - 2, y - 1, x + mc.font.width(text) + 2, y + 9, 0x90000000);
+        g.drawString(mc.font, text, x, y, color);
+    }
+
+    /** 影で縛れる相手を狙っている時は、照準の周りに目印を出す */
+    private static void target(GuiGraphics g, Minecraft mc, boolean dark, int binds, int free) {
+        if (!mc.options.getCameraType().isFirstPerson() && mc.options.getCameraType().isMirrored()) return;
+        Vec3 eye = mc.player.getEyePosition();
+        double range = dark ? 16 : 8;
+        Vec3 end = eye.add(mc.player.getLookAngle().scale(range));
+        BlockHitResult wall = mc.level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mc.player));
+        if (wall.getType() != HitResult.Type.MISS) end = wall.getLocation();
+        boolean found = false;
+        for (LivingEntity e : mc.level.getEntitiesOfClass(LivingEntity.class, mc.player.getBoundingBox().inflate(range))) {
+            if (e == mc.player || !e.isAlive() || e instanceof ArmorStand || e.isSpectator()) continue;
+            if (e instanceof Player other && other.isCreative()) continue;
+            if (e.getBoundingBox().inflate(0.5).clip(eye, end).isPresent()) {
+                found = true;
+                break;
+            }
+        }
+        if (!found) return;
+        boolean can = free >= 30 && (dark || binds == 0);
+        int color = can ? 0xFFB490F0 : 0xFF6A6672;
+        int cx = g.guiWidth() / 2;
+        int cy = g.guiHeight() / 2;
+        for (int sx = -1; sx <= 1; sx += 2) {
+            for (int sy = -1; sy <= 1; sy += 2) {
+                g.fill(cx + sx * 9, cy + sy * 9, cx + sx * 4, cy + sy * 9 - sy, color);
+                g.fill(cx + sx * 9, cy + sy * 9, cx + sx * 9 - sx, cy + sy * 4, color);
+            }
+        }
+        if (can) g.drawCenteredString(mc.font, "縛れる", cx, cy + 12, SHADOW_COLOR);
+    }
+
+    static void banner(GuiGraphics g, Minecraft mc) {
+        long left = bannerUntil - System.currentTimeMillis();
+        if (left <= 0) return;
+        boolean shadow = bannerMagic == Magic.SHADOW;
+        int alpha = (int) Math.min(255, left / 2);
+        if (alpha < 8) return;
+        int cx = g.guiWidth() / 2;
+        int y = g.guiHeight() / 4;
+        int line = shadow ? 0x9A70E0 : 0xD8283C;
+        int width = (int) Math.min(70, (1400 - left) / 3);
+        g.fill(cx - width, y + 20, cx + width, y + 21, alpha << 24 | line);
+        g.pose().pushPose();
+        g.pose().translate(cx, y, 0);
+        g.pose().scale(2, 2, 1);
+        g.drawCenteredString(mc.font, shadow ? "影魔法" : "血魔法", 0, 0, alpha << 24 | (shadow ? SHADOW_COLOR : BLOOD_COLOR));
+        g.pose().popPose();
+    }
+
+    /** 影に潜っている間、画面の端を暗くする */
+    static void depth(GuiGraphics g) {
+        int w = g.guiWidth();
+        int h = g.guiHeight();
+        g.fill(0, 0, w, h, 0x50100820);
+        g.fillGradient(0, 0, w, h / 3, 0xE0080410, 0x00080410);
+        g.fillGradient(0, h - h / 3, w, h, 0x00080410, 0xE0080410);
+    }
+}

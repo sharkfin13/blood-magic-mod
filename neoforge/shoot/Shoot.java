@@ -27,6 +27,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 public class Shoot {
     private static boolean created;
     private static int t;
+    private static int guide;
 
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
@@ -38,6 +39,12 @@ public class Shoot {
             mc.createWorldOpenFlows().createFreshLevel("shoot", settings, new WorldOptions(1L, false, false),
                     r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value()
                             .createWorldDimensions(), mc.screen);
+            return;
+        }
+        // 手引きを開いている間は時間を進めずに、撮って閉じる
+        if (mc.screen instanceof com.sharkfin.bodymagic.client.GuideScreen) {
+            if (++guide == 20) shot(mc, "guide");
+            if (guide == 30) mc.setScreen(null);
             return;
         }
         if (mc.player == null || mc.level == null || mc.screen != null) return;
@@ -277,7 +284,41 @@ public class Shoot {
         if (t == 3140) shot(mc, "shadow_day");
         if (t == 3145) KeyMapping.click(mc.options.keyUse.getKey());
         if (t == 3160) shot(mc, "switched_back");
-        if (t == 3170) mc.stop();
+        // 手引き、狙いの目印、分身、潜り
+        if (t == 3170) key(mc, "key.bodymagic.guide");
+        if (t == 3175) {
+            command(mc, "kill @e[type=!player]");
+            command(mc, "time set midnight");
+            command(mc, "effect give @s minecraft:night_vision 999 0 true");
+            command(mc, "tp @s ~ ~ ~ 0 12");
+        }
+        if (t == 3180) command(mc, "summon minecraft:husk ~ ~ ~7 {Silent:1b,Rotation:[180f,0f]}");
+        if (t == 3182) KeyMapping.click(mc.options.keyUse.getKey());
+        if (t == 3186) shot(mc, "banner");
+        if (t == 3190) mc.options.setCameraType(CameraType.FIRST_PERSON);
+        if (t == 3192) command(mc, "tp @s ~ ~ ~ 0 8");
+        if (t == 3196) shot(mc, "aim");
+        if (t == 3198) mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        if (t == 3200) key(mc, "key.bodymagic.trap");
+        if (t == 3204) shot(mc, "clone_rise");
+        if (t == 3206) command(mc, "tp @s ~-4 ~ ~-2 -35 22");
+        if (t == 3214) shot(mc, "clone");
+        if (t == 3260) shot(mc, "clone_lure");
+        if (t == 3366) shot(mc, "clone_end");
+        if (t == 3370) {
+            command(mc, "kill @e[type=husk]");
+            command(mc, "tp @s ~ ~ ~ 0 25");
+        }
+        if (t == 3390) key(mc, "key.bodymagic.detonate");
+        if (t == 3393) shot(mc, "dive_start");
+        if (t == 3410) shot(mc, "dive");
+        if (t == 3412) mc.options.setCameraType(CameraType.FIRST_PERSON);
+        if (t == 3418) shot(mc, "dive_first");
+        if (t == 3420) mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        if (t == 3424) key(mc, "key.bodymagic.detonate");
+        if (t == 3427) shot(mc, "dive_end");
+        if (t == 3450) shot(mc, "after");
+        if (t == 3460) mc.stop();
     }
 
     /** 敵の体力と血ゲージをログに出す */

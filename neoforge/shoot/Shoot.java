@@ -303,6 +303,10 @@ public class Shoot {
         if (t == 3204) shot(mc, "clone_rise");
         if (t == 3206) command(mc, "tp @s ~-4 ~ ~-2 -35 22");
         if (t == 3214) shot(mc, "clone");
+        // がくがくしないか、続けて撮って見比べる
+        if (t == 3222) shot(mc, "still_a");
+        if (t == 3223) shot(mc, "still_b");
+        if (t == 3224) shot(mc, "still_c");
         if (t == 3260) shot(mc, "clone_lure");
         if (t == 3366) shot(mc, "clone_end");
         if (t == 3370) {
@@ -311,9 +315,20 @@ public class Shoot {
         }
         if (t == 3390) key(mc, "key.bodymagic.detonate");
         if (t == 3393) shot(mc, "dive_start");
-        if (t == 3410) shot(mc, "dive");
-        if (t == 3412) mc.options.setCameraType(CameraType.FIRST_PERSON);
-        if (t == 3418) shot(mc, "dive_first");
+        // 曲がりながら進んで、尾を引く形を見る
+        if (t == 3394) {
+            command(mc, "tp @s ~ ~ ~ 0 45");
+            mc.options.keyUp.setDown(true);
+        }
+        if (t >= 3395 && t < 3416 && mc.player != null) mc.player.setYRot((t - 3394) * 5F);
+        if (t == 3404) shot(mc, "dive_move");
+        if (t == 3409) shot(mc, "dive_move2");
+        if (t == 3416) {
+            mc.options.keyUp.setDown(false);
+            shot(mc, "dive");
+        }
+        if (t == 3417) mc.options.setCameraType(CameraType.FIRST_PERSON);
+        if (t == 3419) shot(mc, "dive_first");
         if (t == 3420) mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
         if (t == 3424) key(mc, "key.bodymagic.detonate");
         if (t == 3427) shot(mc, "dive_end");

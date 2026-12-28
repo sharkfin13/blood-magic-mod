@@ -58,7 +58,7 @@ public final class GuideScreen extends Screen {
                 "V: 狙った相手を縛る / 呼び戻す",
                 "Z: 影分身で敵を引きつける",
                 "X: 影潜り(暗い所で影が全部の時)",
-                "明るい所では縛りも分身も1つ",
+                "明るさが線より右なら縛りも分身も1つ",
                 "松明の近くを通ると影がちぎれる",
                 "ちぎれた影は暗い所で戻る"};
         for (int i = 0; i < shadow.length; i++) g.drawString(font, shadow[i], right, y + 13 + i * 11, TEXT);

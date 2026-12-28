@@ -51,7 +51,7 @@ public final class BodyMagicClient {
     }
 
     /** サーバーから届いた影の状態 */
-    static Net.ShadowGauge shadow = new Net.ShadowGauge(100, 0, 0, 0, 0, 0);
+    static Net.ShadowGauge shadow = new Net.ShadowGauge(100, 0, 15, 0, 0, 0);
 
     public static void shadow(Net.ShadowGauge value) {
         shadow = value;

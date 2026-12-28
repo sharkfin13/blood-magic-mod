@@ -1,5 +1,6 @@
 package com.sharkfin.bodymagic.client;
 
+import com.sharkfin.bodymagic.Magic;
 import com.sharkfin.bodymagic.blood.Blade;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -42,6 +43,24 @@ public final class GuideScreen extends Screen {
 
         int x = left + 10;
         int y = top + 36;
+        // 今使っている魔法の説明だけを出す
+        if (BodyMagicClient.magic == Magic.SHADOW) {
+            g.drawString(font, "影魔法(影は貸すだけ。技が終われば戻る)", x, y, SHADOW);
+            String[] shadow = {
+                    "V: 狙った相手を縛る / 呼び戻す",
+                    "Z: 影分身が敵を引きつけて戦う",
+                    "分身を右クリック: 影を纏って20秒強くなる",
+                    "G: 影の槍。暗い所では地面を走って何本も突き上げる",
+                    "X: 影潜り(暗い所で影が全部の時)",
+                    "潜ると壁と天井も進める(下向きで下り、しゃがむと離れる)",
+                    "潜ったまま殴ると不意打ちで重い一撃",
+                    "C: 手の武器を影にしまう(3つまで)。素手で取り出す",
+                    "明るさが線より右なら縛りも分身も1つ",
+                    "明るいほど影ゲージの上限が下がる",
+                    "松明の近くを通ると影がちぎれる。暗い所で戻る"};
+            for (int i = 0; i < shadow.length; i++) g.drawString(font, shadow[i], x, y + 14 + i * 13, TEXT);
+            return;
+        }
         g.drawString(font, "血魔法(血ゲージを使う)", x, y, BLOOD);
         String[] blood = {
                 "V: 手を噛んで刃を作る / しまう",
@@ -51,19 +70,6 @@ public final class GuideScreen extends Screen {
                 "血は時間で回復。少ないと貧血",
                 "空き瓶があると倒した時に血がたまる"};
         for (int i = 0; i < blood.length; i++) g.drawString(font, blood[i], x, y + 13 + i * 11, TEXT);
-
-        int right = left + 212;
-        g.drawString(font, "影魔法(影は貸すだけ)", right, y, SHADOW);
-        String[] shadow = {
-                "V: 狙った相手を縛る / 呼び戻す",
-                "Z: 影分身が敵を引きつけて戦う",
-                "X: 影潜り(暗い所で影が全部の時)",
-                "潜ると壁と天井も進める(下向きで下り、しゃがむと離れる)",
-                "明るさが線より右なら縛りも分身も1つ",
-                "松明の近くを通ると影がちぎれる",
-                "ちぎれた影は暗い所で戻る",
-                "明るいほど影ゲージの上限が下がる"};
-        for (int i = 0; i < shadow.length; i++) g.drawString(font, shadow[i], right, y + 13 + i * 11, TEXT);
 
         var a = BodyMagicClient.arsenal;
         int row = top + 122;

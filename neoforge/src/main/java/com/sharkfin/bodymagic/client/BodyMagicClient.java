@@ -26,6 +26,8 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 import java.util.HashMap;
+import java.util.List;
+import net.minecraft.world.item.ItemStack;
 import java.util.Map;
 import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
@@ -42,6 +44,26 @@ public final class BodyMagicClient {
             GLFW.GLFW_KEY_X, "key.category.bodymagic.blood");
     static final KeyMapping GUIDE = new KeyMapping("key.bodymagic.guide", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_H, "key.category.bodymagic.blood");
+    static final KeyMapping STORE = new KeyMapping("key.bodymagic.store", InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_C, "key.category.bodymagic.blood");
+    static final KeyMapping SPEAR = new KeyMapping("key.bodymagic.spear", InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_G, "key.category.bodymagic.blood");
+
+    /** 影を纏っている人と、その終わりの時刻 */
+    static final Map<Integer, Long> AURAS = new HashMap<>();
+
+    public static void aura(int entityId, int ticks) {
+        if (ticks <= 0) AURAS.remove(entityId);
+        else AURAS.put(entityId, System.currentTimeMillis() + ticks * 50L);
+    }
+
+    /** 影にしまっている物 */
+    static List<ItemStack> stored = List.of();
+
+    public static void stored(List<ItemStack> items) {
+        stored = items;
+    }
+
     /** 今使っている魔法(サーバーから届く) */
     static int magic = Magic.BLOOD;
     /** ログインした時の切り替えでは、大きな文字を出さない */
@@ -147,6 +169,8 @@ public final class BodyMagicClient {
             event.register(TRAP);
             event.register(DETONATE);
             event.register(GUIDE);
+            event.register(STORE);
+            event.register(SPEAR);
         });
         bus.addListener((RegisterParticleProvidersEvent event) -> event.registerSpriteSet(BloodRegistry.DROP.get(),
                 sprites -> (type, level, x, y, z, xd, yd, zd) -> DropParticle.create(level, x, y, z, sprites)));
@@ -162,6 +186,7 @@ public final class BodyMagicClient {
             if (mc.player != null && hidden(mc.player.getId())) event.setCanceled(true);
         });
         ShadowClimb.register();
+        ShadowAura.register();
         Updater.register();
     }
 
@@ -178,9 +203,13 @@ public final class BodyMagicClient {
             restore = false;
             known = false;
             HIDDEN.clear();
+            AURAS.clear();
+            stored = List.of();
             return;
         }
         while (GUIDE.consumeClick()) mc.setScreen(new GuideScreen());
+        while (STORE.consumeClick()) PacketDistributor.sendToServer(new Net.Power(0, 0));
+        while (SPEAR.consumeClick()) PacketDistributor.sendToServer(new Net.Power(1, 0));
         while (WEAPON.consumeClick()) PacketDistributor.sendToServer(new Net.Weapon(0));
         while (SELECT.consumeClick()) PacketDistributor.sendToServer(new Net.Select(0));
         while (TRAP.consumeClick()) PacketDistributor.sendToServer(new Net.Art(0));

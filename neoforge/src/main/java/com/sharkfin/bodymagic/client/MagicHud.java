@@ -60,9 +60,20 @@ final class MagicHud {
             if (s.bindLeft() > 0) {
                 // キャラに重ならないように、技の一覧のすぐ上に出す
                 int x = Math.max(2, g.guiWidth() / 2 - 91 - 48 - 50);
-                int y = g.guiHeight() - 40;
+                int y = g.guiHeight() - 62;
                 g.fill(x - 1, y - 1, x + 51, y + 3, 0xC0000000);
                 g.fill(x, y, x + s.bindLeft() / 2, y + 2, 0xFF9A70E0);
+            }
+            line(g, mc, -1, BodyMagicClient.SPEAR, "槍", s.free() >= 30 && !diving, SHADOW_COLOR);
+            line(g, mc, 0, BodyMagicClient.STORE, "しまう", true, SHADOW_COLOR);
+            stored(g, mc);
+            Long until = BodyMagicClient.AURAS.get(mc.player.getId());
+            if (until != null && until > System.currentTimeMillis()) {
+                String text = "影纏い " + (until - System.currentTimeMillis() + 999) / 1000 + "秒";
+                g.drawCenteredString(mc.font, text, g.guiWidth() / 2, g.guiHeight() - 59, SHADOW_COLOR);
+            }
+            if (ShadowAura.aimed(mc) != null) {
+                g.drawCenteredString(mc.font, "右クリックで纏う", g.guiWidth() / 2, g.guiHeight() / 2 + 24, SHADOW_COLOR);
             }
             target(g, mc, dark, binds, s.free());
         } else {
@@ -76,12 +87,25 @@ final class MagicHud {
         }
     }
 
+    /** ホットバーの右に、影にしまっている物を並べる。左の物から出てくる */
+    private static void stored(GuiGraphics g, Minecraft mc) {
+        var items = BodyMagicClient.stored;
+        int x = g.guiWidth() / 2 + 91 + 36;
+        int y = g.guiHeight() - 20;
+        for (int i = 0; i < items.size(); i++) {
+            g.fill(x + i * 19 - 1, y - 1, x + i * 19 + 17, y + 17, 0xB0140C22);
+            g.renderOutline(x + i * 19 - 1, y - 1, 18, 18, i == 0 ? 0xFF9A70E0 : 0xFF3C2C5A);
+            g.renderItem(items.get(i), x + i * 19, y);
+            g.renderItemDecorations(mc.font, items.get(i), x + i * 19, y);
+        }
+    }
+
     /** 明るさのゲージ。キーの一覧とは離して出す。線より左なら暗い */
     private static void light(GuiGraphics g, Minecraft mc, int level) {
         boolean dark = level <= 7;
         int right = g.guiWidth() / 2 - 91 - 48;
         int x = Math.max(2, right - 62);
-        int y = g.guiHeight() - 72;
+        int y = g.guiHeight() - 94;
         g.fill(x - 3, y - 3, x + 65, y + 19, 0x90000000);
         g.drawString(mc.font, "明るさ", x, y, 0xD8CCB0);
         String state = dark ? "暗い" : "明るい";

@@ -2,6 +2,7 @@ package com.sharkfin.bodymagic.shadow;
 
 import com.sharkfin.bodymagic.Net;
 import com.sharkfin.bodymagic.blood.BloodShapes;
+import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -20,9 +21,11 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
@@ -51,6 +54,7 @@ public final class ShadowArt {
     /** 松明のすぐそばくらいの光で影がちぎれる */
     private static final int TEAR_LIGHT = 12;
     private static final int CLONE_COST = 50;
+    private static final int AURA_TICKS = 400;
     private static final int DIVE_TICKS = 120;
     /** 潜った後、次に潜れるまで */
     private static final int DIVE_WAIT = 200;
@@ -73,17 +77,28 @@ public final class ShadowArt {
         int torn;
         /** 今の明るさで使える影の上限 */
         int cap = TOTAL;
+        /** 分身を纏っている残り時間 */
+        int aura;
+        /** 影の槍に影を貸している残り時間と、次に出せるまで */
+        int spear;
+        int spearWait;
+        /** 影から飛び出して斬った時刻 */
+        long ambush = -1;
         /** 潜っている時間。潜っていなければ -1 */
         int dive = -1;
         int wait;
-        /** 潜っている間に通った場所。新しい順 */
+        /** 潜っている間に通った場所(面の上)と、その面の向き。新しい順 */
         final List<Vec3> trail = new ArrayList<>();
+        final List<Vec3> normals = new ArrayList<>();
+        /** 潜っている姿。本人にしか見えない */
+        final BloodShapes slide = new BloodShapes();
         Vec3 heading = new Vec3(0, 0, 1);
         String sent = "";
 
         int free() {
             if (dive >= 0) return 0;
-            return Math.max(0, cap - torn - binds.size() * BIND_COST - clones.size() * CLONE_COST);
+            return Math.max(0, cap - torn - binds.size() * BIND_COST - clones.size() * CLONE_COST
+                    - (aura > 0 ? CLONE_COST : 0) - (spear > 0 ? ShadowSpear.COST : 0));
         }
 
         void clear() {
@@ -92,6 +107,8 @@ public final class ShadowArt {
             clones.forEach(ShadowClone::remove);
             clones.clear();
             pool.clear();
+            slide.clear();
+            aura = 0;
         }
     }
 
@@ -101,6 +118,7 @@ public final class ShadowArt {
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> {
             for (ServerPlayer p : event.getServer().getPlayerList().getPlayers()) tick(p);
             ShadowShards.tick();
+            ShadowSpear.tick();
         });
         // 分身に引きつけられた敵と、潜っている相手は、狙い直せない
         NeoForge.EVENT_BUS.addListener((LivingChangeTargetEvent event) -> {
@@ -112,7 +130,20 @@ public final class ShadowArt {
         });
         // 潜ったまま攻撃すると、影から出る
         NeoForge.EVENT_BUS.addListener((AttackEntityEvent event) -> {
-            if (event.getEntity() instanceof ServerPlayer p && shadow(p).dive >= 0) surface(p);
+            if (event.getEntity() instanceof ServerPlayer p && shadow(p).dive >= 0) {
+                shadow(p).ambush = p.level().getGameTime();
+                surface(p);
+            }
+        });
+        // 影から出ながらの一撃は、不意打ちで重くなる
+        NeoForge.EVENT_BUS.addListener((LivingIncomingDamageEvent event) -> {
+            if (!(event.getSource().getEntity() instanceof ServerPlayer p) || event.getSource().getDirectEntity() != p) return;
+            Shadow s = SHADOWS.get(p.getUUID());
+            if (s == null || s.ambush != p.level().getGameTime()) return;
+            s.ambush = -1;
+            event.setAmount(event.getAmount() * 2.5F);
+            ShadowShards.burst(p.serverLevel(), event.getEntity().position().add(0, event.getEntity().getBbHeight() * 0.6, 0), 24);
+            sound(p.serverLevel(), event.getEntity().position(), SoundEvents.PLAYER_ATTACK_CRIT, 1.4F, 0.6F);
         });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
             if (event.getEntity() instanceof ServerPlayer p) shadow(p).sent = "";
@@ -125,6 +156,7 @@ public final class ShadowArt {
             SHADOWS.values().forEach(Shadow::clear);
             SHADOWS.clear();
             ShadowShards.clearAll();
+            ShadowSpear.clearAll();
         });
     }
 
@@ -200,6 +232,78 @@ public final class ShadowArt {
         if (s.dive >= 0) surface(p);
     }
 
+    /** 分身を右クリック: 影を体に纏って、身体能力を上げる */
+    public static void absorb(ServerPlayer p, int entityId) {
+        if (!p.isAlive() || p.isSpectator()) return;
+        Shadow s = shadow(p);
+        for (Iterator<ShadowClone> it = s.clones.iterator(); it.hasNext(); ) {
+            ShadowClone clone = it.next();
+            if (clone.id() != entityId || clone.pos.distanceToSqr(p.position()) > 14 * 14) continue;
+            // 分身から自分へ、影が流れ込む
+            for (int i = 0; i <= 6; i++) {
+                ShadowShards.burst(p.serverLevel(), clone.pos.lerp(p.position(), i / 6.0).add(0, 0.9, 0), 7);
+            }
+            clone.remove();
+            it.remove();
+            s.aura = AURA_TICKS;
+            sendAura(p, s.aura);
+            sound(p.serverLevel(), p.position(), SoundEvents.SCULK_CATALYST_BLOOM, 1.6F, 0.5F);
+            sound(p.serverLevel(), p.position(), SoundEvents.WARDEN_HEARTBEAT, 2.0F, 1.0F);
+            say(p, "影を纏った(20秒)");
+            return;
+        }
+    }
+
+    private static void sendAura(ServerPlayer p, int ticks) {
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new Net.Aura(p.getId(), ticks));
+    }
+
+    private static void aura(ServerPlayer p, Shadow s) {
+        if (s.aura <= 0) return;
+        if (--s.aura == 0 || !p.isAlive()) {
+            s.aura = 0;
+            sendAura(p, 0);
+            return;
+        }
+        if (s.aura % 10 == 0) sendAura(p, s.aura);
+        p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 10, 1, false, false, true));
+        p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 10, 1, false, false, true));
+        p.addEffect(new MobEffectInstance(MobEffects.JUMP, 10, 1, false, false, true));
+        p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 10, 0, false, false, true));
+    }
+
+    /** Gキー: 影の槍。暗い所では地面を走って何本も突き上がる */
+    public static void spear(ServerPlayer p) {
+        if (!p.isAlive() || p.isSpectator()) return;
+        Shadow s = shadow(p);
+        measure(p, s);
+        if (s.dive >= 0) return;
+        if (s.spearWait > 0) {
+            say(p, "まだ槍は出せない(あと" + (s.spearWait + 19) / 20 + "秒)");
+            return;
+        }
+        if (s.free() < ShadowSpear.COST) {
+            say(p, "影が足りない(影の槍は" + ShadowSpear.COST + ")");
+            return;
+        }
+        LivingEntity target = aim(p, 16);
+        Vec3 spot;
+        if (target != null) {
+            spot = target.position();
+        } else {
+            Vec3 eye = p.getEyePosition();
+            BlockHitResult hit = p.level().clip(new ClipContext(eye, eye.add(p.getLookAngle().scale(16)),
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+            if (hit.getType() == HitResult.Type.MISS) {
+                say(p, "影を走らせる地面が見えない");
+                return;
+            }
+            spot = hit.getLocation();
+        }
+        s.spear = ShadowSpear.cast(p, target, ground(p.serverLevel(), p, spot), dark(p));
+        s.spearWait = ShadowSpear.WAIT;
+    }
+
     /** Zキー: 影分身。明るい所では1体だけ */
     public static void split(ServerPlayer p) {
         if (!p.isAlive() || p.isSpectator()) return;
@@ -242,6 +346,9 @@ public final class ShadowArt {
         }
         s.dive = 0;
         s.trail.clear();
+        s.normals.clear();
+        // 足音もほかの人に聞こえないようにする
+        p.setSilent(true);
         double yaw = Math.toRadians(p.getYRot());
         s.heading = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
         for (Mob mob : p.level().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(24))) {
@@ -258,6 +365,11 @@ public final class ShadowArt {
         measure(p, s);
         s.dive = -1;
         s.wait = DIVE_WAIT;
+        s.slide.clear();
+        p.setSilent(false);
+        p.fallDistance = 0;
+        // 壁や天井で影から出た時は、ゆっくり下りる
+        if (!p.onGround()) p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 60, 0, false, false, true));
         p.removeEffect(MobEffects.INVISIBILITY);
         sendDive(p, 0);
         ShadowShards.burst(p.serverLevel(), p.position().add(0, 0.4, 0), 30);
@@ -276,6 +388,9 @@ public final class ShadowArt {
             surface(p);
             return;
         }
+        p.fallDistance = 0;
+        // 途中で近くに来た人にも、姿が見えないように送り直す
+        if (s.dive % 10 == 0) sendDive(p, DIVE_TICKS - s.dive + 1);
         p.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 10, 0, false, false, false));
         p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 10, 2, false, false, false));
         p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 10, 2, false, false, false));
@@ -315,6 +430,7 @@ public final class ShadowArt {
         ServerLevel level = p.serverLevel();
         if (!p.isAlive() || p.isSpectator()) {
             if (s.dive >= 0) surface(p);
+            if (s.aura > 0) sendAura(p, 0);
             s.clear();
         }
         if (p.isCreative()) s.torn = 0;
@@ -349,15 +465,21 @@ public final class ShadowArt {
             }
         }
         if (s.wait > 0) s.wait--;
+        if (s.spear > 0) s.spear--;
+        if (s.spearWait > 0) s.spearWait--;
+        aura(p, s);
         diving(p, s);
         // 足元の影は、貸し出したりちぎれたりした分だけ小さくなる
         s.pool.begin();
+        s.slide.begin();
+        s.slide.only(p.getUUID());
         Vec3 feet = ground(level, p, p.position());
         if (s.dive >= 0) {
             serpent(p.serverLevel(), p, s);
         } else if (s.torn > 0 || !s.binds.isEmpty() || !s.clones.isEmpty()) {
             s.pool.flatMark(level, feet.add(0, 0.004, 0), 0.25 + 1.5 * s.free() / TOTAL, 0, ShadowRegistry.BLOB.get());
         }
+        s.slide.end();
         s.pool.end();
         int bindLeft = s.binds.isEmpty() ? 0 : Math.max(0, 100 - s.binds.get(0).age * 100 / BIND_TICKS);
         Net.ShadowGauge now = new Net.ShadowGauge(s.free(), s.torn, p.level().getMaxLocalRawBrightness(p.blockPosition()),
@@ -371,30 +493,48 @@ public final class ShadowArt {
 
     /** 潜っている影。頭がとがって、通った跡に尾がうねりながら残る */
     private static void serpent(ServerLevel level, ServerPlayer p, Shadow s) {
-        Vec3 here = p.position();
+        Vec3 normal = surfaceNormal(level, p);
+        Vec3 here = onSurface(level, p, normal);
         if (s.trail.isEmpty() || s.trail.get(0).distanceToSqr(here) > 0.01) {
             if (!s.trail.isEmpty()) {
                 Vec3 step = here.subtract(s.trail.get(0));
-                if (step.horizontalDistanceSqr() > 0.001) s.heading = new Vec3(step.x, 0, step.z).normalize();
+                if (step.lengthSqr() > 0.001) s.heading = step.normalize();
             }
             s.trail.add(0, here);
+            s.normals.add(0, normal);
         } else if (s.trail.size() > 1) {
             // 止まっていると尾が縮んでいく
             s.trail.remove(s.trail.size() - 1);
+            s.normals.remove(s.normals.size() - 1);
         }
-        if (s.trail.size() > 40) s.trail.remove(s.trail.size() - 1);
+        if (s.trail.size() > 40) {
+            s.trail.remove(s.trail.size() - 1);
+            s.normals.remove(s.normals.size() - 1);
+        }
+
+        // 面に沿った向き
+        Vec3 heading = s.heading.subtract(normal.scale(s.heading.dot(normal)));
+        if (heading.lengthSqr() < 0.01) heading = normal.y == 0 ? new Vec3(0, 1, 0) : new Vec3(0, 0, 1);
+        heading = heading.normalize();
 
         // 頭から尾までを同じ長さで区切り直す。止まっていても後ろへ細長く伸ばす
         List<Vec3> line = new ArrayList<>();
-        line.add(here.add(s.heading.scale(0.55)));
+        List<Vec3> faces = new ArrayList<>();
+        line.add(here.add(heading.scale(0.55)));
+        faces.add(normal);
         line.addAll(s.trail);
-        Vec3 end = line.get(line.size() - 1);
-        line.add(end.subtract(s.heading.scale(1.5)));
+        faces.addAll(s.normals);
+        Vec3 last = faces.get(faces.size() - 1);
+        Vec3 back = heading.subtract(last.scale(heading.dot(last)));
+        if (back.lengthSqr() < 0.01) back = last.y == 0 ? new Vec3(0, 1, 0) : new Vec3(0, 0, 1);
+        line.add(line.get(line.size() - 1).subtract(back.normalize().scale(1.5)));
+        faces.add(last);
         int n = 22;
         double total = 0;
         for (int i = 1; i < line.size(); i++) total += line.get(i).distanceTo(line.get(i - 1));
         double length = Math.min(3.6, total);
         Vec3[] path = new Vec3[n + 1];
+        Vec3[] face = new Vec3[n + 1];
         int seg = 1;
         double walked = 0;
         for (int i = 0; i <= n; i++) {
@@ -406,6 +546,7 @@ public final class ShadowArt {
             double span = line.get(seg).distanceTo(line.get(seg - 1));
             double k = span < 0.001 ? 0 : Math.min(1, (want - walked) / span);
             path[i] = line.get(seg - 1).lerp(line.get(seg), k);
+            face[i] = faces.get(k < 0.5 ? seg - 1 : seg);
         }
         Vec3[] side = new Vec3[n + 1];
         Vec3[] body = new Vec3[n + 1];
@@ -413,17 +554,21 @@ public final class ShadowArt {
         for (int i = 0; i <= n; i++) {
             double k = i / (double) n;
             Vec3 d = path[Math.min(n, i + 1)].subtract(path[Math.max(0, i - 1)]);
-            side[i] = d.horizontalDistanceSqr() < 0.0001 ? new Vec3(1, 0, 0) : new Vec3(-d.z, 0, d.x).normalize();
+            Vec3 across = face[i].cross(d);
+            side[i] = across.lengthSqr() < 0.0001 ? new Vec3(1, 0, 0) : across.normalize();
             double wave = Math.sin(k * 10 - s.dive * 0.4) * 0.42 * k;
-            body[i] = ground(level, p, path[i].add(side[i].scale(wave)));
+            body[i] = path[i].add(side[i].scale(wave));
+            if (face[i].y > 0.5) body[i] = ground(level, p, body[i]);
             width[i] = k < 0.18 ? 0.2 + 0.62 * (k / 0.18) : 0.82 * Math.pow(1 - (k - 0.18) / 0.82, 1.4) + 0.04;
         }
         for (int i = 0; i < n; i++) {
             double w = (width[i] + width[i + 1]) / 2;
-            s.pool.flat(level, body[i].add(0, 0.002 + i * 0.0001, 0), body[i + 1].add(0, 0.002 + i * 0.0001, 0), w, ShadowRegistry.DARK.get());
+            Vec3 up = face[i];
+            Vec3 lift = up.scale(0.002 + i * 0.0001);
+            s.slide.stick(level, body[i].add(lift), body[i + 1].add(lift), up, w, ShadowRegistry.DARK.get());
             for (int edge = -1; edge <= 1; edge += 2) {
-                s.pool.flat(level, body[i].add(side[i].scale(width[i] / 2 * edge)).add(0, 0.012, 0),
-                        body[i + 1].add(side[i + 1].scale(width[i + 1] / 2 * edge)).add(0, 0.012, 0), 0.028,
+                s.slide.stick(level, body[i].add(side[i].scale(width[i] / 2 * edge)).add(up.scale(0.012)),
+                        body[i + 1].add(side[i + 1].scale(width[i + 1] / 2 * edge)).add(up.scale(0.012)), up, 0.028,
                         ShadowRegistry.RIM.get());
             }
         }
@@ -433,13 +578,38 @@ public final class ShadowArt {
             for (int i = 4; i <= n; i += 2) {
                 double k = i / (double) n;
                 double out = width[i] / 2 + 0.1 + 0.16 * Math.sin(k * 11 - s.dive * 0.5 + edge * 1.7);
-                Vec3 at = body[i].add(side[i].scale(out * edge)).add(0, 0.008, 0);
+                Vec3 at = body[i].add(side[i].scale(out * edge)).add(face[i].scale(0.008));
                 if (before != null) {
-                    s.pool.flat(level, before, at, 0.09 * (1 - k) + 0.015, ShadowRegistry.DARK.get());
+                    s.slide.stick(level, before, at, face[i], 0.09 * (1 - k) + 0.015, ShadowRegistry.DARK.get());
                 }
                 before = at;
             }
         }
+    }
+
+    private static boolean solid(ServerLevel level, ServerPlayer p, AABB box) {
+        return !level.noCollision(p, box);
+    }
+
+    /** 今くっついている面の向き。床、天井、壁の順に調べる */
+    private static Vec3 surfaceNormal(ServerLevel level, ServerPlayer p) {
+        AABB box = p.getBoundingBox();
+        if (p.onGround() || solid(level, p, box.move(0, -0.2, 0))) return new Vec3(0, 1, 0);
+        if (solid(level, p, box.move(0, 0.15, 0))) return new Vec3(0, -1, 0);
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            if (solid(level, p, box.move(d.getStepX() * 0.1, 0.05, d.getStepZ() * 0.1))) {
+                return new Vec3(-d.getStepX(), 0, -d.getStepZ());
+            }
+        }
+        return new Vec3(0, 1, 0);
+    }
+
+    private static Vec3 onSurface(ServerLevel level, ServerPlayer p, Vec3 normal) {
+        AABB box = p.getBoundingBox();
+        Vec3 pos = p.position();
+        if (normal.y > 0.5) return ground(level, p, pos);
+        if (normal.y < -0.5) return new Vec3(pos.x, box.maxY + 0.11, pos.z).add(0, -0.1, 0);
+        return new Vec3(pos.x, pos.y + 0.9, pos.z).subtract(normal.scale(box.getXsize() / 2 - 0.02));
     }
 
     /** 影が届いた相手は、その場から動けない */

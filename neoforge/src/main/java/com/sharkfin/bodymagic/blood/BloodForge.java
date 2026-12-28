@@ -96,17 +96,17 @@ public final class BloodForge {
             drop(p.serverLevel(), p.position().add(0, p.getBbHeight() * 0.55, 0), 30, 0.3);
             splash(p, p.position(), 8, 0.8, 0.9);
             sound(p, SoundEvents.SLIME_BLOCK_PLACE, 1.0F, 0.6F);
-            p.displayClientMessage(Component.literal("武器が崩れて血が垂れた"), true);
+            p.displayClientMessage(Component.literal("武器が崩れて血が垂れた").withStyle(style -> style.withColor(0xFF6070)), true);
             return;
         }
         if (FORGING.containsKey(p.getUUID())) return;
         if (!p.getMainHandItem().isEmpty()) {
-            p.displayClientMessage(Component.literal("手が空いていないと噛めない"), true);
+            p.displayClientMessage(Component.literal("手が空いていないと噛めない").withStyle(style -> style.withColor(0xFF6070)), true);
             return;
         }
         Blade blade = Mastery.selected(p);
         if (!p.isCreative() && Gauge.get(p) < blade.cost) {
-            p.displayClientMessage(Component.literal("血が足りない"), true);
+            p.displayClientMessage(Component.literal("血が足りない").withStyle(style -> style.withColor(0xFF6070)), true);
             return;
         }
         FORGING.put(p.getUUID(), new Forge(blade));

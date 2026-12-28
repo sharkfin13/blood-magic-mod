@@ -12,7 +12,7 @@ import net.minecraft.world.item.Tiers;
 
 import java.util.function.Consumer;
 
-/** 血を固めた武器。鋭く脆く、使い続けると砕けて血に戻る */
+/** 血を固めた武器。鋭いけど脆く、使い続けると砕けて血に戻る */
 public class BloodBlade extends SwordItem {
     private final Blade blade;
 
@@ -39,7 +39,7 @@ public class BloodBlade extends SwordItem {
             var hand = p.position().add(0, p.getBbHeight() * 0.6, 0).add(p.getLookAngle().scale(0.6));
             level.sendParticles(BloodRegistry.DROP.get(), hand.x, hand.y, hand.z, 40, 0.35, 0.35, 0.35, 0);
             level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.2F, 0.7F);
-            p.displayClientMessage(Component.literal(blade.label + "が砕けた"), true);
+            p.displayClientMessage(Component.literal(blade.label + "が砕けた").withStyle(style -> style.withColor(0xFF6070)), true);
         }
         return amount;
     }

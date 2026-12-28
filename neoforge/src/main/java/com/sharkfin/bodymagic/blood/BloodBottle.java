@@ -40,7 +40,7 @@ public class BloodBottle extends Item {
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity user) {
         if (!(user instanceof ServerPlayer p)) return stack;
         Gauge.set(p, Gauge.get(p) + RESTORE);
-        p.displayClientMessage(Component.literal("血が戻った"), true);
+        p.displayClientMessage(Component.literal("血が戻った").withStyle(style -> style.withColor(0xFF6070)), true);
         return ItemUtils.createFilledResult(stack, p, new ItemStack(Items.GLASS_BOTTLE), false);
     }
 }

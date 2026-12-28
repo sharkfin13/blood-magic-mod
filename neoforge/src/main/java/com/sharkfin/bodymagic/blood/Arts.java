@@ -110,7 +110,7 @@ public final class Arts {
 
     private static boolean enough(ServerPlayer p, int cost) {
         if (p.isCreative() || Gauge.get(p) >= cost) return true;
-        p.displayClientMessage(Component.literal("血が足りない"), true);
+        p.displayClientMessage(Component.literal("血が足りない").withStyle(style -> style.withColor(0xFF6070)), true);
         return false;
     }
 
@@ -129,7 +129,7 @@ public final class Arts {
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
         Vec3 at = hit.getLocation();
         if (hit.getType() == HitResult.Type.MISS || hit.getDirection() != net.minecraft.core.Direction.UP) {
-            p.displayClientMessage(Component.literal("地面を見て使う"), true);
+            p.displayClientMessage(Component.literal("地面を見て使う").withStyle(style -> style.withColor(0xFF6070)), true);
             return;
         }
         pay(p, TRAP_COST);
@@ -174,7 +174,7 @@ public final class Arts {
         List<Mark> targets = MARKS.values().stream().filter(m -> m.owner == p && m.victim.isAlive()
                 && m.victim.level() == p.level() && m.victim.distanceToSqr(p) < 24 * 24).toList();
         if (targets.isEmpty()) {
-            p.displayClientMessage(Component.literal("血が付いた敵がいない"), true);
+            p.displayClientMessage(Component.literal("血が付いた敵がいない").withStyle(style -> style.withColor(0xFF6070)), true);
             return;
         }
         if (!enough(p, DETONATE_COST)) return;
@@ -284,7 +284,7 @@ public final class Arts {
             stack.shrink(1);
             ItemStack filled = new ItemStack(BodyMagic.BOTTLE.get());
             if (!inv.add(filled)) p.drop(filled, false);
-            p.displayClientMessage(Component.literal("血を瓶にためた"), true);
+            p.displayClientMessage(Component.literal("血を瓶にためた").withStyle(style -> style.withColor(0xFF6070)), true);
             sound(p.serverLevel(), p.position(), SoundEvents.BOTTLE_FILL, 1, 0.7F);
             return;
         }

@@ -1,6 +1,8 @@
 package com.sharkfin.bodymagic.blood;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.sharkfin.bodymagic.Net;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.nbt.CompoundTag;
@@ -82,7 +84,7 @@ public final class Mastery {
                 break;
             }
         }
-        p.displayClientMessage(Component.literal(text.toString()), true);
+        p.displayClientMessage(Component.literal(text.toString()).withStyle(style -> style.withColor(0xFF6070)), true);
     }
 
     static void add(ServerPlayer p, String key, int amount) {
@@ -122,6 +124,19 @@ public final class Mastery {
             }
         });
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> bleed());
+        // 画面の技の表示と手引きに使う
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> {
+            if (event.getServer().getTickCount() % 10 != 0) return;
+            for (ServerPlayer p : event.getServer().getPlayerList().getPlayers()) {
+                int mask = 0;
+                for (Blade b : Blade.values()) {
+                    if (unlocked(p, b)) mask |= 1 << b.ordinal();
+                }
+                CompoundTag d = data(p);
+                PacketDistributor.sendToPlayer(p, new Net.Arsenal(selected(p).ordinal(), mask,
+                        d.getInt("hits"), d.getInt("kills"), d.getInt("blood")));
+            }
+        });
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent event) -> WOUNDS.clear());
         // 確認用: /bloodmagic mastery <当て> <倒し> <血> (チート有効の時だけ)
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> event.getDispatcher().register(

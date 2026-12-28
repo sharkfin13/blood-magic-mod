@@ -34,7 +34,7 @@ public final class Gauge {
             if (!speed.hasModifier(ANEMIA_ATTACK)) {
                 speed.addTransientModifier(new AttributeModifier(ANEMIA_ATTACK, -0.3,
                         AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
-                p.displayClientMessage(Component.literal("貧血で体が重い…"), true);
+                p.displayClientMessage(Component.literal("貧血で体が重い…").withStyle(style -> style.withColor(0xFF6070)), true);
             }
         } else {
             speed.removeModifier(ANEMIA_ATTACK);

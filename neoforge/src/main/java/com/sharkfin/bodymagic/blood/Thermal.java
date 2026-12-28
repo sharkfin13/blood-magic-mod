@@ -268,9 +268,7 @@ public final class Thermal {
             Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a));
             Vec3 base = v.position().add(out.scale(radius)).add(0, y, 0);
             if (h.cold) {
-                h.shapes.seg(level, base, base.add(out.scale(0.28)).add(0, 0.16, 0), 0.11, tone(true));
-                h.shapes.seg(level, base.add(out.scale(0.24)).add(0, 0.14, 0), base.add(out.scale(0.42)).add(0, 0.25, 0),
-                        0.04, tone(true));
+                h.shapes.seg(level, base, base.add(out.scale(0.46)).add(0, 0.28, 0), 0.2, BloodRegistry.ICE.get());
             } else {
                 double k = ((h.left + i * 5) % 12) / 12.0;
                 Vec3 at = base.add(out.scale(k * 0.2)).add(0, k * 0.45, 0);
@@ -299,8 +297,7 @@ public final class Thermal {
             if (o.cold) {
                 double height = 0.2 + (i % 3) * 0.14;
                 Vec3 tip = base.add(Math.cos(a) * 0.1, height, Math.sin(a) * 0.1);
-                o.shapes.seg(o.level, base, base.lerp(tip, 0.65), 0.13, tone(true));
-                o.shapes.seg(o.level, base.lerp(tip, 0.55), tip, 0.05, tone(true));
+                o.shapes.seg(o.level, base, tip, 0.24, BloodRegistry.ICE.get());
             } else {
                 double k = ((o.age + i * 7) % 16) / 16.0;
                 Vec3 at = base.add(0, k * 0.4, 0);

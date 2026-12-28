@@ -64,7 +64,7 @@ public final class BloodShapes {
                 new Vector3f((float) d.x, (float) d.y, (float) d.z).normalize());
         float w = (float) width;
         // 液体の筋は両端を少し重ねて、ぶつ切りに見えないようにする
-        if (blood != BloodRegistry.SPIKE.get()) {
+        if (blood != BloodRegistry.SPIKE.get() && blood != BloodRegistry.ICE.get()) {
             a = a.subtract(d.scale(0.18));
             length *= 1.36;
         }

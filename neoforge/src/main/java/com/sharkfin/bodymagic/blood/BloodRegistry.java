@@ -25,6 +25,7 @@ public final class BloodRegistry {
 
     public static final DeferredItem<Item> HOT = ITEMS.registerSimpleItem("blood_hot");
     public static final DeferredItem<Item> COLD = ITEMS.registerSimpleItem("blood_cold");
+    public static final DeferredItem<Item> ICE = ITEMS.registerSimpleItem("blood_ice");
 
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> DROP =
             PARTICLES.register("blood_drop", () -> new SimpleParticleType(false) {

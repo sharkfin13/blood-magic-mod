@@ -41,8 +41,8 @@ RES = 8
 for name, colors in [('blood_fluid', ((30, 0, 4), (108, 0, 10), (220, 66, 66))),
                      ('blood_clot', ((14, 0, 3), (46, 0, 7), (86, 4, 14))),
                      ('blood_edge', ((132, 0, 14), (196, 6, 26), (255, 104, 96))),
-                     ('blood_hot', ((170, 24, 0), (240, 90, 8), (255, 220, 120))),
-                     ('blood_cold', ((44, 20, 78), (104, 72, 150), (176, 212, 255)))]:
+                     ('blood_hot', ((150, 4, 0), (226, 38, 8), (255, 176, 84))),
+                     ('blood_cold', ((96, 56, 140), (168, 140, 214), (232, 246, 255)))]:
     size = 16 * RES
     deep, body, shine = colors
     im = Image.new('RGBA', (size, size * 8))
@@ -141,6 +141,8 @@ for (z0, r0), (z1, r1) in zip(_rings, _rings[1:]):
         _quads.append([(low[j], (u0, z0 + 0.5)), (low[k], (u1, z0 + 0.5)),
                        (high[k], (u1, z1 + 0.5)), (high[j], (u0, z1 + 0.5))])
 _mesh('blood_spike', 'blood_fluid', _quads)
+# 冷えて固まった結晶は、同じとがった形を冷たい色で
+_mesh('blood_ice', 'blood_cold', _quads)
 
 
 # 三日月: xが長さ(縦に立てて使う)、zが進む向き、yが厚み。丸い側(明るい刃)が前を向き、両端は後ろに流れる。

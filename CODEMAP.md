@@ -1,0 +1,70 @@
+# 体の魔法MOD コードの地図
+
+コードを直す前にまずこれを読む。直したら、ここの該当する行も一緒に直す。
+
+## 基本
+- リポジトリ: sharkfin13/blood-magic-mod の `neoforge` ブランチ(NeoForge 1.21.1 + Epic Fight、GeckoLib同梱)
+- MOD ID: `bodymagic` / Javaは `neoforge/src/main/java/com/sharkfin/bodymagic/`(以下 `J/`)
+- 版番号: `neoforge/gradle.properties` の `mod_version`(配る時は毎回上げる。上げると起動時の更新に出る)
+- 配布: https://github.com/sharkfin13/blood-magic-mod/releases/tag/neoforge
+- push すると GitHub が自動でビルド → jar を公開 → 起動して撮影。結果は `nf-shots` ブランチの `log.txt` と png(約10分)
+- 手元ではビルドできない。GitHubのビルドが確認になる
+
+## ファイルと役割
+| 場所 | 役割 |
+|---|---|
+| J/BodyMagic.java | 登録の入口。新しい仕組みはここで register する |
+| J/Net.java | 画面側とサーバーの通信。キーごとの振り分けもここ |
+| J/Magic.java, MagicStone.java | 血と影の切り替え |
+| J/blood/Lineage.java | 血の系統(硬血・変血)と熱・冷の切り替え |
+| J/blood/Thermal.java | 変血の温度型(飛ばす・血だまり・一気に変える・温度差) |
+| J/blood/Blade.java | 硬血の刃の一覧と数字 |
+| J/blood/BloodForge.java | 手を噛んで刃を作る(サーバー側) |
+| J/blood/BloodMotion.java | 作る時の血の形(三人称・一人称で共通) |
+| J/blood/BloodBlade.java | 刃のアイテム(脆くて砕ける) |
+| J/blood/Arts.java | 硬血の罠・起爆、血の瓶、当てていいかの判定 |
+| J/blood/Gauge.java | 血ゲージと貧血 |
+| J/blood/Mastery.java | 熟練度と刃の解放、血魔法の保存データ、確認用コマンド |
+| J/blood/Impact.java | 斬った時の血しぶき |
+| J/blood/BloodShapes.java | 血や影の立体を描く共通の道具 |
+| J/blood/BloodRegistry.java | 演出用の見た目アイテムと水滴 |
+| J/shadow/ShadowArt.java | 影の技の中心(縛る・分身・潜り・纏う・型の切り替え) |
+| J/shadow/ShadowStyle.java | 影の型4つと数字 |
+| J/shadow/ShadowClone.java, ShadowCloneEntity.java | 分身の動きと攻撃 / 見た目 |
+| J/shadow/ShadowSpear.java | 影の槍 |
+| J/shadow/ShadowStore.java | 影にしまう |
+| J/client/BodyMagicClient.java | キー登録、サーバーから届く値、ゲージ |
+| J/client/MagicHud.java | 画面の技の一覧 |
+| J/client/GuideScreen.java | Hの手引き |
+| J/client/ForgeAnim.java, FirstPersonBlood.java, mixin/ | 噛んで作る時の腕と血の見え方 |
+| J/client/ShadowClimb.java, ShadowAura.java, ShadowCloneRenderer.java | 壁と天井の移動 / 纏う / 分身の描画 |
+| J/client/Updater.java, UpdateScreen.java | 起動時の更新 |
+| tools/*.py | 絵とモデルを作る(ビルド前に自動で実行) |
+| neoforge/shoot/Shoot.java | 撮影テスト(配るjarには入らない) |
+
+## キー
+V 武器 / 熱血・冷血を飛ばす / 縛る ・ B 刃を選ぶ / 熱と冷 / 影の型(しゃがみ+Bで硬血⇔変血)
+Z 罠 / 血だまり / 分身 ・ X 起爆 / 一気に温度変更 / 潜り ・ H 手引き ・ C しまう ・ N 槍
+(R と G はエピックファイトが使うので使わない)
+
+## 血の数字
+- 血ゲージ 100、1秒で1回復、20未満で貧血
+- 硬血: 刃は Blade.java。罠15、起爆10
+- 変血(温度型): 飛ばす8(射程16)、血だまり15(3つまで)、一気に変える10
+  - 熱: 5秒間、1秒ごとに2ダメージ / 冷: 5秒間、移動が大きく鈍る / 付けた時3 / 温度差16
+- 型の予定: 硬血=刃(済)・銃・紐・鎧 / 変血=温度(済)・流・爆(未)
+
+## 影の数字
+- 影の持ち分100。明るいほど上限が下がる。明るさ7以下が「暗い」
+- 型ごとの数字は ShadowStyle.java
+
+## 決まり事
+- ゲーム内の文字に白は使わない(血 0xFF6070、影 0xB490F0)
+- 頼まれていない所は変えない
+- 見た目は撮影して確認する
+
+## 直す時のはまりどころ
+- push_files: 2000文字未満のファイルは中身を直接書く。大きいファイルは sha256 指定、1回64KBまで、順番に送る
+- 説明だけの変更はコミット名に [skip ci] を付ける
+- record の項目名に `wait` は使えない。通信の composite は6項目まで
+- Shoot の `t` は画面を開いている間は進まない

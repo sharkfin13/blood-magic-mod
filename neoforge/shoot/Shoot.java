@@ -70,7 +70,8 @@ public class Shoot {
         if (t == 5060) mc.options.keyShift.setDown(true);
         if (t == 5070) key(mc, "key.bodymagic.select");
         if (t == 5076) mc.options.keyShift.setDown(false);
-        if (t == 5090) command(mc, "tp @s 0 -60 0 facing 1.5 -59.4 6");
+        if (t == 5090) command(mc, "tp @s 0 -60 0 facing 1.5 -60.6 6");
+        if (t == 5092) mc.options.setCameraType(CameraType.FIRST_PERSON);
         if (t == 5096) shot(mc, "change_hud");
         if (t == 5100) weapon(mc);
         if (t == 5103) shot(mc, "throw_hot");
@@ -89,7 +90,7 @@ public class Shoot {
         if (t == 5245) {
             command(mc, "kill @e[type=husk]");
             command(mc, "bloodmagic gauge 100");
-            command(mc, "tp @s 20 -60 0 0 30");
+            command(mc, "tp @s 20 -60 0 0 35");
         }
         if (t == 5265) key(mc, "key.bodymagic.trap");
         if (t == 5290) shot(mc, "pool_hot");
@@ -98,7 +99,7 @@ public class Shoot {
         if (t == 5330) report(mc, "pool");
         if (t == 5335) {
             command(mc, "kill @e[type=husk]");
-            command(mc, "tp @s 40 -60 0 0 30");
+            command(mc, "tp @s 40 -60 0 0 35");
             key(mc, "key.bodymagic.select");
         }
         if (t == 5355) key(mc, "key.bodymagic.trap");

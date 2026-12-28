@@ -82,7 +82,7 @@ final class MagicHud {
             var a = BodyMagicClient.arsenal;
             Blade blade = Blade.values()[Math.floorMod(a.selected(), Blade.values().length)];
             int blood = BodyMagicClient.blood;
-            status(g, mc, -10, "系統: " + (BodyMagicClient.changing ? "変血" : "硬血") + " しゃがみ+" + key(BodyMagicClient.SELECT), BLOOD_COLOR);
+            status(g, mc, -10, "系統: " + (BodyMagicClient.changing ? "変血" : "硬血") + " しゃがみ+" + key(BodyMagicClient.SELECT) + "   ", BLOOD_COLOR);
             if (BodyMagicClient.changing) {
                 boolean cold = BodyMagicClient.cold;
                 status(g, mc, 0, "温度: " + (cold ? "冷" : "熱") + " 切替 " + key(BodyMagicClient.SELECT), cold ? 0xA8C8FF : 0xFFA050);

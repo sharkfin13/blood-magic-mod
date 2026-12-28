@@ -215,7 +215,7 @@ public final class ShadowArt {
         if (s.free() < TOTAL) {
             Vec3 feet = ground(level, p, p.position());
             s.pool.flatMark(level, feet.add(0, 0.004, 0), 0.25 + 1.5 * s.free() / TOTAL,
-                    level.getGameTime() * 0.01, ShadowRegistry.BLOB.get());
+                    0, ShadowRegistry.BLOB.get());
         }
         s.pool.end();
         int packed = Math.max(0, s.free()) * 1000 + s.torn;
@@ -249,12 +249,12 @@ public final class ShadowArt {
         Vec3 line = new Vec3(to.x - from.x, 0, to.z - from.z);
         Vec3 side = line.lengthSqr() < 0.001 ? new Vec3(1, 0, 0) : new Vec3(-line.z, 0, line.x).normalize();
         double progress = Math.min(1, b.age / (double) REACH_TICKS);
-        int n = Math.max(2, Math.min(40, (int) (line.length() / 0.4)));
+        // 区切りの数は固定。動くたびに部品が入れ替わって揺れて見えないようにする
+        int n = 24;
         Vec3[] path = new Vec3[n + 1];
         for (int i = 0; i <= n; i++) {
             double k = i / (double) n * progress;
-            double wave = Math.sin(k * n * 0.8 - b.age * 0.2) * 0.16 * Math.sin(Math.PI * k);
-            path[i] = ground(level, p, from.lerp(to, k).add(side.scale(wave)));
+            path[i] = ground(level, p, from.lerp(to, k));
             // 自分の足元は見ない。影が通る所の光を調べる
             if (k > 0.1 && level.getBrightness(LightLayer.BLOCK, BlockPos.containing(path[i])) >= TEAR_LIGHT) {
                 return path[i];
@@ -263,38 +263,33 @@ public final class ShadowArt {
         shapes.begin();
         for (int i = 0; i < n; i++) {
             double k = i / (double) n;
-            double width = 0.42 - 0.18 * Math.sin(Math.PI * k);
+            double width = 0.34 - 0.14 * Math.sin(Math.PI * k);
+            double next = 0.34 - 0.14 * Math.sin(Math.PI * (i + 1) / n);
             shapes.flat(level, path[i], path[i + 1], width, ShadowRegistry.DARK.get());
             for (int edge = -1; edge <= 1; edge += 2) {
-                double a = width / 2 + 0.05 + 0.07 * Math.sin(i * 1.7 + edge + b.age * 0.3);
-                double c = width / 2 + 0.05 + 0.07 * Math.sin((i + 1) * 1.7 + edge + b.age * 0.3);
-                Vec3 u = path[i].add(side.scale(a * edge)).add(0, 0.006, 0);
-                Vec3 v = path[i + 1].add(side.scale(c * edge)).add(0, 0.006, 0);
-                shapes.flat(level, u, v, 0.035, ShadowRegistry.RIM.get());
+                Vec3 u = path[i].add(side.scale((width / 2 + 0.015) * edge)).add(0, 0.006, 0);
+                Vec3 v = path[i + 1].add(side.scale((next / 2 + 0.015) * edge)).add(0, 0.006, 0);
+                shapes.flat(level, u, v, 0.025, ShadowRegistry.RIM.get());
             }
         }
         if (b.age >= REACH_TICKS) {
             Vec3 base = ground(level, b.target, to);
             double width = b.target.getBbWidth();
-            shapes.flatMark(level, base.add(0, 0.008, 0), width * 2.8, b.age * 0.02, ShadowRegistry.BLOB.get());
-            double rise = Math.min(1, (b.age - REACH_TICKS) / 8.0);
-            double height = b.target.getBbHeight() * 0.85 * rise;
-            for (int s = 0; s < 4; s++) {
-                Vec3 last = null;
-                Vec3 lastRim = null;
-                for (int i = 0; i <= 12; i++) {
-                    double k = i / 12.0;
-                    double angle = s * Math.PI / 2 + k * 4.2 + Math.sin(b.age * 0.09 + s) * 0.5;
-                    double r = width * 0.62 + 0.22 * (1 - k) * (1 - k) - 0.06 * k;
-                    Vec3 out = new Vec3(Math.cos(angle), 0, Math.sin(angle));
-                    Vec3 at = base.add(out.scale(r)).add(0, height * k * (s % 2 == 0 ? 1 : 0.75), 0);
-                    Vec3 rim = at.add(out.scale(0.07 * (1 - k * 0.7))).add(0, 0.03, 0);
-                    if (last != null && rise > 0.05) {
-                        shapes.seg(level, last, at, 0.14 * (1 - k * 0.75), ShadowRegistry.DARK.get());
-                        shapes.seg(level, lastRim, rim, 0.024 * (1 - k * 0.5), ShadowRegistry.RIM.get());
-                    }
-                    last = at;
-                    lastRim = rim;
+            shapes.flatMark(level, base.add(0, 0.008, 0), width * 2.4, 0, ShadowRegistry.BLOB.get());
+            // 体を締める影の輪。下から順に締まって、あとは動かない
+            double[] heights = {0.24, 0.56};
+            for (int ring = 0; ring < heights.length; ring++) {
+                double close = Math.min(1, Math.max(0, (b.age - REACH_TICKS - ring * 3) / 6.0));
+                if (close <= 0) continue;
+                double r = width * (1.2 - 0.6 * close);
+                Vec3 centre = base.add(0, b.target.getBbHeight() * heights[ring] * close, 0);
+                for (int i = 0; i < 16; i++) {
+                    double a0 = i * Math.PI / 8;
+                    double a1 = (i + 1) * Math.PI / 8;
+                    Vec3 u = centre.add(Math.cos(a0) * r, 0, Math.sin(a0) * r);
+                    Vec3 v = centre.add(Math.cos(a1) * r, 0, Math.sin(a1) * r);
+                    shapes.seg(level, u, v, 0.07, ShadowRegistry.DARK.get());
+                    shapes.seg(level, u.add(0, 0.045, 0), v.add(0, 0.045, 0), 0.018, ShadowRegistry.RIM.get());
                 }
             }
         }

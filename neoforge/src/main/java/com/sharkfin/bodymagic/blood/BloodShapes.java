@@ -69,6 +69,31 @@ public final class BloodShapes {
                 new Quaternionf().rotationY((float) Math.PI)));
     }
 
+    /**
+     * 人の形の部品。fromからtoまでの、幅width・奥行きdepthの箱を、体の向きyawにそろえて置く。
+     * 表示エンティティはanchorから動かさず、変形だけで動かすので、歩いても揺れない
+     */
+    public void limb(ServerLevel level, Vec3 anchor, Vec3 from, Vec3 to, double width, double depth, float yaw, Item item) {
+        Vec3 d = to.subtract(from);
+        double length = d.length();
+        if (length < 0.001) return;
+        Quaternionf facing = new Quaternionf().rotationY(-yaw);
+        Vector3f local = new Quaternionf(facing).conjugate()
+                .transform(new Vector3f((float) d.x, (float) d.y, (float) d.z)).normalize();
+        Quaternionf turn = new Quaternionf(facing).mul(new Quaternionf().rotationTo(new Vector3f(0, 0, 1), local));
+        Vector3f offset = turn.transform(new Vector3f(0, 0, (float) length / 2))
+                .add((float) (from.x - anchor.x), (float) (from.y - anchor.y), (float) (from.z - anchor.z));
+        place(level, anchor, item, new Transformation(offset, turn, new Vector3f((float) width, (float) depth, (float) length),
+                new Quaternionf().rotationY((float) Math.PI)));
+    }
+
+    /** anchorから動かさずに、posの地面に平らな丸い形を置く */
+    public void mark(ServerLevel level, Vec3 anchor, Vec3 pos, double size, Item item) {
+        place(level, anchor, item, new Transformation(
+                new Vector3f((float) (pos.x - anchor.x), (float) (pos.y - anchor.y), (float) (pos.z - anchor.z)),
+                new Quaternionf(), new Vector3f((float) size, 1, (float) size), new Quaternionf()));
+    }
+
     /** 地面に平らに置く丸い形 */
     public void flatMark(ServerLevel level, Vec3 pos, double size, double turn, Item item) {
         place(level, pos, item, new Transformation(new Vector3f(), new Quaternionf().rotationY((float) turn),

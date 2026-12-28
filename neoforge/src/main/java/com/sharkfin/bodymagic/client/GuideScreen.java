@@ -60,7 +60,8 @@ public final class GuideScreen extends Screen {
                 "X: 影潜り(暗い所で影が全部の時)",
                 "明るさが線より右なら縛りも分身も1つ",
                 "松明の近くを通ると影がちぎれる",
-                "ちぎれた影は暗い所で戻る"};
+                "ちぎれた影は暗い所で戻る",
+                "明るいほど影ゲージの上限が下がる"};
         for (int i = 0; i < shadow.length; i++) g.drawString(font, shadow[i], right, y + 13 + i * 11, TEXT);
 
         var a = BodyMagicClient.arsenal;

@@ -3,6 +3,7 @@ package com.sharkfin.bodymagic.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.sharkfin.bodymagic.Magic;
 import com.sharkfin.bodymagic.Net;
+import com.sharkfin.bodymagic.shadow.ShadowArt;
 import com.sharkfin.bodymagic.blood.BloodRegistry;
 import com.sharkfin.bodymagic.blood.Gauge;
 import net.minecraft.client.KeyMapping;
@@ -77,7 +78,7 @@ public final class BodyMagicClient {
         return until != null && until > System.currentTimeMillis();
     }
 
-    /** 影魔法の時のゲージ。紫が使える分、薄い灰色が貸している分、赤い線がちぎれた分 */
+    /** 影魔法の時のゲージ。紫が使える分、薄い灰色が貸している分、赤い線がちぎれた分、黄色が明るくて使えない分 */
     private static void shadowGauge(GuiGraphics g, Minecraft mc) {
         if (mc.player.isSpectator()) return;
         int x = g.guiWidth() / 2 - 91 - 44;
@@ -91,8 +92,14 @@ public final class BodyMagicClient {
             g.fill(x + 1, bottom - fill, x + 3, bottom, 0xFF5C3496);
             g.fill(x, bottom - fill, x + 8, bottom - fill + 1, 0xFF9A70E0);
         }
+        // 明るくて使えない分は、上を黄色にする
+        int shut = Math.round((bottom - top) * (100 - ShadowArt.cap(shadow.light())) / 100F);
+        if (shut > 0) {
+            g.fill(x, top, x + 8, top + shut, 0xFF6A5418);
+            g.fill(x, top + shut, x + 8, top + shut + 1, 0xFFFFC840);
+        }
         int torn = Math.round((bottom - top) * shadow.torn() / 100F);
-        for (int y = top; y < top + torn; y += 3) g.fill(x, y, x + 8, y + 1, 0xFFB03040);
+        for (int y = top + shut; y < Math.min(bottom, top + shut + torn); y += 3) g.fill(x, y, x + 8, y + 1, 0xFFB03040);
         g.drawCenteredString(mc.font, "影", x + 4, top - 11, 0x9A70E0);
         // 血が足りないと影魔法の時も体が重いので、文字だけ出す
         if (!mc.player.isCreative() && blood < Gauge.ANEMIA) g.drawCenteredString(mc.font, "貧血", x + 4, top - 22, 0xFF3040);

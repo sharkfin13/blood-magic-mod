@@ -292,7 +292,7 @@ public class Shoot {
             command(mc, "effect give @s minecraft:night_vision 999 0 true");
             command(mc, "tp @s ~ ~ ~ 0 12");
         }
-        if (t == 3180) command(mc, "summon minecraft:husk ~ ~ ~7 {Silent:1b,Rotation:[180f,0f]}");
+        if (t == 3180) command(mc, "summon minecraft:husk ~ ~ ~10 {Silent:1b,NoAI:1b,Rotation:[180f,0f]}");
         if (t == 3182) KeyMapping.click(mc.options.keyUse.getKey());
         if (t == 3186) shot(mc, "banner");
         if (t == 3190) mc.options.setCameraType(CameraType.FIRST_PERSON);
@@ -300,13 +300,11 @@ public class Shoot {
         if (t == 3196) shot(mc, "aim");
         if (t == 3198) mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
         if (t == 3200) key(mc, "key.bodymagic.trap");
-        if (t == 3204) shot(mc, "clone_rise");
-        if (t == 3206) command(mc, "tp @s ~-4 ~ ~-2 -35 22");
-        if (t == 3214) shot(mc, "clone");
-        // がくがくしないか、続けて撮って見比べる
-        if (t == 3222) shot(mc, "still_a");
-        if (t == 3223) shot(mc, "still_b");
-        if (t == 3224) shot(mc, "still_c");
+        if (t == 3202) command(mc, "tp @s ~-6 ~ ~4 -90 20");
+        if (t == 3206) shot(mc, "clone_rise");
+        if (t == 3216) shot(mc, "walk_a");
+        if (t == 3224) shot(mc, "walk_b");
+        if (t == 3232) shot(mc, "walk_c");
         if (t == 3260) shot(mc, "clone_lure");
         if (t == 3366) shot(mc, "clone_end");
         if (t == 3370) {

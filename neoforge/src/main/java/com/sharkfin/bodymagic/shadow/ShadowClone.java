@@ -17,7 +17,6 @@ import java.util.UUID;
 
 /** 影分身。宙返りや側転で敵のまわりを跳び回りながら、殴る蹴るで戦う */
 final class ShadowClone {
-    private static final int LIFE = 160;
     private static final int HITS = 5;
     private static final double RUN = 0.38;
     // ShadowCloneEntity.MOVES と同じ順番
@@ -31,6 +30,8 @@ final class ShadowClone {
     private final ShadowCloneEntity body;
     private float yaw;
     private int age;
+    private final int life;
+    private final float power;
     private int hits;
     private int move = RISE;
     private int time;
@@ -40,7 +41,9 @@ final class ShadowClone {
     private Vec3 to;
     private double height;
 
-    ShadowClone(ServerPlayer owner) {
+    ShadowClone(ServerPlayer owner, int life, float power) {
+        this.life = life;
+        this.power = power;
         level = owner.serverLevel();
         yaw = owner.getYRot();
         pos = place(owner);
@@ -65,7 +68,7 @@ final class ShadowClone {
 
     /** 消える時は true */
     boolean tick(ServerPlayer owner) {
-        if (++age > LIFE || hits >= HITS || owner.level() != level || body.isRemoved()) return true;
+        if (++age > life || hits >= HITS || owner.level() != level || body.isRemoved()) return true;
         Mob nearest = nearest(owner);
         act(nearest);
         attack(owner, nearest);
@@ -100,7 +103,7 @@ final class ShadowClone {
         if (damage == 0) return;
         // 続けて当たるように、直前の無敵時間を消す
         target.invulnerableTime = 0;
-        if (!target.hurt(level.damageSources().mobProjectile(body, owner), damage)) return;
+        if (!target.hurt(level.damageSources().mobProjectile(body, owner), damage * power)) return;
         ShadowShards.burst(level, target.position().add(0, target.getBbHeight() * 0.65, 0), 6);
         sound(damage >= 4 ? SoundEvents.PLAYER_ATTACK_KNOCKBACK : SoundEvents.PLAYER_ATTACK_STRONG, 1.0F, 0.8F);
     }
@@ -156,7 +159,7 @@ final class ShadowClone {
         Vec3 toward = forward();
         Vec3 there = target.position();
         if (far > 7) {
-            start(DASH, LIFE, pos, 0);
+            start(DASH, life, pos, 0);
         } else if (far > 3.8) {
             start(LEAP, 14, there.subtract(toward.scale(1.4)), 1.5);
         } else {

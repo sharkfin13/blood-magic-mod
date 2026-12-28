@@ -28,7 +28,10 @@ public final class ShadowStore {
     public static void register() {
         NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post event) -> {
             // 入り直した時や生き返った時にも表示がそろうように、時々送る
-            if (event.getEntity() instanceof ServerPlayer p && p.tickCount % 40 == 1) sync(p, load(p));
+            if (event.getEntity() instanceof ServerPlayer p && p.tickCount % 40 == 1) {
+                sync(p, load(p));
+                PacketDistributor.sendToPlayer(p, new Net.Style(style(p)));
+            }
         });
     }
 
@@ -55,6 +58,14 @@ public final class ShadowStore {
         sync(p, items);
         ShadowShards.burst(p.serverLevel(), p.position().add(0, 0.9, 0), 12);
         p.serverLevel().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.SCULK_BLOCK_PLACE, SoundSource.PLAYERS, 1.2F, 1.3F);
+    }
+
+    static int style(ServerPlayer p) {
+        return data(p).getInt("shadow_style");
+    }
+
+    static void style(ServerPlayer p, int value) {
+        data(p).putInt("shadow_style", value);
     }
 
     private static CompoundTag data(ServerPlayer p) {

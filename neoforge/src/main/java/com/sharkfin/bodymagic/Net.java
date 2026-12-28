@@ -171,6 +171,18 @@ public final class Net {
         }
     }
 
+    /** サーバー→クライアント。自分の影の型 */
+    public record Style(int style) implements CustomPacketPayload {
+        public static final Type<Style> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "style"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Style> CODEC =
+                StreamCodec.composite(ByteBufCodecs.VAR_INT, Style::style, Style::new);
+
+        @Override
+        public Type<Style> type() {
+            return TYPE;
+        }
+    }
+
     static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar("1");
         registrar.playToServer(Weapon.TYPE, Weapon.CODEC, (payload, context) -> {
@@ -179,7 +191,9 @@ public final class Net {
             else BloodForge.toggle(p);
         });
         registrar.playToServer(Select.TYPE, Select.CODEC, (payload, context) -> {
-            if (context.player() instanceof ServerPlayer p && Magic.get(p) == Magic.BLOOD) Mastery.cycle(p);
+            if (!(context.player() instanceof ServerPlayer p)) return;
+            if (Magic.get(p) == Magic.SHADOW) ShadowArt.cycleStyle(p);
+            else Mastery.cycle(p);
         });
         registrar.playToServer(Art.TYPE, Art.CODEC, (payload, context) -> {
             if (!(context.player() instanceof ServerPlayer p)) return;
@@ -198,6 +212,7 @@ public final class Net {
         registrar.playToClient(Aura.TYPE, Aura.CODEC,
                 (payload, context) -> BodyMagicClient.aura(payload.entityId(), payload.ticks()));
         registrar.playToClient(Stored.TYPE, Stored.CODEC, (payload, context) -> BodyMagicClient.stored(payload.items()));
+        registrar.playToClient(Style.TYPE, Style.CODEC, (payload, context) -> BodyMagicClient.style(payload.style()));
         registrar.playToClient(Current.TYPE, Current.CODEC, (payload, context) -> BodyMagicClient.magic(payload.magic()));
         registrar.playToClient(ShadowGauge.TYPE, ShadowGauge.CODEC,
                 (payload, context) -> BodyMagicClient.shadow(payload));

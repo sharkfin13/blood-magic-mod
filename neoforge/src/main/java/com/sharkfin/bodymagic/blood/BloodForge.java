@@ -115,6 +115,8 @@ public final class BloodForge {
     }
 
     public static final int FORGE_TICKS = 46;
+    /** 三人称はカメラが遠いので、一人称と同じくらいに見えるように大きくする */
+    private static final double BIG = 2.0;
     private static final int BITE = 12;
     private static final int PULL = 20;
 
@@ -256,11 +258,12 @@ public final class BloodForge {
         }
         // 渦は刃の通り道に巻く。handは実際に武器を握る位置
         Vec3 dir = up.add(forward.scale(0.3)).normalize();
-        BloodMotion.Frame frame = new BloodMotion.Frame(hand, dir, right.add(up.scale(0.6)).normalize(), forward, 1.0, 1.0);
+        BloodMotion.Frame frame = new BloodMotion.Frame(hand, dir, right.add(up.scale(0.6)).normalize(), forward, BIG, BIG);
         BloodMotion.draw(frame, t, (a, b, width, tone) -> shapes.seg(level, a, b, width, BloodRegistry.tone(tone)));
         // 本物の武器の形が、手元から伸びていく
         if (t >= BloodMotion.ERUPT && t < BloodMotion.HARD) {
-            float size = 0.8F * BloodMotion.grow(t);
+            // 大きく伸びてから、固まる瞬間に手に持つ大きさまで締まる
+            float size = 0.8F * BloodMotion.grow(t) * (float) (BIG - (BIG - 1.1) * ease(t, BloodMotion.HARD - 4, BloodMotion.HARD - 1));
             Quaternionf turn = new Quaternionf().rotationTo(new Vector3f(0, 1, 0),
                             new Vector3f((float) dir.x, (float) dir.y, (float) dir.z))
                     .rotateY(-yaw - (float) Math.PI / 2);

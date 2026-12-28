@@ -219,7 +219,7 @@ public class Shoot {
             command(mc, "tp @s ~ ~ ~ 0 10");
             command(mc, "bloodmagic gauge 100");
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-            mc.options.fov().set(45);
+            mc.options.fov().set(70);
         }
         if (t == 2710) weapon(mc);
         if (t > 2722 && t <= 2756 && t % 2 == 0) shot(mc, "forgeback_" + t);

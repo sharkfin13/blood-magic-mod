@@ -80,15 +80,18 @@ public final class BloodMotion {
         Vec3 a = f.bulge.cross(f.blade).normalize();
         Vec3 b = f.bulge.cross(a).normalize();
         double flicker = Math.floor(t * 0.8);
+        // 腕を走る血は、全体を大きくしても腕の大きさのまま
+        double size = Math.min(1.0, f.size);
+        double thick = Math.min(1.2, f.thick);
         for (int s = 0; s < 4; s++) {
             Vec3 last = f.hand;
             for (int i = 1; i <= 6; i++) {
                 double k = i / 6.0;
                 double angle = s * Math.PI / 2 + k * 3 + Math.sin(flicker + s + i * 2.3) * 1.2;
-                double r = (0.07 + 0.11 * Math.sin(i * 1.9 + flicker * 2 + s)) * f.size;
-                Vec3 at = f.hand.add(f.bulge.scale(-k * 0.42 * f.size))
+                double r = (0.07 + 0.11 * Math.sin(i * 1.9 + flicker * 2 + s)) * size;
+                Vec3 at = f.hand.add(f.bulge.scale(-k * 0.42 * size))
                         .add(a.scale(Math.cos(angle) * r)).add(b.scale(Math.sin(angle) * r));
-                sink.seg(last, at, 0.055 * (1 - k * 0.6) * f.thick * (1 - 0.6 * smooth((t - ERUPT) / 6.0)), i % 2 == 0 ? RED : DARK);
+                sink.seg(last, at, 0.055 * (1 - k * 0.6) * thick * (1 - 0.6 * smooth((t - ERUPT) / 6.0)), i % 2 == 0 ? RED : DARK);
                 last = at;
             }
         }

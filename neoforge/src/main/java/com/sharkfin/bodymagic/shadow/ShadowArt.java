@@ -401,7 +401,7 @@ public final class ShadowArt {
             double k = i / (double) n;
             Vec3 d = path[Math.min(n, i + 1)].subtract(path[Math.max(0, i - 1)]);
             side[i] = d.horizontalDistanceSqr() < 0.0001 ? new Vec3(1, 0, 0) : new Vec3(-d.z, 0, d.x).normalize();
-            double wave = Math.sin(k * 9 - s.dive * 0.4) * 0.22 * k;
+            double wave = Math.sin(k * 10 - s.dive * 0.4) * 0.42 * k;
             body[i] = ground(level, p, path[i].add(side[i].scale(wave)));
             width[i] = k < 0.18 ? 0.2 + 0.62 * (k / 0.18) : 0.82 * Math.pow(1 - (k - 0.18) / 0.82, 1.4) + 0.04;
         }

@@ -58,8 +58,9 @@ final class MagicHud {
                     diving || dark && s.free() >= 100 && s.cooldown() == 0, SHADOW_COLOR);
             // 縛っている残り時間
             if (s.bindLeft() > 0) {
-                int x = g.guiWidth() / 2 - 25;
-                int y = g.guiHeight() / 2 + 22;
+                // キャラに重ならないように、技の一覧のすぐ上に出す
+                int x = Math.max(2, g.guiWidth() / 2 - 91 - 48 - 50);
+                int y = g.guiHeight() - 46;
                 g.fill(x - 1, y - 1, x + 51, y + 3, 0xC0000000);
                 g.fill(x, y, x + s.bindLeft() / 2, y + 2, 0xFF9A70E0);
             }

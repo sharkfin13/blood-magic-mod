@@ -1,5 +1,6 @@
 package com.sharkfin.bodymagic.blood;
 
+import com.sharkfin.bodymagic.BodyMagic;
 import com.sharkfin.bodymagic.Net;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -100,6 +101,14 @@ public final class BloodForge {
             return;
         }
         if (FORGING.containsKey(p.getUUID())) return;
+        // 切り替えの石を持ったままでも作れるように、石は空いている場所へよける
+        if (p.getMainHandItem().is(BodyMagic.STONE.get())) {
+            int free = inv.getFreeSlot();
+            if (free >= 0) {
+                inv.setItem(free, p.getMainHandItem().copy());
+                inv.setItem(inv.selected, ItemStack.EMPTY);
+            }
+        }
         if (!p.getMainHandItem().isEmpty()) {
             p.displayClientMessage(Component.literal("手が空いていないと噛めない").withStyle(style -> style.withColor(0xFF6070)), true);
             return;

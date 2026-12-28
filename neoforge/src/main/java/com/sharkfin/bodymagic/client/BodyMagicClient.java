@@ -161,6 +161,7 @@ public final class BodyMagicClient {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player != null && hidden(mc.player.getId())) event.setCanceled(true);
         });
+        ShadowClimb.register();
         Updater.register();
     }
 

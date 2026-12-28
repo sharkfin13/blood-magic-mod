@@ -343,7 +343,19 @@ public class Shoot {
         if (t == 3424) key(mc, "key.bodymagic.detonate");
         if (t == 3427) shot(mc, "dive_end");
         if (t == 3450) shot(mc, "after");
-        if (t == 3460) mc.stop();
+        // 壁と天井を移動できるか
+        if (t == 3455) command(mc, "tp @s 100 -60 100 0 0");
+        if (t == 3465) command(mc, "fill 96 -60 104 104 -55 104 stone");
+        if (t == 3466) command(mc, "fill 96 -55 96 104 -55 103 stone");
+        if (t == 3640) key(mc, "key.bodymagic.detonate");
+        if (t == 3646) mc.options.keyUp.setDown(true);
+        if (t == 3660) shot(mc, "climb_wall");
+        if (t == 3660 || t == 3674 || t == 3695 || t == 3710) report(mc, "climb_" + t);
+        if (t == 3680) command(mc, "tp @s ~ ~ ~ 180 10");
+        if (t == 3692) shot(mc, "climb_roof");
+        if (t == 3700) mc.options.keyUp.setDown(false);
+        if (t == 3712) shot(mc, "climb_hang");
+        if (t == 3740) mc.stop();
     }
 
     /** 敵の体力と血ゲージをログに出す */
@@ -354,7 +366,7 @@ public class Shoot {
             var husks = player.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class,
                     player.getBoundingBox().inflate(30)).stream().map(h -> h.getHealth()).toList();
             var data = player.getPersistentData().getCompound("PlayerPersisted").getCompound("bodymagic");
-            System.out.println("[shoot] " + when + " husk=" + husks + " data=" + data
+            System.out.println("[shoot] " + when + " pos=" + player.position() + " husk=" + husks + " data=" + data
                     + " items=" + player.getInventory().items.stream().filter(i -> !i.isEmpty()).toList()
                     + " main=" + player.getMainHandItem() + ":" + player.getMainHandItem().getDamageValue()
                     + " off=" + player.getOffhandItem() + ":" + player.getOffhandItem().getDamageValue()

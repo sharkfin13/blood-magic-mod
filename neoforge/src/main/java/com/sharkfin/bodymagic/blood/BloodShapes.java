@@ -2,12 +2,14 @@ package com.sharkfin.bodymagic.blood;
 
 import com.mojang.math.Transformation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix3f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -27,6 +29,23 @@ public final class BloodShapes {
     /** ゲームが落ちた時などに残った立体かどうか */
     static boolean leftover(Entity entity) {
         return entity.getTags().contains(TAG) && !LIVE.contains(entity.getUUID());
+    }
+
+    /** 指定すると、その人にしか見えない */
+    private UUID only;
+
+    public void only(UUID viewer) {
+        only = viewer;
+    }
+
+    private static Display.ItemDisplay create(ServerLevel level, UUID viewer) {
+        if (viewer == null) return new Display.ItemDisplay(EntityType.ITEM_DISPLAY, level);
+        return new Display.ItemDisplay(EntityType.ITEM_DISPLAY, level) {
+            @Override
+            public boolean broadcastToPlayer(ServerPlayer player) {
+                return player.getUUID().equals(viewer);
+            }
+        };
     }
 
     public void begin() {
@@ -62,6 +81,25 @@ public final class BloodShapes {
         if (length < 0.001 || width < 0.001) return;
         Quaternionf turn = new Quaternionf().rotationTo(new Vector3f(0, 0, 1),
                 new Vector3f((float) d.x, (float) d.y, (float) d.z).normalize());
+        a = a.subtract(d.scale(0.18));
+        length *= 1.36;
+        Vector3f offset = turn.transform(new Vector3f(0, 0, (float) length / 2));
+        place(level, a, item, new Transformation(offset, turn, new Vector3f((float) width, 0.012F, (float) length),
+                new Quaternionf().rotationY((float) Math.PI)));
+    }
+
+    /** 面の向きnormalに貼りつく、aからbまでの平たい筋。壁や天井にも使う */
+    public void stick(ServerLevel level, Vec3 a, Vec3 b, Vec3 normal, double width, Item item) {
+        Vec3 d = b.subtract(a);
+        double length = d.length();
+        if (length < 0.001 || width < 0.001) return;
+        Vector3f z = new Vector3f((float) d.x, (float) d.y, (float) d.z).normalize();
+        Vector3f y = new Vector3f((float) normal.x, (float) normal.y, (float) normal.z);
+        y.sub(new Vector3f(z).mul(y.dot(z)));
+        if (y.lengthSquared() < 1.0E-4F) y.set(z.y, z.z, z.x);
+        y.normalize();
+        Vector3f x = new Vector3f(y).cross(z);
+        Quaternionf turn = new Quaternionf().setFromNormalized(new Matrix3f(x, y, z));
         a = a.subtract(d.scale(0.18));
         length *= 1.36;
         Vector3f offset = turn.transform(new Vector3f(0, 0, (float) length / 2));
@@ -115,7 +153,7 @@ public final class BloodShapes {
     private void place(ServerLevel level, Vec3 pos, Item item, Transformation transformation) {
         boolean fresh = used >= parts.size();
         if (fresh) {
-            Display.ItemDisplay created = new Display.ItemDisplay(EntityType.ITEM_DISPLAY, level);
+            Display.ItemDisplay created = create(level, only);
             created.addTag(TAG);
             parts.add(created);
             items.add(null);

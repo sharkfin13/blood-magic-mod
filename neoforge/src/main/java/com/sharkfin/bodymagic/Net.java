@@ -6,14 +6,18 @@ import com.sharkfin.bodymagic.blood.Mastery;
 import com.sharkfin.bodymagic.client.BodyMagicClient;
 import com.sharkfin.bodymagic.client.ForgeAnim;
 import com.sharkfin.bodymagic.shadow.ShadowArt;
+import com.sharkfin.bodymagic.shadow.ShadowStore;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+
+import java.util.List;
 
 public final class Net {
     /** クライアント→サーバー。血の武器を作る/戻す */
@@ -131,6 +135,42 @@ public final class Net {
         }
     }
 
+    /** クライアント→サーバー。影の力(0: しまう/取り出す、1: 影の槍、2: 分身を纏う) */
+    public record Power(int id, int arg) implements CustomPacketPayload {
+        public static final Type<Power> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "power"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Power> CODEC =
+                StreamCodec.composite(ByteBufCodecs.VAR_INT, Power::id, ByteBufCodecs.VAR_INT, Power::arg, Power::new);
+
+        @Override
+        public Type<Power> type() {
+            return TYPE;
+        }
+    }
+
+    /** サーバー→クライアント。影を纏っている人と、残り時間 */
+    public record Aura(int entityId, int ticks) implements CustomPacketPayload {
+        public static final Type<Aura> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "aura"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Aura> CODEC =
+                StreamCodec.composite(ByteBufCodecs.VAR_INT, Aura::entityId, ByteBufCodecs.VAR_INT, Aura::ticks, Aura::new);
+
+        @Override
+        public Type<Aura> type() {
+            return TYPE;
+        }
+    }
+
+    /** サーバー→クライアント。影にしまっている物 */
+    public record Stored(List<ItemStack> items) implements CustomPacketPayload {
+        public static final Type<Stored> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "stored"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Stored> CODEC =
+                StreamCodec.composite(ItemStack.OPTIONAL_LIST_STREAM_CODEC, Stored::items, Stored::new);
+
+        @Override
+        public Type<Stored> type() {
+            return TYPE;
+        }
+    }
+
     static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar("1");
         registrar.playToServer(Weapon.TYPE, Weapon.CODEC, (payload, context) -> {
@@ -149,6 +189,15 @@ public final class Net {
             } else if (payload.id() == 0) Arts.trap(p);
             else Arts.detonate(p);
         });
+        registrar.playToServer(Power.TYPE, Power.CODEC, (payload, context) -> {
+            if (!(context.player() instanceof ServerPlayer p) || Magic.get(p) != Magic.SHADOW) return;
+            if (payload.id() == 0) ShadowStore.use(p);
+            else if (payload.id() == 1) ShadowArt.spear(p);
+            else ShadowArt.absorb(p, payload.arg());
+        });
+        registrar.playToClient(Aura.TYPE, Aura.CODEC,
+                (payload, context) -> BodyMagicClient.aura(payload.entityId(), payload.ticks()));
+        registrar.playToClient(Stored.TYPE, Stored.CODEC, (payload, context) -> BodyMagicClient.stored(payload.items()));
         registrar.playToClient(Current.TYPE, Current.CODEC, (payload, context) -> BodyMagicClient.magic(payload.magic()));
         registrar.playToClient(ShadowGauge.TYPE, ShadowGauge.CODEC,
                 (payload, context) -> BodyMagicClient.shadow(payload));

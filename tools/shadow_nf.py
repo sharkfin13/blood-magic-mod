@@ -21,6 +21,14 @@ for name, mtl, glow in [('shadow_dark', 'shadow_tube', False), ('shadow_rim', 's
         json.dump({'loader': 'neoforge:obj', 'model': f'bodymagic:models/item/{name}.obj', 'flip_v': True,
                    'textures': {'blood': tex, 'particle': tex}}, f)
 
+# 影の槍は血のとげと同じ形
+spike = open(OUT + '/models/item/blood_spike.obj').read()
+with open(OUT + '/models/item/shadow_spike.obj', 'w') as f:
+    f.write(spike.replace('mtllib blood_tube.mtl', 'mtllib shadow_tube.mtl'))
+with open(OUT + '/models/item/shadow_spike.json', 'w') as f:
+    json.dump({'loader': 'neoforge:obj', 'model': 'bodymagic:models/item/shadow_spike.obj', 'flip_v': True,
+               'textures': {'blood': 'bodymagic:item/shadow_dark', 'particle': 'bodymagic:item/shadow_dark'}}, f)
+
 # 地面の影: ふちが揺らいだ丸
 rng = random.Random(11)
 waves = [(k, rng.random() * math.tau, rng.random() * 0.06) for k in range(3, 10)]

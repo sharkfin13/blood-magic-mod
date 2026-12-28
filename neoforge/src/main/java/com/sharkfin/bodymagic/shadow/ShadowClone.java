@@ -237,6 +237,10 @@ final class ShadowClone {
         level.playSound(null, pos.x, pos.y, pos.z, event, SoundSource.PLAYERS, volume, pitch);
     }
 
+    int id() {
+        return body.getId();
+    }
+
     void remove() {
         body.discard();
     }

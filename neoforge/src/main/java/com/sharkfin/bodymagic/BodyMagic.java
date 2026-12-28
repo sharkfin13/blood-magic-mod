@@ -12,6 +12,7 @@ import com.sharkfin.bodymagic.blood.Mastery;
 import com.sharkfin.bodymagic.client.BodyMagicClient;
 import com.sharkfin.bodymagic.shadow.ShadowArt;
 import com.sharkfin.bodymagic.shadow.ShadowRegistry;
+import com.sharkfin.bodymagic.shadow.ShadowStore;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SwordItem;
@@ -55,6 +56,7 @@ public class BodyMagic {
         Arts.register();
         Impact.register();
         ShadowArt.register();
+        ShadowStore.register();
         Magic.register();
         if (FMLEnvironment.dist == Dist.CLIENT) BodyMagicClient.register(bus);
     }

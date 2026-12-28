@@ -43,7 +43,7 @@ public class Shoot {
         }
         // 手引きを開いている間は時間を進めずに、撮って閉じる
         if (mc.screen instanceof com.sharkfin.bodymagic.client.GuideScreen) {
-            if (++guide == 20) shot(mc, t > 3900 ? "guide_shadow" : "guide");
+            if (++guide == 20) shot(mc, t > 4900 ? "guide_change" : t > 3900 ? "guide_shadow" : "guide");
             if (guide == 30) {
                 mc.setScreen(null);
                 guide = 0;
@@ -52,6 +52,59 @@ public class Shoot {
         }
         if (mc.player == null || mc.level == null || mc.screen != null) return;
         t++;
+        // 今回は変血の確認だけ撮る
+        if (t == 61) t = 5000;
+        if (t == 5005) {
+            command(mc, "time set day");
+            command(mc, "gamerule doMobSpawning false");
+            command(mc, "gamerule doMobLoot false");
+            command(mc, "kill @e[type=!player]");
+            command(mc, "gamemode survival");
+            command(mc, "tp @s 0 -60 0 0 14");
+            command(mc, "bloodmagic gauge 100");
+            mc.options.fov().set(60);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        }
+        if (t == 5030) command(mc, "summon minecraft:husk 1.5 -60 6 {Silent:1b,NoAI:1b,Rotation:[180f,0f],Health:100f,attributes:[{id:\"minecraft:generic.max_health\",base:100}]}");
+        if (t == 5058) shot(mc, "hard_hud");
+        if (t == 5060) mc.options.keyShift.setDown(true);
+        if (t == 5070) key(mc, "key.bodymagic.select");
+        if (t == 5076) mc.options.keyShift.setDown(false);
+        if (t == 5090) command(mc, "tp @s 0 -60 0 facing 1.5 -59.4 6");
+        if (t == 5096) shot(mc, "change_hud");
+        if (t == 5100) weapon(mc);
+        if (t == 5103) shot(mc, "throw_hot");
+        if (t == 5112 || t == 5130) shot(mc, "burn_" + t);
+        if (t == 5135) report(mc, "hot");
+        if (t == 5140) key(mc, "key.bodymagic.select");
+        if (t == 5150) weapon(mc);
+        if (t == 5158 || t == 5160) shot(mc, "shock_" + t);
+        if (t == 5180) report(mc, "shock");
+        if (t == 5185) weapon(mc);
+        if (t == 5205) shot(mc, "frozen");
+        if (t == 5210) key(mc, "key.bodymagic.select");
+        if (t == 5220) key(mc, "key.bodymagic.detonate");
+        if (t == 5224) shot(mc, "flip");
+        if (t == 5240) report(mc, "flip");
+        if (t == 5245) {
+            command(mc, "kill @e[type=husk]");
+            command(mc, "bloodmagic gauge 100");
+            command(mc, "tp @s 20 -60 0 0 30");
+        }
+        if (t == 5265) key(mc, "key.bodymagic.trap");
+        if (t == 5290) shot(mc, "pool_hot");
+        if (t == 5295) command(mc, "summon minecraft:husk 20 -60 2.6 {Silent:1b,NoAI:1b,Rotation:[180f,0f],Health:100f,attributes:[{id:\"minecraft:generic.max_health\",base:100}]}");
+        if (t == 5325) shot(mc, "pool_hit");
+        if (t == 5330) report(mc, "pool");
+        if (t == 5335) {
+            command(mc, "kill @e[type=husk]");
+            command(mc, "tp @s 40 -60 0 0 30");
+            key(mc, "key.bodymagic.select");
+        }
+        if (t == 5355) key(mc, "key.bodymagic.trap");
+        if (t == 5380) shot(mc, "pool_cold");
+        if (t == 5385) key(mc, "key.bodymagic.guide");
+        if (t == 5400) mc.stop();
         if (t == 60) {
             command(mc, "time set day");
             command(mc, "gamerule doMobSpawning false");

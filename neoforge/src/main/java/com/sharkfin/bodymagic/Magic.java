@@ -1,0 +1,55 @@
+package com.sharkfin.bodymagic;
+
+import com.sharkfin.bodymagic.shadow.ShadowArt;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/** 今使っている魔法(血か影)。切り替えの石で変えて、Vキーはその魔法の技になる */
+public final class Magic {
+    public static final int BLOOD = 0, SHADOW = 1;
+
+    public static int get(ServerPlayer p) {
+        return p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getInt("bodymagic_magic");
+    }
+
+    public static void toggle(ServerPlayer p) {
+        if (!p.isAlive() || p.isSpectator()) return;
+        int next = get(p) == BLOOD ? SHADOW : BLOOD;
+        // 死んでも残る場所に覚えておく
+        CompoundTag kept = p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
+        kept.putInt("bodymagic_magic", next);
+        p.getPersistentData().put(Player.PERSISTED_NBT_TAG, kept);
+        // 影を伸ばしたまま血に切り替えると呼び戻せなくなるので、ここで戻す
+        if (next == BLOOD) ShadowArt.recall(p);
+        p.displayClientMessage(Component.literal(next == SHADOW ? "影魔法に切り替えた" : "血魔法に切り替えた"), true);
+        p.level().playSound(null, p.getX(), p.getY(), p.getZ(),
+                next == SHADOW ? SoundEvents.SCULK_CLICKING : SoundEvents.HONEY_BLOCK_SLIDE, SoundSource.PLAYERS, 1, 0.8F);
+        sync(p);
+    }
+
+    private static void sync(ServerPlayer p) {
+        PacketDistributor.sendToPlayer(p, new Net.Current(get(p)));
+    }
+
+    static void register() {
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
+            if (!(event.getEntity() instanceof ServerPlayer p)) return;
+            sync(p);
+            // 最初の1回だけ、切り替えの石を渡す
+            CompoundTag kept = p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
+            if (kept.getBoolean("bodymagic_stone")) return;
+            kept.putBoolean("bodymagic_stone", true);
+            p.getPersistentData().put(Player.PERSISTED_NBT_TAG, kept);
+            ItemStack stone = new ItemStack(BodyMagic.STONE.get());
+            if (!p.getInventory().add(stone)) p.drop(stone, false);
+        });
+    }
+}

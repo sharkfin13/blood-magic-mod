@@ -1,6 +1,7 @@
 package com.sharkfin.bodymagic.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.sharkfin.bodymagic.Magic;
 import com.sharkfin.bodymagic.Net;
 import com.sharkfin.bodymagic.blood.BloodRegistry;
 import com.sharkfin.bodymagic.blood.Gauge;
@@ -33,8 +34,12 @@ public final class BodyMagicClient {
             GLFW.GLFW_KEY_Z, "key.category.bodymagic.blood");
     private static final KeyMapping DETONATE = new KeyMapping("key.bodymagic.detonate", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_X, "key.category.bodymagic.blood");
-    private static final KeyMapping BIND = new KeyMapping("key.bodymagic.shadow", InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_H, "key.category.bodymagic.shadow");
+    /** 今使っている魔法(サーバーから届く) */
+    private static int magic = Magic.BLOOD;
+
+    public static void magic(int value) {
+        magic = value;
+    }
     /** サーバーから届いた影の持ち分 */
     private static int shadowFree = 100;
     private static int shadowTorn;
@@ -44,10 +49,10 @@ public final class BodyMagicClient {
         shadowTorn = torn;
     }
 
-    /** 血ゲージの左に影の持ち分。紫が使える分、薄い灰色が貸している分、赤い線がちぎれた分 */
+    /** 影魔法の時のゲージ。紫が使える分、薄い灰色が貸している分、赤い線がちぎれた分 */
     private static void shadowGauge(GuiGraphics g, Minecraft mc) {
         if (mc.player.isSpectator()) return;
-        int x = g.guiWidth() / 2 - 91 - 62;
+        int x = g.guiWidth() / 2 - 91 - 44;
         int bottom = g.guiHeight() - 3;
         int top = bottom - 42;
         g.fill(x - 1, top - 1, x + 9, bottom + 1, 0xFF000000);
@@ -61,6 +66,8 @@ public final class BodyMagicClient {
         int torn = Math.round((bottom - top) * shadowTorn / 100F);
         for (int y = top; y < top + torn; y += 3) g.fill(x, y, x + 8, y + 1, 0xFFB03040);
         g.drawCenteredString(mc.font, "影", x + 4, top - 11, 0x9A70E0);
+        // 血が足りないと影魔法の時も体が重いので、文字だけ出す
+        if (!mc.player.isCreative() && blood < Gauge.ANEMIA) g.drawCenteredString(mc.font, "貧血", x + 4, top - 22, 0xFF3040);
     }
 
     /** 作る間だけ通常モードにしたので、終わったら戻す */
@@ -100,7 +107,6 @@ public final class BodyMagicClient {
             event.register(SELECT);
             event.register(TRAP);
             event.register(DETONATE);
-            event.register(BIND);
         });
         bus.addListener((RegisterParticleProvidersEvent event) -> event.registerSpriteSet(BloodRegistry.DROP.get(),
                 sprites -> (type, level, x, y, z, xd, yd, zd) -> DropParticle.create(level, x, y, z, sprites)));
@@ -128,7 +134,6 @@ public final class BodyMagicClient {
         while (SELECT.consumeClick()) PacketDistributor.sendToServer(new Net.Select(0));
         while (TRAP.consumeClick()) PacketDistributor.sendToServer(new Net.Art(0));
         while (DETONATE.consumeClick()) PacketDistributor.sendToServer(new Net.Art(1));
-        while (BIND.consumeClick()) PacketDistributor.sendToServer(new Net.Art(2));
         // 戦闘モードの体の動きには噛む動きがないので、作る間だけ通常モードで見せる
         LocalPlayerPatch patch = EpicFightCapabilities.getEntityPatch(mc.player, LocalPlayerPatch.class);
         if (patch == null) return;
@@ -159,8 +164,8 @@ public final class BodyMagicClient {
         if (mc.player == null || mc.options.hideGui) return;
         int w = g.guiWidth();
         int h = g.guiHeight();
-        gauge(g, mc);
-        shadowGauge(g, mc);
+        if (magic == Magic.SHADOW) shadowGauge(g, mc);
+        else gauge(g, mc);
         float t = ForgeAnim.time(mc.player.getId());
         if (t > 16 && t < 38) {
             int a = (int) (Math.min(1F, (t - 16) / 20F) * 70);

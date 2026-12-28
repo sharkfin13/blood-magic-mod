@@ -36,3 +36,20 @@ blob.save(OUT + '/textures/item/shadow_blob.png')
 model = open(OUT + '/models/item/blood_splat.json').read()
 with open(OUT + '/models/item/shadow_blob.json', 'w') as f:
     f.write(model.replace('blood_splat', 'shadow_blob'))
+
+# 切り替えの石: 左が血の赤、右が影の紫のひし形
+stone = Image.new('RGBA', (32, 32))
+for x in range(32):
+    for y in range(32):
+        dx, dy = x + 0.5 - 16, y + 0.5 - 16
+        d = abs(dx) / 11 + abs(dy) / 15
+        if d <= 1:
+            color = (168, 12, 32) if dx < 0 else (78, 44, 140)
+            if d > 0.8:
+                color = (16, 8, 14)
+            elif dx + dy < -5 and d < 0.62:
+                color = tuple(min(255, c + 70) for c in color)
+            stone.putpixel((x, y), color + (255,))
+stone.save(OUT + '/textures/item/magic_stone.png')
+with open(OUT + '/models/item/magic_stone.json', 'w') as f:
+    json.dump({'parent': 'minecraft:item/generated', 'textures': {'layer0': 'bodymagic:item/magic_stone'}}, f)

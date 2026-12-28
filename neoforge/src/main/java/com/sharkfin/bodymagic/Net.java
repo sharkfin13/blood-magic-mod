@@ -65,6 +65,18 @@ public final class Net {
         }
     }
 
+    /** サーバー→クライアント。自分が今使っている魔法 */
+    public record Current(int magic) implements CustomPacketPayload {
+        public static final Type<Current> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "current"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Current> CODEC =
+                StreamCodec.composite(ByteBufCodecs.VAR_INT, Current::magic, Current::new);
+
+        @Override
+        public Type<Current> type() {
+            return TYPE;
+        }
+    }
+
     /** サーバー→クライアント。自分の影の持ち分(使える分と、ちぎれた分) */
     public record ShadowGauge(int free, int torn) implements CustomPacketPayload {
         public static final Type<ShadowGauge> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "shadow_gauge"));
@@ -78,7 +90,7 @@ public final class Net {
         }
     }
 
-    /** クライアント→サーバー。技(0 = 血の罠、1 = 起爆、2 = 影縛り) */
+    /** クライアント→サーバー。技(0 = 血の罠、1 = 起爆) */
     public record Art(int id) implements CustomPacketPayload {
         public static final Type<Art> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "art"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Art> CODEC =
@@ -93,17 +105,20 @@ public final class Net {
     static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar("1");
         registrar.playToServer(Weapon.TYPE, Weapon.CODEC, (payload, context) -> {
-            if (context.player() instanceof ServerPlayer p) BloodForge.toggle(p);
+            if (!(context.player() instanceof ServerPlayer p)) return;
+            if (Magic.get(p) == Magic.SHADOW) ShadowArt.bind(p);
+            else BloodForge.toggle(p);
         });
         registrar.playToServer(Select.TYPE, Select.CODEC, (payload, context) -> {
-            if (context.player() instanceof ServerPlayer p) Mastery.cycle(p);
+            if (context.player() instanceof ServerPlayer p && Magic.get(p) == Magic.BLOOD) Mastery.cycle(p);
         });
         registrar.playToServer(Art.TYPE, Art.CODEC, (payload, context) -> {
             if (!(context.player() instanceof ServerPlayer p)) return;
+            if (Magic.get(p) != Magic.BLOOD) return;
             if (payload.id() == 0) Arts.trap(p);
-            else if (payload.id() == 1) Arts.detonate(p);
-            else ShadowArt.bind(p);
+            else Arts.detonate(p);
         });
+        registrar.playToClient(Current.TYPE, Current.CODEC, (payload, context) -> BodyMagicClient.magic(payload.magic()));
         registrar.playToClient(ShadowGauge.TYPE, ShadowGauge.CODEC,
                 (payload, context) -> BodyMagicClient.shadow(payload.free(), payload.torn()));
         registrar.playToClient(Forging.TYPE, Forging.CODEC, (payload, context) -> ForgeAnim.start(payload.entityId(), payload.blade()));

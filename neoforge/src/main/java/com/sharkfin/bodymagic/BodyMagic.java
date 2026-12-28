@@ -32,6 +32,9 @@ public class BodyMagic {
     public static final DeferredItem<Item> BOTTLE =
             ITEMS.registerItem("blood_bottle", BloodBottle::new, new Item.Properties().stacksTo(16));
 
+    public static final DeferredItem<Item> STONE =
+            ITEMS.registerItem("magic_stone", MagicStone::new, new Item.Properties().stacksTo(1));
+
     /** 血の刃の型ごとのアイテム。振り方はエピックファイト(data/.../capabilities/weapons) */
     static {
         for (Blade b : Blade.values()) {
@@ -52,6 +55,7 @@ public class BodyMagic {
         Arts.register();
         Impact.register();
         ShadowArt.register();
+        Magic.register();
         if (FMLEnvironment.dist == Dist.CLIENT) BodyMagicClient.register(bus);
     }
 
@@ -59,5 +63,6 @@ public class BodyMagic {
         if (event.getTabKey() != CreativeModeTabs.COMBAT) return;
         for (Blade b : Blade.values()) event.accept(b.item.get());
         event.accept(BOTTLE.get());
+        event.accept(STONE.get());
     }
 }

@@ -141,9 +141,15 @@ public final class ShadowArt {
             say(p, "影を伸ばす相手がいない");
             return;
         }
+        recall(p);
+        sound(p.serverLevel(), p.position(), SoundEvents.SCULK_BLOCK_BREAK, 1.2F, 0.5F);
+    }
+
+    /** 伸ばしている影を全部戻す */
+    public static void recall(ServerPlayer p) {
+        Shadow s = shadow(p);
         s.binds.forEach(b -> b.shapes.clear());
         s.binds.clear();
-        sound(p.serverLevel(), p.position(), SoundEvents.SCULK_BLOCK_BREAK, 1.2F, 0.5F);
     }
 
     /** 視線の先の生き物。少しずれていても当たるようにする */

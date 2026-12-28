@@ -15,15 +15,15 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
-/** 影分身。宙返りや側転で敵のまわりを跳び回って、引きつける */
+/** 影分身。宙返りや側転で敵のまわりを跳び回りながら、殴る蹴るで戦う */
 final class ShadowClone {
     private static final int LIFE = 160;
     private static final int HITS = 5;
     private static final double RUN = 0.38;
     // ShadowCloneEntity.MOVES と同じ順番
-    private static final int RISE = 0, READY = 1, DASH = 2, LEAP = 3, BACKFLIP = 4, CARTWHEEL = 5, OVER = 6, KICK = 7;
+    private static final int RISE = 0, READY = 1, DASH = 2, LEAP = 3, BACKFLIP = 4, CARTWHEEL = 5, OVER = 6, KICK = 7, STRIKE = 8;
     /** 敵がいる時の技の順番 */
-    private static final int[] COMBO = {KICK, BACKFLIP, LEAP, CARTWHEEL, OVER, KICK, BACKFLIP, OVER};
+    private static final int[] COMBO = {STRIKE, KICK, BACKFLIP, LEAP, STRIKE, OVER, CARTWHEEL, KICK};
 
     final Set<UUID> lured = new HashSet<>();
     final ServerLevel level;
@@ -68,6 +68,7 @@ final class ShadowClone {
         if (++age > LIFE || hits >= HITS || owner.level() != level || body.isRemoved()) return true;
         Mob nearest = nearest(owner);
         act(nearest);
+        attack(owner, nearest);
         body.setPos(pos.x, pos.y, pos.z);
         body.setYRot(yaw);
         for (Mob mob : level.getEntitiesOfClass(Mob.class, new AABB(pos, pos).inflate(12, 5, 12))) {
@@ -84,6 +85,24 @@ final class ShadowClone {
             }
         }
         return false;
+    }
+
+    /** 技の当たる瞬間に、近くの敵へダメージを入れる。倒した敵は持ち主の手柄になる */
+    private void attack(ServerPlayer owner, Mob target) {
+        if (target == null || flat(target) > target.getBbWidth() / 2 + 1.9 || Math.abs(target.getY() - pos.y) > 3.5) return;
+        float damage = switch (move) {
+            case STRIKE -> time == 3 || time == 7 ? 3 : time == 12 ? 4 : 0;
+            case KICK -> time == 6 ? 6 : 0;
+            case LEAP -> time == 11 ? 5 : 0;
+            case OVER -> time == 8 ? 5 : 0;
+            default -> 0;
+        };
+        if (damage == 0) return;
+        // 続けて当たるように、直前の無敵時間を消す
+        target.invulnerableTime = 0;
+        if (!target.hurt(level.damageSources().mobProjectile(body, owner), damage)) return;
+        ShadowShards.burst(level, target.position().add(0, target.getBbHeight() * 0.65, 0), 6);
+        sound(damage >= 4 ? SoundEvents.PLAYER_ATTACK_KNOCKBACK : SoundEvents.PLAYER_ATTACK_STRONG, 1.0F, 0.8F);
     }
 
     private Mob nearest(ServerPlayer owner) {
@@ -141,19 +160,13 @@ final class ShadowClone {
         } else if (far > 3.8) {
             start(LEAP, 14, there.subtract(toward.scale(1.4)), 1.5);
         } else {
-            int m = COMBO[combo++ % COMBO.length];
-            if (move == READY || move == DASH || move == RISE || combo % 3 != 0) {
-                switch (m) {
-                    case KICK -> start(KICK, 12, there.subtract(toward.scale(1.2)), 0.6);
-                    case BACKFLIP -> start(BACKFLIP, 14, pos.subtract(toward.scale(2.4)), 1.5);
-                    case LEAP -> start(LEAP, 14, there.subtract(toward.scale(1.3)), 1.6);
-                    case CARTWHEEL -> start(CARTWHEEL, 14, pos.add(side().scale(combo % 2 == 0 ? 2.2 : -2.2)), 0.15);
-                    default -> start(OVER, 16, there.add(toward.scale(1.6)), target.getBbHeight() + 1.0);
-                }
-            } else {
-                // 時々、低く構えて間を作る
-                combo--;
-                start(READY, 7, pos, 0);
+            switch (COMBO[combo++ % COMBO.length]) {
+                case STRIKE -> start(STRIKE, 15, there.subtract(toward.scale(1.1)), 0);
+                case KICK -> start(KICK, 12, there.subtract(toward.scale(1.2)), 0.6);
+                case BACKFLIP -> start(BACKFLIP, 12, pos.subtract(toward.scale(2.0)), 1.4);
+                case LEAP -> start(LEAP, 14, there.subtract(toward.scale(1.2)), 1.6);
+                case CARTWHEEL -> start(CARTWHEEL, 12, pos.add(side().scale(combo % 2 == 0 ? 2.0 : -2.0)), 0.15);
+                default -> start(OVER, 16, there.add(toward.scale(1.5)), target.getBbHeight() + 1.0);
             }
         }
     }

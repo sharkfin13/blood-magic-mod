@@ -120,6 +120,20 @@ animations = {
     'over': anim(0.8, [(0.0, turn(crouch)), (0.14, turn(layout, 50, 40)), (0.28, turn(tuck, 140, 140)),
                        (0.42, turn(star, 200, 230)), (0.55, turn(tuck, 290, 320)),
                        (0.66, turn(crouch, 360, 360)), (0.8, turn(stance, 360, 360))]),
+    # 右、左、突き上げの3連打
+    'strike': anim(0.75, [
+        (0.0, stance),
+        (0.15, p(-3, torso=(18, 34, 0), head=(-12, -26, 0), armR=(-95, 0, 8), foreR=(-4, 0, 0),
+                 armL=(30, 0, -28), foreL=(-95, 0, 0), legR=(20, 0, 10), shinR=(30, 0, 0),
+                 legL=(-52, 0, -10), shinL=(62, 0, 0), scarf=(16, -16, 0), scarf2=(0, -18, 0))),
+        (0.35, p(-3, torso=(18, -34, 0), head=(-12, 26, 0), armR=(30, 0, 28), foreR=(-95, 0, 0),
+                 armL=(-95, 0, -8), foreL=(-4, 0, 0), legR=(-52, 0, 10), shinR=(62, 0, 0),
+                 legL=(20, 0, -10), shinL=(30, 0, 0), scarf=(16, 16, 0), scarf2=(0, 18, 0))),
+        (0.47, dict(crouch, armR=(30, 0, 20), foreR=(-100, 0, 0))),
+        (0.6, p(3, torso=(-16, 28, 0), head=(-14, -20, 0), armR=(-168, 0, 10), foreR=(-10, 0, 0),
+                armL=(20, 0, -40), foreL=(-70, 0, 0), legR=(16, 0, 8), shinR=(24, 0, 0),
+                legL=(-60, 0, -8), shinL=(90, 0, 0), scarf=(30, 0, 0), scarf2=(20, 0, 0))),
+        (0.75, stance)]),
     # 回し蹴り(旋風脚)
     'kick': anim(0.6, [(0.0, turn(stance))] + [
         (t, turn(p(1, torso=(-24, 0, 0), head=(8, 0, 0), armR=(0, 0, 100), armL=(-30, 0, -80),

@@ -292,7 +292,7 @@ public class Shoot {
             command(mc, "effect give @s minecraft:night_vision 999 0 true");
             command(mc, "tp @s ~ ~ ~ 0 12");
         }
-        if (t == 3180) command(mc, "summon minecraft:husk ~ ~ ~10 {Silent:1b,NoAI:1b,Rotation:[180f,0f]}");
+        if (t == 3180) command(mc, "summon minecraft:husk ~ ~ ~10 {Silent:1b,NoAI:1b,Rotation:[180f,0f],Health:100f,attributes:[{id:\"minecraft:generic.max_health\",base:100}]}");
         if (t == 3182) KeyMapping.click(mc.options.keyUse.getKey());
         if (t == 3186) shot(mc, "banner");
         if (t == 3190) mc.options.setCameraType(CameraType.FIRST_PERSON);
@@ -316,6 +316,8 @@ public class Shoot {
         if (t == 3252) shot(mc, "acro_12");
         if (t == 3256) shot(mc, "acro_13");
         if (t == 3260) shot(mc, "clone_lure");
+        if (t == 3198) report(mc, "clone_before");
+        if (t == 3366) report(mc, "clone_after");
         if (t == 3366) shot(mc, "clone_end");
         if (t == 3370) {
             command(mc, "kill @e[type=husk]");

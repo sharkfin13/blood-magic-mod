@@ -18,7 +18,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 /** 影分身の姿。動かすのはサーバー側の ShadowClone で、ここは見た目だけ */
 public class ShadowCloneEntity extends Entity implements GeoEntity {
     /** 動きの種類。順番は ShadowClone の定数と同じ */
-    private static final String[] MOVES = {"rise", "ready", "run", "leap", "backflip", "cartwheel", "over", "kick"};
+    private static final String[] MOVES = {"rise", "ready", "run", "leap", "backflip", "cartwheel", "over", "kick", "strike"};
     /** 下位8ビットが動き、その上が通し番号(同じ動きを続けて出すため) */
     private static final EntityDataAccessor<Integer> ACTION =
             SynchedEntityData.defineId(ShadowCloneEntity.class, EntityDataSerializers.INT);

@@ -56,7 +56,7 @@ public final class GuideScreen extends Screen {
         g.drawString(font, "影魔法(影は貸すだけ)", right, y, SHADOW);
         String[] shadow = {
                 "V: 狙った相手を縛る / 呼び戻す",
-                "Z: 影分身で敵を引きつける",
+                "Z: 影分身が敵を引きつけて戦う",
                 "X: 影潜り(暗い所で影が全部の時)",
                 "明るさが線より右なら縛りも分身も1つ",
                 "松明の近くを通ると影がちぎれる",

@@ -7,11 +7,15 @@ import com.sharkfin.bodymagic.blood.Gauge;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -72,7 +76,15 @@ public final class BodyMagicClient {
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick());
         NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeCameraAngles event) -> quake(event));
         NeoForge.EVENT_BUS.addListener((RenderGuiEvent.Post event) -> hud(event.getGuiGraphics()));
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (RenderLivingEvent.Pre<?, ?> event) -> faceForward(event.getEntity()));
         Updater.register();
+    }
+
+    /** 作っている間は体を顔と同じ向きにする(上から見た時に腕と血がずれないように) */
+    private static void faceForward(LivingEntity entity) {
+        if (!(entity instanceof Player) || ForgeAnim.time(entity.getId()) < 0) return;
+        entity.yBodyRot = entity.yHeadRot;
+        entity.yBodyRotO = entity.yHeadRotO;
     }
 
     private static void tick() {

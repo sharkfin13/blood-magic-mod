@@ -221,7 +221,16 @@ public class Shoot {
         }
         if (t == 2710) weapon(mc);
         if (t > 2722 && t <= 2756 && t % 2 == 0) shot(mc, "forgeback_" + t);
-        if (t == 2770) mc.stop();
+        // 上から見下ろして、体と違う向きを向いた状態で作る
+        if (t == 2780) {
+            command(mc, "clear @s");
+            command(mc, "tp @s ~ ~ ~ 0 10");
+            command(mc, "bloodmagic gauge 100");
+        }
+        if (t == 2830) command(mc, "tp @s ~ ~ ~ 45 65");
+        if (t == 2850) weapon(mc);
+        if (t > 2860 && t <= 2896 && t % 4 == 0) shot(mc, "forgetop_" + t);
+        if (t == 2910) mc.stop();
     }
 
     /** 敵の体力と血ゲージをログに出す */

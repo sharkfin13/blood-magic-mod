@@ -184,6 +184,8 @@ public final class BloodForge {
         BloodShapes weapon = f.weapon;
         weapon.begin();
         ServerLevel level = p.serverLevel();
+        // 体の向きも顔に合わせる
+        p.setYBodyRot(p.getYRot());
         float yaw = p.getYRot() * ((float) Math.PI / 180F);
         Vec3 forward = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
         Vec3 right = new Vec3(-forward.z, 0, forward.x);

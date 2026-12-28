@@ -51,6 +51,8 @@ public final class Mastery {
     }
 
     static boolean unlocked(ServerPlayer p, Blade b) {
+        // クリエイティブでは全部の型を作れる
+        if (p.isCreative()) return true;
         CompoundTag d = data(p);
         return d.getInt("hits") >= b.hits && d.getInt("kills") >= b.kills && d.getInt("blood") >= b.blood;
     }

@@ -54,8 +54,8 @@ final class MagicHud {
             status(g, mc, dark ? "暗い(大技OK)" : "明るい", dark ? SHADOW_COLOR : 0xFFD060);
             line(g, mc, 1, BodyMagicClient.WEAPON, "縛る", s.free() >= 30 && (dark || binds == 0), SHADOW_COLOR);
             line(g, mc, 2, BodyMagicClient.TRAP, "分身", s.free() >= 50 && (dark || clones == 0), SHADOW_COLOR);
-            line(g, mc, 3, BodyMagicClient.DETONATE, s.wait() > 0 ? "潜り " + s.wait() + "秒" : "潜り",
-                    diving || dark && s.free() >= 100 && s.wait() == 0, SHADOW_COLOR);
+            line(g, mc, 3, BodyMagicClient.DETONATE, s.cooldown() > 0 ? "潜り " + s.cooldown() + "秒" : "潜り",
+                    diving || dark && s.free() >= 100 && s.cooldown() == 0, SHADOW_COLOR);
             // 縛っている残り時間
             if (s.bindLeft() > 0) {
                 int x = g.guiWidth() / 2 - 25;

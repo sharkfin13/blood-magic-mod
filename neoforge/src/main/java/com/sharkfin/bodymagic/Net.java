@@ -78,12 +78,12 @@ public final class Net {
     }
 
     /** サーバー→クライアント。自分の影の持ち分(使える分と、ちぎれた分) */
-    public record ShadowGauge(int free, int torn, int dark, int held, int wait, int bindLeft) implements CustomPacketPayload {
+    public record ShadowGauge(int free, int torn, int dark, int held, int cooldown, int bindLeft) implements CustomPacketPayload {
         public static final Type<ShadowGauge> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "shadow_gauge"));
         public static final StreamCodec<RegistryFriendlyByteBuf, ShadowGauge> CODEC =
                 StreamCodec.composite(ByteBufCodecs.VAR_INT, ShadowGauge::free,
                         ByteBufCodecs.VAR_INT, ShadowGauge::torn, ByteBufCodecs.VAR_INT, ShadowGauge::dark,
-                        ByteBufCodecs.VAR_INT, ShadowGauge::held, ByteBufCodecs.VAR_INT, ShadowGauge::wait,
+                        ByteBufCodecs.VAR_INT, ShadowGauge::held, ByteBufCodecs.VAR_INT, ShadowGauge::cooldown,
                         ByteBufCodecs.VAR_INT, ShadowGauge::bindLeft, ShadowGauge::new);
 
         @Override

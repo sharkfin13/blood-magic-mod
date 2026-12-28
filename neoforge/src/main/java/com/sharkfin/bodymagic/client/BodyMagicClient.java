@@ -4,6 +4,8 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.sharkfin.bodymagic.Magic;
 import com.sharkfin.bodymagic.Net;
 import com.sharkfin.bodymagic.shadow.ShadowArt;
+import com.sharkfin.bodymagic.shadow.ShadowRegistry;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import com.sharkfin.bodymagic.blood.BloodRegistry;
 import com.sharkfin.bodymagic.blood.Gauge;
 import net.minecraft.client.KeyMapping;
@@ -137,6 +139,8 @@ public final class BodyMagicClient {
     }
 
     public static void register(IEventBus bus) {
+        bus.addListener((EntityRenderersEvent.RegisterRenderers event) ->
+                event.registerEntityRenderer(ShadowRegistry.CLONE.get(), ShadowCloneRenderer::new));
         bus.addListener((RegisterKeyMappingsEvent event) -> {
             event.register(WEAPON);
             event.register(SELECT);

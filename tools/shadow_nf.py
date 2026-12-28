@@ -53,3 +53,4 @@ for x in range(32):
 stone.save(OUT + '/textures/item/magic_stone.png')
 with open(OUT + '/models/item/magic_stone.json', 'w') as f:
     json.dump({'parent': 'minecraft:item/generated', 'textures': {'layer0': 'bodymagic:item/magic_stone'}}, f)
+import clone_nf  # noqa: E402,F401 (影分身のモデルと動き)

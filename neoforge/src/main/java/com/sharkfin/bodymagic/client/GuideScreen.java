@@ -2,6 +2,7 @@ package com.sharkfin.bodymagic.client;
 
 import com.sharkfin.bodymagic.Magic;
 import com.sharkfin.bodymagic.blood.Blade;
+import com.sharkfin.bodymagic.shadow.ShadowStyle;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -47,10 +48,9 @@ public final class GuideScreen extends Screen {
         if (BodyMagicClient.magic == Magic.SHADOW) {
             g.drawString(font, "影魔法(影は貸すだけ。技が終われば戻る)", x, y, SHADOW);
             String[] shadow = {
-                    "V: 狙った相手を縛る / 呼び戻す",
-                    "Z: 影分身が敵を引きつけて戦う",
-                    "分身を右クリック: 影を纏って20秒強くなる",
-                    "G: 影の槍。暗い所では地面を走って何本も突き上げる",
+                    "V: 狙った相手を縛る / 呼び戻す   Z: 影分身が戦う",
+                    "分身を右クリック: 影を纏って強くなる",
+                    "N: 影の槍。暗い所では地面を走って何本も突き上げる",
                     "X: 影潜り(暗い所で影が全部の時)",
                     "潜ると壁と天井も進める(下向きで下り、しゃがむと離れる)",
                     "潜ったまま殴ると不意打ちで重い一撃",
@@ -58,7 +58,15 @@ public final class GuideScreen extends Screen {
                     "明るさが線より右なら縛りも分身も1つ",
                     "明るいほど影ゲージの上限が下がる",
                     "松明の近くを通ると影がちぎれる。暗い所で戻る"};
-            for (int i = 0; i < shadow.length; i++) g.drawString(font, shadow[i], x, y + 14 + i * 13, TEXT);
+            for (int i = 0; i < shadow.length; i++) g.drawString(font, shadow[i], x, y + 13 + i * 10, TEXT);
+            int row = y + 13 + shadow.length * 10 + 6;
+            g.drawString(font, "型(Bで切り替え)", x, row, SHADOW);
+            for (ShadowStyle style : ShadowStyle.values()) {
+                row += 11;
+                boolean now = style == BodyMagicClient.style;
+                g.drawString(font, style.label, x, row, now ? SHADOW : DIM);
+                g.drawString(font, style.summary, x + 48, row, now ? TEXT : DIM);
+            }
             return;
         }
         g.drawString(font, "血魔法(血ゲージを使う)", x, y, BLOOD);

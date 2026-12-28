@@ -5,6 +5,7 @@ import com.sharkfin.bodymagic.Magic;
 import com.sharkfin.bodymagic.Net;
 import com.sharkfin.bodymagic.shadow.ShadowArt;
 import com.sharkfin.bodymagic.shadow.ShadowRegistry;
+import com.sharkfin.bodymagic.shadow.ShadowStyle;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import com.sharkfin.bodymagic.blood.BloodRegistry;
 import com.sharkfin.bodymagic.blood.Gauge;
@@ -47,7 +48,7 @@ public final class BodyMagicClient {
     static final KeyMapping STORE = new KeyMapping("key.bodymagic.store", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_C, "key.category.bodymagic.blood");
     static final KeyMapping SPEAR = new KeyMapping("key.bodymagic.spear", InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_G, "key.category.bodymagic.blood");
+            GLFW.GLFW_KEY_N, "key.category.bodymagic.blood");
 
     /** 影を纏っている人と、その終わりの時刻 */
     static final Map<Integer, Long> AURAS = new HashMap<>();
@@ -55,6 +56,12 @@ public final class BodyMagicClient {
     public static void aura(int entityId, int ticks) {
         if (ticks <= 0) AURAS.remove(entityId);
         else AURAS.put(entityId, System.currentTimeMillis() + ticks * 50L);
+    }
+
+    static ShadowStyle style = ShadowStyle.BIND;
+
+    public static void style(int value) {
+        style = ShadowStyle.of(value);
     }
 
     /** 影にしまっている物 */

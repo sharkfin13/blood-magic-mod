@@ -52,15 +52,17 @@ final class MagicHud {
             int clones = s.held() % 10;
             boolean dark = s.light() <= 7;
             light(g, mc, s.light());
-            line(g, mc, 1, BodyMagicClient.WEAPON, "縛る", s.free() >= 30 && (dark || binds == 0), SHADOW_COLOR);
-            line(g, mc, 2, BodyMagicClient.TRAP, "分身", s.free() >= 50 && (dark || clones == 0), SHADOW_COLOR);
+            var style = BodyMagicClient.style;
+            status(g, mc, -20, "型: " + style.label, SHADOW_COLOR);
+            line(g, mc, 1, BodyMagicClient.WEAPON, "縛る", s.free() >= style.bindCost && (dark || binds == 0), SHADOW_COLOR);
+            line(g, mc, 2, BodyMagicClient.TRAP, "分身", s.free() >= style.cloneCost && (dark || clones == 0), SHADOW_COLOR);
             line(g, mc, 3, BodyMagicClient.DETONATE, s.cooldown() > 0 ? "潜り " + s.cooldown() + "秒" : "潜り",
                     diving || dark && s.free() >= 100 && s.cooldown() == 0, SHADOW_COLOR);
             // 縛っている残り時間
             if (s.bindLeft() > 0) {
                 // キャラに重ならないように、技の一覧のすぐ上に出す
                 int x = Math.max(2, g.guiWidth() / 2 - 91 - 48 - 50);
-                int y = g.guiHeight() - 62;
+                int y = g.guiHeight() - 70;
                 g.fill(x - 1, y - 1, x + 51, y + 3, 0xC0000000);
                 g.fill(x, y, x + s.bindLeft() / 2, y + 2, 0xFF9A70E0);
             }
@@ -80,7 +82,7 @@ final class MagicHud {
             var a = BodyMagicClient.arsenal;
             Blade blade = Blade.values()[Math.floorMod(a.selected(), Blade.values().length)];
             int blood = BodyMagicClient.blood;
-            status(g, mc, "次: " + blade.label, BLOOD_COLOR);
+            status(g, mc, 0, "次: " + blade.label, BLOOD_COLOR);
             line(g, mc, 1, BodyMagicClient.WEAPON, "刃", creative || blood >= blade.cost, BLOOD_COLOR);
             line(g, mc, 2, BodyMagicClient.TRAP, "罠", creative || blood >= 15, BLOOD_COLOR);
             line(g, mc, 3, BodyMagicClient.DETONATE, "起爆", creative || blood >= 10, BLOOD_COLOR);
@@ -105,7 +107,7 @@ final class MagicHud {
         boolean dark = level <= 7;
         int right = g.guiWidth() / 2 - 91 - 48;
         int x = Math.max(2, right - 62);
-        int y = g.guiHeight() - 94;
+        int y = g.guiHeight() - 104;
         g.fill(x - 3, y - 3, x + 65, y + 19, 0x90000000);
         g.drawString(mc.font, "明るさ", x, y, 0xD8CCB0);
         String state = dark ? "暗い" : "明るい";
@@ -116,9 +118,9 @@ final class MagicHud {
         g.fill(x + 32, y + 9, x + 33, y + 18, 0xFFD8CCB0);
     }
 
-    private static void status(GuiGraphics g, Minecraft mc, String text, int color) {
+    private static void status(GuiGraphics g, Minecraft mc, int lift, String text, int color) {
         int right = g.guiWidth() / 2 - 91 - 48;
-        int y = g.guiHeight() - 40;
+        int y = g.guiHeight() - 40 + lift;
         int x = Math.max(2, right - mc.font.width(text));
         g.fill(x - 2, y - 1, x + mc.font.width(text) + 2, y + 9, 0x90000000);
         g.drawString(mc.font, text, x, y, color);
@@ -142,7 +144,7 @@ final class MagicHud {
             }
         }
         if (!found) return;
-        boolean can = free >= 30 && (dark || binds == 0);
+        boolean can = free >= BodyMagicClient.style.bindCost && (dark || binds == 0);
         int color = can ? 0xFFB490F0 : 0xFF6A6672;
         int cx = g.guiWidth() / 2;
         int cy = g.guiHeight() / 2;

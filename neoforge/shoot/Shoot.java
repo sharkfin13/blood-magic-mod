@@ -361,7 +361,7 @@ public class Shoot {
         if (t == 3748) {
             for (KeyMapping k : mc.options.keyMappings) {
                 String n = k.getKey().getName();
-                if (n.equals("key.keyboard.c") || n.equals("key.keyboard.g")) System.out.println("[shoot] bound " + n + " " + k.getName());
+                if (n.equals("key.keyboard.c") || n.equals("key.keyboard.n") || n.equals("key.keyboard.b")) System.out.println("[shoot] bound " + n + " " + k.getName());
             }
         }
         if (t == 3760) key(mc, "key.bodymagic.trap");
@@ -387,7 +387,22 @@ public class Shoot {
         if (t == 3956) shot(mc, "stored");
         if (t == 3958) key(mc, "key.bodymagic.store");
         if (t == 3975) report(mc, "taken");
-        if (t == 3990) mc.stop();
+        // 型の切り替えと手引き
+        if (t == 3980) key(mc, "key.bodymagic.select");
+        if (t == 3992) shot(mc, "style");
+        if (t == 3994) key(mc, "key.bodymagic.guide");
+        if (t == 4006) shot(mc, "guide_shadow");
+        if (t == 4008) mc.setScreen(null);
+        // 影の槍を横から見る
+        if (t == 4012) command(mc, "kill @e[type=husk]");
+        if (t == 4014) command(mc, "tp @s 240 -60 200 0 25");
+        if (t == 4018) command(mc, "summon minecraft:husk 244 -60 205 {Silent:1b,NoAI:1b,Health:100f,attributes:[{id:\"minecraft:generic.max_health\",base:100}]}");
+        if (t == 4030) command(mc, "tp @s 240 -60 200 facing 244 -59 205");
+        if (t == 4060) key(mc, "key.bodymagic.spear");
+        if (t == 4063) command(mc, "tp @s 236 -60 207 -105 15");
+        if (t == 4067) shot(mc, "spear_side");
+        if (t == 4072) shot(mc, "spear_side2");
+        if (t == 4090) mc.stop();
     }
 
     /** 敵の体力と血ゲージをログに出す */

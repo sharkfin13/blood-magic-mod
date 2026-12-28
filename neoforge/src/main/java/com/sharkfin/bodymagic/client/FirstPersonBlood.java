@@ -65,7 +65,7 @@ public final class FirstPersonBlood {
             pose.translate(at.x, at.y, at.z);
             pose.mulPose(new Quaternionf().rotationTo(new Vector3f(0, 1, 0),
                     new Vector3f((float) DIR.x, (float) DIR.y, (float) DIR.z))
-                    .rotateY((float) -Math.PI / 2));
+                    .rotateY(-0.35F)); // 刃の平らな面をこちらに向ける(横からだと線にしか見えない)
             pose.scale(size, size, size);
             renderer.renderItem(player, weapon, ItemDisplayContext.NONE, false, pose, collector, light);
             pose.popPose();

@@ -240,14 +240,17 @@ public class Shoot {
             command(mc, "effect give @s minecraft:night_vision 999 0 true");
             command(mc, "tp @s ~ ~ ~ 0 10");
         }
-        if (t == 2940) command(mc, "summon minecraft:husk ~ ~ ~6 {Silent:1b,Rotation:[180f,0f]}");
-        if (t == 2942) command(mc, "summon minecraft:husk ~3 ~ ~6 {Silent:1b,Rotation:[180f,0f]}");
+        if (t == 2940) command(mc, "summon minecraft:husk ~ ~ ~6 {Silent:1b,NoAI:1b,Rotation:[180f,0f]}");
+        if (t == 2942) command(mc, "summon minecraft:husk ~3 ~ ~6 {Silent:1b,NoAI:1b,Rotation:[180f,0f]}");
         if (t == 2946) command(mc, "item replace entity @s weapon.mainhand with bodymagic:magic_stone");
         if (t == 2950) KeyMapping.click(mc.options.keyUse.getKey());
         if (t == 2955) weapon(mc);
         if (t == 2959 || t == 2963 || t == 2975) shot(mc, "shadow_" + t);
+        if (t == 2976) command(mc, "tp @s ~ ~ ~ 60 35");
+        if (t == 2979) shot(mc, "shadow_side");
         if (t == 2980) command(mc, "tp @s ~ ~ ~ -27 10");
         if (t == 2985) weapon(mc);
+        if (t == 2992) command(mc, "tp @s ~ ~ ~ 60 35");
         if (t == 3005) shot(mc, "shadow_two");
         if (t == 3006) command(mc, "effect clear @s minecraft:night_vision");
         if (t == 3012) shot(mc, "shadow_night");
@@ -264,9 +267,11 @@ public class Shoot {
             command(mc, "time set day");
             command(mc, "effect clear @s");
         }
-        if (t == 3090) command(mc, "summon minecraft:husk ~ ~ ~5 {Silent:1b,Rotation:[180f,0f]}");
-        if (t == 3092) command(mc, "summon minecraft:husk ~3 ~ ~5 {Silent:1b,Rotation:[180f,0f]}");
+        if (t == 3090) command(mc, "summon minecraft:husk ~ ~ ~5 {Silent:1b,NoAI:1b,Rotation:[180f,0f]}");
+        if (t == 3092) command(mc, "summon minecraft:husk ~3 ~ ~5 {Silent:1b,NoAI:1b,Rotation:[180f,0f]}");
         if (t == 3105) weapon(mc);
+        if (t == 3115) command(mc, "tp @s ~ ~ ~ 60 35");
+        if (t == 3122) shot(mc, "shadow_day_side");
         if (t == 3125) command(mc, "tp @s ~ ~ ~ -31 10");
         if (t == 3130) weapon(mc);
         if (t == 3140) shot(mc, "shadow_day");

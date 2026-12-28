@@ -34,6 +34,7 @@ public final class BloodShapes {
     }
 
     private final List<Item> items = new ArrayList<>();
+    private final List<Transformation> last = new ArrayList<>();
 
     /** aからbまでの、太さwidthの血 */
     public void seg(ServerLevel level, Vec3 a, Vec3 b, double width, Item blood) {
@@ -100,6 +101,13 @@ public final class BloodShapes {
             items.set(used, item);
             part.setItemStack(new ItemStack(item));
         }
+        // 形も場所も前と同じなら何も送らない。送り直すと動いて見えることがある
+        if (!fresh && pos.equals(part.position()) && transformation.equals(last.get(used))) {
+            used++;
+            return;
+        }
+        if (fresh) last.add(transformation);
+        else last.set(used, transformation);
         used++;
         part.setPos(pos.x, pos.y, pos.z);
         part.setTransformationInterpolationDuration(fresh ? 0 : 2);
@@ -117,6 +125,7 @@ public final class BloodShapes {
         while (parts.size() > used) {
             Entity part = parts.removeLast();
             items.removeLast();
+            last.removeLast();
             LIVE.remove(part.getUUID());
             part.discard();
         }

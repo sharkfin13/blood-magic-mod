@@ -31,10 +31,19 @@ final class ShadowClone {
 
     ShadowClone(ServerPlayer owner) {
         level = owner.serverLevel();
-        pos = owner.position();
         double yaw = Math.toRadians(owner.getYRot());
         side = new Vec3(Math.cos(yaw), 0, Math.sin(yaw));
         front = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
+        pos = place(owner);
+    }
+
+    /** 自分と重なると、体がはみ出してちらつく。前、左右の順に空いている所を探す */
+    private Vec3 place(ServerPlayer owner) {
+        for (Vec3 offset : new Vec3[]{front.scale(1.6), side.scale(1.4), side.scale(-1.4), front.scale(-1.4)}) {
+            Vec3 at = owner.position().add(offset);
+            if (level.noCollision(owner.getBoundingBox().move(offset))) return at;
+        }
+        return owner.position();
     }
 
     /** 消える時は true */

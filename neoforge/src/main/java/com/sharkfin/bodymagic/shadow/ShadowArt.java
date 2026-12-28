@@ -74,6 +74,9 @@ public final class ShadowArt {
         /** 潜っている時間。潜っていなければ -1 */
         int dive = -1;
         int wait;
+        /** 潜っている間に通った場所。新しい順 */
+        final List<Vec3> trail = new ArrayList<>();
+        Vec3 heading = new Vec3(0, 0, 1);
         String sent = "";
 
         int free() {
@@ -227,6 +230,9 @@ public final class ShadowArt {
             return;
         }
         s.dive = 0;
+        s.trail.clear();
+        double yaw = Math.toRadians(p.getYRot());
+        s.heading = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
         for (Mob mob : p.level().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(24))) {
             if (mob.getTarget() == p) mob.setTarget(null);
         }
@@ -335,25 +341,91 @@ public final class ShadowArt {
         s.pool.begin();
         Vec3 feet = ground(level, p, p.position());
         if (s.dive >= 0) {
-            // 潜っている間は、大きな影だまりが動く
-            s.pool.flatMark(level, feet.add(0, 0.004, 0), 2.1, 0, ShadowRegistry.BLOB.get());
-            for (int i = 0; i < 20; i++) {
-                double a0 = i * Math.PI / 10;
-                double a1 = (i + 1) * Math.PI / 10;
-                s.pool.flat(level, feet.add(Math.cos(a0) * 0.72, 0.012, Math.sin(a0) * 0.72),
-                        feet.add(Math.cos(a1) * 0.72, 0.012, Math.sin(a1) * 0.72), 0.03, ShadowRegistry.RIM.get());
-            }
+            serpent(p.serverLevel(), p, s);
         } else if (s.free() < TOTAL) {
             s.pool.flatMark(level, feet.add(0, 0.004, 0), 0.25 + 1.5 * s.free() / TOTAL, 0, ShadowRegistry.BLOB.get());
         }
         s.pool.end();
         int bindLeft = s.binds.isEmpty() ? 0 : Math.max(0, 100 - s.binds.get(0).age * 100 / BIND_TICKS);
-        Net.ShadowGauge now = new Net.ShadowGauge(s.free(), s.torn, dark(p) ? 1 : 0,
+        Net.ShadowGauge now = new Net.ShadowGauge(s.free(), s.torn, p.level().getMaxLocalRawBrightness(p.blockPosition()),
                 s.dive >= 0 ? 100 : s.binds.size() * 10 + s.clones.size(), (s.wait + 19) / 20, bindLeft);
         String key = now.toString();
         if (!key.equals(s.sent)) {
             s.sent = key;
             PacketDistributor.sendToPlayer(p, now);
+        }
+    }
+
+    /** 潜っている影。頭がとがって、通った跡に尾がうねりながら残る */
+    private static void serpent(ServerLevel level, ServerPlayer p, Shadow s) {
+        Vec3 here = p.position();
+        if (s.trail.isEmpty() || s.trail.get(0).distanceToSqr(here) > 0.01) {
+            if (!s.trail.isEmpty()) {
+                Vec3 step = here.subtract(s.trail.get(0));
+                if (step.horizontalDistanceSqr() > 0.001) s.heading = new Vec3(step.x, 0, step.z).normalize();
+            }
+            s.trail.add(0, here);
+        } else if (s.trail.size() > 1) {
+            // 止まっていると尾が縮んでいく
+            s.trail.remove(s.trail.size() - 1);
+        }
+        if (s.trail.size() > 40) s.trail.remove(s.trail.size() - 1);
+
+        // 頭から尾までを同じ長さで区切り直す。止まっていても後ろへ細長く伸ばす
+        List<Vec3> line = new ArrayList<>();
+        line.add(here.add(s.heading.scale(0.55)));
+        line.addAll(s.trail);
+        Vec3 end = line.get(line.size() - 1);
+        line.add(end.subtract(s.heading.scale(1.5)));
+        int n = 22;
+        double total = 0;
+        for (int i = 1; i < line.size(); i++) total += line.get(i).distanceTo(line.get(i - 1));
+        double length = Math.min(3.6, total);
+        Vec3[] path = new Vec3[n + 1];
+        int seg = 1;
+        double walked = 0;
+        for (int i = 0; i <= n; i++) {
+            double want = length * i / n;
+            while (seg < line.size() - 1 && walked + line.get(seg).distanceTo(line.get(seg - 1)) < want) {
+                walked += line.get(seg).distanceTo(line.get(seg - 1));
+                seg++;
+            }
+            double span = line.get(seg).distanceTo(line.get(seg - 1));
+            double k = span < 0.001 ? 0 : Math.min(1, (want - walked) / span);
+            path[i] = line.get(seg - 1).lerp(line.get(seg), k);
+        }
+        Vec3[] side = new Vec3[n + 1];
+        Vec3[] body = new Vec3[n + 1];
+        double[] width = new double[n + 1];
+        for (int i = 0; i <= n; i++) {
+            double k = i / (double) n;
+            Vec3 d = path[Math.min(n, i + 1)].subtract(path[Math.max(0, i - 1)]);
+            side[i] = d.horizontalDistanceSqr() < 0.0001 ? new Vec3(1, 0, 0) : new Vec3(-d.z, 0, d.x).normalize();
+            double wave = Math.sin(k * 9 - s.dive * 0.4) * 0.22 * k;
+            body[i] = ground(level, p, path[i].add(side[i].scale(wave)));
+            width[i] = k < 0.18 ? 0.2 + 0.62 * (k / 0.18) : 0.82 * Math.pow(1 - (k - 0.18) / 0.82, 1.4) + 0.04;
+        }
+        for (int i = 0; i < n; i++) {
+            double w = (width[i] + width[i + 1]) / 2;
+            s.pool.flat(level, body[i].add(0, 0.002 + i * 0.0001, 0), body[i + 1].add(0, 0.002 + i * 0.0001, 0), w, ShadowRegistry.DARK.get());
+            for (int edge = -1; edge <= 1; edge += 2) {
+                s.pool.flat(level, body[i].add(side[i].scale(width[i] / 2 * edge)).add(0, 0.012, 0),
+                        body[i + 1].add(side[i + 1].scale(width[i + 1] / 2 * edge)).add(0, 0.012, 0), 0.028,
+                        ShadowRegistry.RIM.get());
+            }
+        }
+        // 体から離れて流れる、細い筋
+        for (int edge = -1; edge <= 1; edge += 2) {
+            Vec3 before = null;
+            for (int i = 4; i <= n; i += 2) {
+                double k = i / (double) n;
+                double out = width[i] / 2 + 0.1 + 0.16 * Math.sin(k * 11 - s.dive * 0.5 + edge * 1.7);
+                Vec3 at = body[i].add(side[i].scale(out * edge)).add(0, 0.008, 0);
+                if (before != null) {
+                    s.pool.flat(level, before, at, 0.09 * (1 - k) + 0.015, ShadowRegistry.DARK.get());
+                }
+                before = at;
+            }
         }
     }
 

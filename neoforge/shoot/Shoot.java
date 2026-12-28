@@ -43,8 +43,11 @@ public class Shoot {
         }
         // 手引きを開いている間は時間を進めずに、撮って閉じる
         if (mc.screen instanceof com.sharkfin.bodymagic.client.GuideScreen) {
-            if (++guide == 20) shot(mc, "guide");
-            if (guide == 30) mc.setScreen(null);
+            if (++guide == 20) shot(mc, t > 3900 ? "guide_shadow" : "guide");
+            if (guide == 30) {
+                mc.setScreen(null);
+                guide = 0;
+            }
             return;
         }
         if (mc.player == null || mc.level == null || mc.screen != null) return;
@@ -391,8 +394,6 @@ public class Shoot {
         if (t == 3980) key(mc, "key.bodymagic.select");
         if (t == 3992) shot(mc, "style");
         if (t == 3994) key(mc, "key.bodymagic.guide");
-        if (t == 4006) shot(mc, "guide_shadow");
-        if (t == 4008) mc.setScreen(null);
         // 影の槍を横から見る
         if (t == 4012) command(mc, "kill @e[type=husk]");
         if (t == 4014) command(mc, "tp @s 240 -60 200 0 25");

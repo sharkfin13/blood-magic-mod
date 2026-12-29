@@ -66,7 +66,8 @@ Z 罠 / 血だまり / 分身 ・ X 起爆 / 一気に温度変更 / 潜り ・ 
 ## 直す時のはまりどころ
 - push_files: 2000文字未満のファイルは中身を直接書く。大きいファイルは sha256 指定、1回64KBまで、順番に送る
 - 説明だけの変更はコミット名に [skip ci] を付ける
-- Shoot は今、t=61 で飛ばして確認したい所だけ撮っている(5000: 変血、6000: 分身の向き)。全部撮り直す時はその1行を消す
+- Shoot は今、t=61 で飛ばして確認したい所だけ撮っている(5000: 変血、6000: 分身の向き、7000: 壁と纏い)。全部撮り直す時はその1行を消す
+- 纏いの黒い体は、スキンの絵の差し替え(client/ShadowSkin と mixin/AbstractClientPlayerMixin)
 - GeckoLib の描画は生き物以外の向きを回さない(ShadowCloneRenderer で回している)
 - 独自のエンティティは lerpTargetYRot も返さないと、回転が途中で止まる(ShadowCloneEntity)
 - record の項目名に `wait` は使えない。通信の composite は6項目まで

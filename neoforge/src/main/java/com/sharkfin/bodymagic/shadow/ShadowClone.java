@@ -8,6 +8,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -112,9 +114,18 @@ final class ShadowClone {
         Mob nearest = null;
         for (Mob mob : level.getEntitiesOfClass(Mob.class, new AABB(pos, pos).inflate(12, 4, 12))) {
             if (!mob.isAlive() || !(mob instanceof Enemy) && mob.getTarget() != owner) continue;
+            // 壁の向こうの敵は狙わない(壁に向かって走らないように)
+            if (!sees(mob)) continue;
             if (nearest == null || mob.position().distanceToSqr(pos) < nearest.position().distanceToSqr(pos)) nearest = mob;
         }
         return nearest;
+    }
+
+    private boolean sees(Mob mob) {
+        Vec3 eye = pos.add(0, 1.2, 0);
+        Vec3 at = mob.position().add(0, mob.getBbHeight() * 0.6, 0);
+        return level.clip(new ClipContext(eye, at, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, body))
+                .getType() == HitResult.Type.MISS;
     }
 
     private void act(Mob target) {
@@ -123,7 +134,8 @@ final class ShadowClone {
             if (target == null || flat(target) < 3.8) next(target);
             else {
                 face(target);
-                step(pos.add(forward().scale(RUN)));
+                // どこへも進めない時は、足踏みしないで構えて待つ
+                if (!run()) start(READY, 20, pos, 0);
             }
             return;
         }
@@ -182,12 +194,11 @@ final class ShadowClone {
         height = up;
         // 壁や崖の先へは行かない
         to = pos;
-        for (double part = 1; part > 0; part -= 0.25) {
-            Vec3 at = ground(pos.lerp(new Vec3(goal.x, pos.y, goal.z), part));
-            if (at != null) {
-                to = at;
-                break;
-            }
+        // 手前から順に調べて、壁に当たったらその手前で止まる
+        for (int i = 1; i <= 8; i++) {
+            Vec3 at = ground(pos.lerp(new Vec3(goal.x, pos.y, goal.z), i / 8.0));
+            if (at == null) break;
+            to = at;
         }
         body.play(m);
         if (m == LEAP || m == BACKFLIP || m == OVER || m == KICK) {
@@ -213,6 +224,16 @@ final class ShadowClone {
         if (open(next)) pos = next;
         else if (open(next.add(0, 1, 0))) pos = next.add(0, 1, 0);
         if (move == DASH && open(pos.add(0, -0.25, 0))) pos = pos.add(0, -0.25, 0);
+    }
+
+    /** 正面へ走る。ふさがっていれば、斜めや横へよける */
+    private boolean run() {
+        for (int turn : new int[]{0, 45, -45, 90, -90}) {
+            Vec3 before = pos;
+            step(pos.add(Vec3.directionFromRotation(0, yaw + turn).scale(RUN)));
+            if (pos.distanceToSqr(before) > 0.01) return true;
+        }
+        return false;
     }
 
     private double flat(Mob target) {

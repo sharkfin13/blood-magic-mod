@@ -52,8 +52,53 @@ public class Shoot {
         }
         if (mc.player == null || mc.level == null || mc.screen != null) return;
         t++;
-        // 今回は分身の向きの確認だけ撮る
-        if (t == 61) t = 6000;
+        // 今回は壁と纏いの確認だけ撮る
+        if (t == 61) t = 7000;
+        if (t == 7005) {
+            command(mc, "time set midnight");
+            command(mc, "gamerule doDaylightCycle false");
+            command(mc, "gamerule doMobSpawning false");
+            command(mc, "kill @e[type=!player]");
+            command(mc, "effect give @s minecraft:night_vision infinite 0 true");
+            command(mc, "tp @s 0 -60 0 0 30");
+            mc.options.fov().set(70);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        }
+        if (t == 7020) KeyMapping.click(mc.options.keyUse.getKey());
+        if (t == 7030) {
+            command(mc, "fill -5 -60 4 5 -58 4 minecraft:stone_bricks");
+            command(mc, "summon minecraft:husk 0 -60 7 {Silent:1b,NoAI:1b,Health:100f,attributes:[{id:\"minecraft:generic.max_health\",base:100}]}");
+        }
+        if (t == 7040) key(mc, "key.bodymagic.trap");
+        if (t == 7070 || t == 7100) shot(mc, "wall_" + t);
+        if (t == 7070 || t == 7085 || t == 7100) cloneYaw(mc, "wall_" + t);
+        if (t == 7105) command(mc, "fill -5 -60 4 5 -58 4 air");
+        if (t == 7130) shot(mc, "open");
+        if (t == 7130) cloneYaw(mc, "open");
+        if (t == 7135) command(mc, "kill @e[type=husk]");
+        if (t == 7160) command(mc, "tp @s ~ ~ ~ facing entity @e[type=bodymagic:shadow_clone,limit=1] eyes");
+        if (t == 7168) KeyMapping.click(mc.options.keyUse.getKey());
+        if (t == 7180) {
+            command(mc, "tp @s ~ ~ ~ 0 5");
+            mc.options.fov().set(45);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+        }
+        if (t == 7205) shot(mc, "aura_front");
+        if (t == 7206) mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        if (t == 7215) shot(mc, "aura_back");
+        if (t == 7218 || t == 7260) {
+            var patch = EpicFightCapabilities.getEntityPatch(mc.player,
+                    yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch.class);
+            if (t == 7218) patch.toEpicFightMode(true);
+            else patch.toVanillaMode(true);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+        }
+        if (t == 7240) shot(mc, "aura_ef_front");
+        if (t == 7241) mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        if (t == 7250) shot(mc, "aura_ef_back");
+        if (t == 7270) mc.options.setCameraType(CameraType.FIRST_PERSON);
+        if (t == 7280) shot(mc, "aura_first");
+        if (t == 7285) mc.stop();
         if (t == 6005) {
             command(mc, "time set midnight");
             command(mc, "gamerule doDaylightCycle false");

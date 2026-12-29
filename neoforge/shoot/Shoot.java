@@ -184,9 +184,9 @@ public class Shoot {
         }
         if (t == 13540) com.sharkfin.bodymagic.client.BodyMagicClient.openMenu();
         // 銃4種: 切り替え → 作る → 構え → 撃つ → 三人称と横
-        if (t >= 13560 && t < 15000) {
+        if (t >= 13560 && t < 14640) {
             int i = (t - 13560) / 360, u = (t - 13560) % 360;
-            String n = new String[]{"pistol", "rifle", "shotgun", "dual"}[i];
+            String n = new String[]{"sniper", "mg", "rocket"}[i];
             if (u == 0) {
                 command(mc, "kill @e[type=!player]");
                 command(mc, "gamemode creative");
@@ -200,7 +200,12 @@ public class Shoot {
             if (u == 5) {
                 command(mc, "gamemode survival");
                 var server = mc.getSingleplayerServer();
-                if (i > 0) server.execute(() -> com.sharkfin.bodymagic.blood.Mastery.cycle(server.getPlayerList().getPlayers().get(0)));
+                // 拳銃から数えて5番目がスナイパー。そこから1つずつ進める
+                server.execute(() -> {
+                    for (int n = 0; n < (i == 0 ? 4 : 1); n++) {
+                        com.sharkfin.bodymagic.blood.Mastery.cycle(server.getPlayerList().getPlayers().get(0));
+                    }
+                });
             }
             if (u == 10) command(mc, "summon minecraft:husk 0 -60 7 {Silent:1b,NoAI:1b,Health:100f,attributes:[{id:\"minecraft:generic.max_health\",base:100}]}");
             if (u == 20) weapon(mc);
@@ -217,6 +222,10 @@ public class Shoot {
             if (u == 87) command(mc, "tp @s 0 -60 0 0 0");
             if (u == 95) report(mc, "g_" + n + "_head");
             if (u == 97) command(mc, "tp @s 0 -60 0 0 5");
+            // マシンガンは押しっぱなし
+            if (u == 119 && i == 1) mc.options.keyAttack.setDown(true);
+            if (u == 126 && i == 1) shot(mc, "g_" + n + "_auto");
+            if (u == 129) mc.options.keyAttack.setDown(false);
             // 撃った後に先台と引き手が下がっている所
             if (u == 98) shot(mc, "g_" + n + "_pull");
             // 右クリックで覗く(ライフルだけ覗ける)と、横に動きながら撃った時の弾の出る位置
@@ -288,7 +297,7 @@ public class Shoot {
             if (u == 336) shot(mc, "g_" + n + "_break_front_b");
             if (u == 350) mc.options.setCameraType(CameraType.FIRST_PERSON);
         }
-        if (t == 15000) mc.stop();
+        if (t == 14640) mc.stop();
         // 影の4つの型: クリエで型を選び、Vでオン、時間が経っても続き、光で解除されるのを見る
         if (t == 11005) {
             command(mc, "time set midnight");

@@ -2,48 +2,20 @@ package com.sharkfin.bodymagic.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.sharkfin.bodymagic.Magic;
-import com.sharkfin.bodymagic.Net;
-import com.sharkfin.bodymagic.shadow.ShadowCloneEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
 
-/** 分身の右クリックと、纏った影の見た目 */
+/** 纏った影の見た目 */
 final class ShadowAura {
     static void register() {
-        NeoForge.EVENT_BUS.addListener((InputEvent.InteractionKeyMappingTriggered event) -> {
-            if (!event.isUseItem()) return;
-            Entity clone = aimed(Minecraft.getInstance());
-            if (clone == null) return;
-            PacketDistributor.sendToServer(new Net.Power(2, clone.getId()));
-            event.setSwingHand(false);
-            event.setCanceled(true);
-        });
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent event) -> {
             if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) draw(event);
         });
-    }
-
-    /** 狙っている分身。動き回るので、当たりは大きめにする */
-    static Entity aimed(Minecraft mc) {
-        if (mc.level == null || mc.player == null || BodyMagicClient.magic != Magic.SHADOW) return null;
-        Vec3 eye = mc.player.getEyePosition();
-        Vec3 end = eye.add(mc.player.getLookAngle().scale(10));
-        var wall = mc.level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mc.player));
-        if (wall.getType() != HitResult.Type.MISS) end = wall.getLocation();
-        for (Entity e : mc.level.entitiesForRendering()) {
-            if (e instanceof ShadowCloneEntity && e.getBoundingBox().inflate(0.8).clip(eye, end).isPresent()) return e;
-        }
-        return null;
     }
 
     /** 体のまわりを、黒い帯がらせんを描いて昇る */

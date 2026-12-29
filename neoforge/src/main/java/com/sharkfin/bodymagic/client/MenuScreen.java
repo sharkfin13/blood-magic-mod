@@ -66,10 +66,12 @@ public final class MenuScreen extends Screen {
         tab(g, right, top + 20, "影魔法", shadow, SHADOW, Net.Choose.MAGIC, Magic.SHADOW, mouseX, mouseY);
 
         if (shadow) {
-            g.drawString(font, "影の型", left + 8, top + 45, SHADOW);
+            // 左が型の並び。外影2つ、内影2つ
+            g.drawString(font, "外影(影を体の外へ)  共通技: 影の槍(N)", left + 8, top + 45, SHADOW);
+            g.drawString(font, "内影(影を自分に)  共通技: 影にしまう(C)", left + 8, top + 123, SHADOW);
             for (ShadowStyle style : ShadowStyle.values()) {
-                int y = top + 56 + style.ordinal() * 32;
-                card(g, left + 8, y, 344, 28, style == BodyMagicClient.style, SHADOW,
+                int y = top + 56 + style.ordinal() * 30 + (style.inner ? 18 : 0);
+                card(g, left + 8, y, 344, 27, style == BodyMagicClient.style, SHADOW,
                         Net.Choose.STYLE, style.ordinal(), mouseX, mouseY);
                 g.drawString(font, style.label, left + 16, y + 10, style == BodyMagicClient.style ? SHADOW : TEXT);
                 g.drawString(font, style.summary, left + 62, y + 10, TEXT);

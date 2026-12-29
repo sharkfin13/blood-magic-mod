@@ -2,6 +2,7 @@ package com.sharkfin.bodymagic.client;
 
 import com.sharkfin.bodymagic.Magic;
 import com.sharkfin.bodymagic.blood.Blade;
+import com.sharkfin.bodymagic.shadow.ShadowStyle;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -53,31 +54,27 @@ final class MagicHud {
             boolean dark = s.light() <= 7;
             light(g, mc, s.light());
             var style = BodyMagicClient.style;
-            status(g, mc, -20, "型: " + style.label, SHADOW_COLOR);
-            line(g, mc, 1, BodyMagicClient.WEAPON, "縛る", s.free() >= style.bindCost && (dark || binds == 0), SHADOW_COLOR);
-            line(g, mc, 2, BodyMagicClient.TRAP, "分身", s.free() >= style.cloneCost && (dark || clones == 0), SHADOW_COLOR);
-            line(g, mc, 3, BodyMagicClient.DETONATE, s.cooldown() > 0 ? "潜り " + s.cooldown() + "秒" : "潜り",
-                    diving || dark && s.free() >= 100 && s.cooldown() == 0, SHADOW_COLOR);
-            // 縛っている残り時間
-            if (s.bindLeft() > 0) {
-                // キャラに重ならないように、技の一覧のすぐ上に出す
-                int x = Math.max(2, g.guiWidth() / 2 - 91 - 48 - 50);
-                int y = g.guiHeight() - 70;
-                g.fill(x - 1, y - 1, x + 51, y + 3, 0xC0000000);
-                g.fill(x, y, x + s.bindLeft() / 2, y + 2, 0xFF9A70E0);
-            }
-            line(g, mc, -1, BodyMagicClient.SPEAR, "槍", s.free() >= 30 && !diving, SHADOW_COLOR);
-            line(g, mc, 0, BodyMagicClient.STORE, "しまう", true, SHADOW_COLOR);
-            stored(g, mc);
             Long until = BodyMagicClient.AURAS.get(mc.player.getId());
-            if (until != null && until > System.currentTimeMillis()) {
-                String text = "影纏い " + (until - System.currentTimeMillis() + 999) / 1000 + "秒";
-                g.drawCenteredString(mc.font, text, g.guiWidth() / 2, g.guiHeight() - 59, SHADOW_COLOR);
+            boolean wearing = until != null && until > System.currentTimeMillis();
+            // 右のゲージの「影」の字に重ならないように、末尾に余白を入れる
+            status(g, mc, 0, style.side() + "・" + style.label + "  ", SHADOW_COLOR);
+            // 自分の型の技(V)。オンの間は「解除」
+            switch (style) {
+                case BIND -> line(g, mc, 1, BodyMagicClient.WEAPON, "縛る",
+                        binds > 0 || s.free() >= ShadowStyle.BIND_COST, SHADOW_COLOR);
+                case NINJA -> line(g, mc, 1, BodyMagicClient.WEAPON, clones > 0 ? "分身解除" : "分身",
+                        clones > 0 || s.free() >= ShadowStyle.CLONE_COST, SHADOW_COLOR);
+                case ASSASSIN -> line(g, mc, 1, BodyMagicClient.WEAPON, diving ? "潜り解除" : "潜る",
+                        diving || dark && s.free() >= 100, SHADOW_COLOR);
+                case BEAST -> line(g, mc, 1, BodyMagicClient.WEAPON, wearing ? "纏い解除" : "纏う",
+                        wearing || s.free() >= ShadowStyle.AURA_COST, SHADOW_COLOR);
             }
-            if (ShadowAura.aimed(mc) != null) {
-                g.drawCenteredString(mc.font, "右クリックで纏う", g.guiWidth() / 2, g.guiHeight() / 2 + 24, SHADOW_COLOR);
-            }
-            target(g, mc, dark, binds, s.free());
+            // 系統の共通技
+            if (style.inner) line(g, mc, 2, BodyMagicClient.STORE, "しまう", true, SHADOW_COLOR);
+            else line(g, mc, 2, BodyMagicClient.SPEAR, "槍", s.free() >= 30, SHADOW_COLOR);
+            stored(g, mc);
+            if (wearing) g.drawCenteredString(mc.font, "影纏い中", g.guiWidth() / 2, g.guiHeight() - 59, SHADOW_COLOR);
+            if (style == ShadowStyle.BIND) target(g, mc, dark, binds, s.free());
         } else {
             var a = BodyMagicClient.arsenal;
             Blade blade = Blade.values()[Math.floorMod(a.selected(), Blade.values().length)];
@@ -154,7 +151,7 @@ final class MagicHud {
             }
         }
         if (!found) return;
-        boolean can = free >= BodyMagicClient.style.bindCost && (dark || binds == 0);
+        boolean can = free >= ShadowStyle.BIND_COST && (dark || binds == 0);
         int color = can ? 0xFFB490F0 : 0xFF6A6672;
         int cx = g.guiWidth() / 2;
         int cy = g.guiHeight() / 2;

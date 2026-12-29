@@ -40,7 +40,6 @@ final class ShadowClone {
     private final ShadowCloneEntity body;
     private float yaw;
     private int age;
-    private final int life;
     private final float power;
     private int hits;
     private int move = RISE;
@@ -57,8 +56,7 @@ final class ShadowClone {
     /** 壁の向こうにいるが、道がある敵 */
     private Mob hidden;
 
-    ShadowClone(ServerPlayer owner, int life, float power) {
-        this.life = life;
+    ShadowClone(ServerPlayer owner, float power) {
         this.power = power;
         level = owner.serverLevel();
         yaw = owner.getYRot();
@@ -84,8 +82,16 @@ final class ShadowClone {
 
     /** 消える時は true */
     boolean tick(ServerPlayer owner) {
-        if (++age > life || hits >= HITS || owner.level() != level || body.isRemoved()) return true;
+        age++;
+        if (hits >= HITS || owner.level() != level || body.isRemoved()) return true;
         Mob nearest = nearest(owner);
+        // 時間切れがないので、置いていかれたら持ち主の所へ移る
+        if (nearest == null && pos.distanceToSqr(owner.position()) > 12 * 12) {
+            ShadowShards.burst(level, pos.add(0, 0.9, 0), 12);
+            pos = from = to = place(owner);
+            path = List.of();
+            ShadowShards.burst(level, pos.add(0, 0.2, 0), 14);
+        }
         act(nearest);
         attack(owner, nearest);
         body.setPos(pos.x, pos.y, pos.z);
@@ -289,13 +295,13 @@ final class ShadowClone {
         double far = flat(target);
         // まっすぐ行けない時は、回り込んで走る
         if (!direct(target)) {
-            start(DASH, life, pos, 0);
+            start(DASH, 20, pos, 0);
             return;
         }
         Vec3 toward = forward();
         Vec3 there = target.position();
         if (far > 7) {
-            start(DASH, life, pos, 0);
+            start(DASH, 20, pos, 0);
         } else if (far > 3.8) {
             start(LEAP, 14, there.subtract(toward.scale(1.4)), 1.5);
         } else {

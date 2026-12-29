@@ -46,26 +46,27 @@ public final class GuideScreen extends Screen {
         int y = top + 36;
         // 今使っている魔法の説明だけを出す
         if (BodyMagicClient.magic == Magic.SHADOW) {
-            g.drawString(font, "影魔法(影は貸すだけ。技が終われば戻る)", x, y, SHADOW);
-            String[] shadow = {
-                    "V: 狙った相手を縛る / 呼び戻す   Z: 影分身が戦う",
-                    "分身を右クリック: 影を纏って強くなる",
-                    "N: 影の槍。暗い所では地面を走って何本も突き上げる",
-                    "X: 影潜り(暗い所で影が全部の時)",
-                    "潜ると壁と天井も進める(下向きで下り、しゃがむと離れる)",
-                    "潜ったまま殴ると不意打ちで重い一撃",
-                    "C: 手の武器を影にしまう(3つまで)。素手で取り出す",
-                    "明るさが線より右なら縛りも分身も1つ",
-                    "明るいほど影ゲージの上限が下がる",
-                    "松明の近くを通ると影がちぎれる。暗い所で戻る"};
-            for (int i = 0; i < shadow.length; i++) g.drawString(font, shadow[i], x, y + 13 + i * 10, TEXT);
-            int row = y + 13 + shadow.length * 10 + 6;
-            g.drawString(font, "あなたの型", x, row, SHADOW);
+            g.drawString(font, "影魔法(影は貸すだけ。解除すれば戻る)", x, y, SHADOW);
             ShadowStyle own = BodyMagicClient.style;
-            g.drawString(font, own.label, x, row + 11, SHADOW);
-            g.drawString(font, own.summary, x + 48, row + 11, TEXT);
+            g.drawString(font, "あなたの型: " + own.side() + "・" + own.label, x, y + 16, SHADOW);
+            String[] mine = switch (own) {
+                case BIND -> new String[]{"V: 狙った相手を縛る。相手がいない所でVで解除", "縛った相手は締め上げて傷つける",
+                        "影が松明などの光を通るとちぎれる"};
+                case NINJA -> new String[]{"V: 分身を出す。もう一度で戻す", "暗い所では2体、明るい所では1体",
+                        "分身が強い光に入ると消える"};
+                case ASSASSIN -> new String[]{"V: 影に潜る。もう一度で出る(暗い所で影が全部の時)", "壁と天井も進める。潜ったまま殴ると4倍",
+                        "足元が明るくなると解除される"};
+                case BEAST -> new String[]{"V: 影を纏う。もう一度で解除", "力と速さが大きく上がる", "強い光のそばに行くと解ける"};
+            };
+            String[] common = own.inner
+                    ? new String[]{"内影の共通技", "C: 手の武器を影にしまう(3つまで)。素手で取り出す"}
+                    : new String[]{"外影の共通技", "N: 影の槍。暗い所では何本も突き上げる"};
+            for (int i = 0; i < mine.length; i++) g.drawString(font, mine[i], x, y + 29 + i * 11, TEXT);
+            for (int i = 0; i < common.length; i++) g.drawString(font, common[i], x, y + 70 + i * 11, i == 0 ? SHADOW : TEXT);
+            g.drawString(font, "技に時間切れはない。明るいほど影ゲージの上限が下がる", x, y + 100, DIM);
             return;
         }
+
         if (BodyMagicClient.changing) {
             g.drawString(font, "血魔法・変血(血の性質を変える)", x, y, BLOOD);
             String[] change = {

@@ -100,7 +100,9 @@ final class MagicHud {
                 line(g, mc, 3, BodyMagicClient.DETONATE, cold ? "一気に冷やす" : "一気に熱する", creative || blood >= 10, BLOOD_COLOR);
                 return;
             }
-            status(g, mc, 0, "次: " + (kind == 2 ? blade.label.substring(2) : blade.label), BLOOD_COLOR);
+            // 長い名前はゲージに重なるので縮める
+            String name = kind == 2 ? blade.label.substring(2) : blade.label;
+            status(g, mc, 0, "次: " + (blade == Blade.ROCKET ? "ロケラン" : name), BLOOD_COLOR);
             line(g, mc, 1, BodyMagicClient.WEAPON, kind == 2 ? "銃" : "刃", creative || blood >= blade.cost, BLOOD_COLOR);
             line(g, mc, 2, BodyMagicClient.DETONATE, "起爆", creative || blood >= 10, BLOOD_COLOR);
         }

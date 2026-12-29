@@ -1,5 +1,6 @@
 package com.sharkfin.bodymagic.blood;
 
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -69,23 +70,8 @@ public final class Blast {
     }
 
     /** 爆発の形 */
-    private static final class Boom {
-        final BloodShapes shapes = new BloodShapes();
-        final ServerLevel level;
-        final Vec3 center;
-        final double size;
-        int age;
-
-        Boom(ServerLevel level, Vec3 center, double size) {
-            this.level = level;
-            this.center = center;
-            this.size = size;
-        }
-    }
-
     private static final List<Charge> CHARGES = new ArrayList<>();
     private static final List<Shot> SHOTS = new ArrayList<>();
-    private static final List<Boom> BOOMS = new ArrayList<>();
     private static final Map<UUID, Long> NEXT = new HashMap<>();
 
     private static void say(ServerPlayer p, String text) {
@@ -173,10 +159,11 @@ public final class Blast {
         ServerLevel level = c.level;
         Vec3 center = c.victim != null ? c.pos : c.pos.add(0, 0.3, 0);
         double radius = 1.8 + c.power * 0.5;
-        Vec3 floor = c.victim != null ? c.victim.position().add(0, 0.03, 0) : c.pos.add(0, 0.01, 0);
-        BOOMS.add(new Boom(level, floor, radius));
-        // 専用の爆発の絵。速さの欄で大きさを渡す
-        level.sendParticles(BloodRegistry.BURST.get(), center.x, center.y + 0.2, center.z, 0, radius * 0.85, 0, 0, 1);
+        // 普通の爆発に、煙を多めに
+        level.sendParticles(ParticleTypes.EXPLOSION, center.x, center.y, center.z, 1 + c.power, 0.5, 0.4, 0.5, 0);
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, center.x, center.y, center.z, 40 + 25 * c.power, 0.5, 0.4, 0.5, 0.08);
+        level.sendParticles(ParticleTypes.SMOKE, center.x, center.y, center.z, 30 * c.power, 0.6, 0.5, 0.6, 0.1);
+        level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, center.x, center.y, center.z, 4 * c.power, 0.6, 0.3, 0.6, 0.02);
         Arts.sound(level, center, SoundEvents.GENERIC_EXPLODE.value(), 1.4F, 1.1F);
         Arts.sound(level, center, SoundEvents.SLIME_BLOCK_BREAK, 1.4F, 0.5F);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(center, center).inflate(radius),
@@ -251,20 +238,6 @@ public final class Blast {
         return false;
     }
 
-    /** 地面を走る衝撃の輪と、少し残る血の跡 */
-    private static boolean tickBoom(Boom b) {
-        if (++b.age > 40) return true;
-        b.shapes.begin();
-        double fade = Math.min(1, (40 - b.age) / 10.0);
-        b.shapes.splat(b.level, b.center, Math.max(0.001, b.size * 0.9 * fade), 1.3);
-        if (b.age <= 7) {
-            double k = b.age / 7.0;
-            b.shapes.flatMark(b.level, b.center.add(0, 0.02, 0), b.size * 2.4 * (1 - (1 - k) * (1 - k)), 0, BloodRegistry.RING.get());
-        }
-        b.shapes.end();
-        return false;
-    }
-
     private static void tick() {
         for (Shot s : new ArrayList<>(SHOTS)) {
             if (tickShot(s)) {
@@ -277,11 +250,6 @@ public final class Blast {
             if (done) c.shapes.clear();
             return done;
         });
-        BOOMS.removeIf(b -> {
-            boolean done = tickBoom(b);
-            if (done) b.shapes.clear();
-            return done;
-        });
     }
 
     public static void register() {
@@ -289,10 +257,8 @@ public final class Blast {
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent event) -> {
             SHOTS.forEach(s -> s.shapes.clear());
             CHARGES.forEach(c -> c.shapes.clear());
-            BOOMS.forEach(b -> b.shapes.clear());
             SHOTS.clear();
             CHARGES.clear();
-            BOOMS.clear();
             NEXT.clear();
         });
     }

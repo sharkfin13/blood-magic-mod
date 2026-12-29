@@ -92,7 +92,7 @@ public final class MenuScreen extends Screen {
 
         if (kind == 2) {
             g.drawString(font, "V: 手を噛んで銃を作る / 左クリック: 血の弾を撃つ", left + 8, top + 94, TEXT);
-            g.drawString(font, "しゃがみ+Vで銃を選ぶ / Z: 罠 / X: 起爆", left + 8, top + 108, TEXT);
+            g.drawString(font, "しゃがみ+Vで銃を選ぶ / X: 起爆", left + 8, top + 108, TEXT);
             return;
         }
         if (kind == 3) {

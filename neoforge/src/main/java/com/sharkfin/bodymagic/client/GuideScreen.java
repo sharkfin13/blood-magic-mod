@@ -74,7 +74,7 @@ public final class GuideScreen extends Screen {
             g.drawString(font, gun ? "血魔法・硬血(銃)" : "血魔法・変血(爆)", x, y, BLOOD);
             String[] lines = gun
                     ? new String[]{"V: 手を噛んで銃を作る / しまう", "左クリック: 血の弾を撃つ(撃ち切ると砕ける)", "しゃがみ+V: 拳銃・ライフル・散弾銃・二丁拳銃を選ぶ",
-                    "Z: 地面に血の罠を仕掛ける", "X: 撃ち込んだ血を起爆する", "血は時間で回復。少ないと貧血"}
+                    "ライフルは右クリックでスコープを覗く", "X: 撃ち込んだ血を起爆する", "血は時間で回復。少ないと貧血"}
                     : new String[]{"V: 爆血を飛ばして、敵や地面に付ける", "付けただけでは爆発しない", "Z: 地面に大きい爆血だまりを仕掛ける",
                     "X: 付けた血を全部起爆する(地形は壊れない)", "血は時間で回復。少ないと貧血"};
             for (int i = 0; i < lines.length; i++) g.drawString(font, lines[i], x, y + 13 + i * 11, TEXT);
@@ -99,7 +99,6 @@ public final class GuideScreen extends Screen {
         String[] blood = {
                 "V: 手を噛んで刃を作る / しまう",
                 "しゃがみ+V: 次に作る刃を選ぶ",
-                "Z: 地面に血の罠を仕掛ける",
                 "X: 斬って付けた血を起爆する",
                 "血は時間で回復。少ないと貧血",
                 "空き瓶があると倒した時に血がたまる"};

@@ -1,5 +1,6 @@
 package com.sharkfin.bodymagic.blood;
 
+import com.sharkfin.bodymagic.Net;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -14,7 +15,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -25,17 +26,16 @@ import java.util.UUID;
 
 /** 硬血の銃型: 固めた血の銃で、血の弾を撃つ。当たった血は起爆できる */
 public final class Gun {
-    /** 銃ごとの数字。弾の数、1発の威力、次に撃てるまで、届く距離、ばらつき、貫く人数、銃口の遠さ、弾の太さ */
-    private record Kind(int pellets, float damage, int delay, double range, double spread, int pierce, double muzzle,
-                        double width) {
+    /** 銃ごとの数字。弾の数、1発の威力、次に撃てるまで、届く距離、ばらつき、貫く人数、音が出る遠さ */
+    private record Kind(int pellets, float damage, int delay, double range, double spread, int pierce, double muzzle) {
     }
 
     private static Kind kind(Blade gun) {
         return switch (gun) {
-            case RIFLE -> new Kind(1, 12, 20, 64, 0, 3, 1.6, 0.14);
-            case SHOTGUN -> new Kind(8, 2, 18, 16, 0.09, 1, 1.4, 0.05);
-            case DUAL -> new Kind(1, 3, 3, 32, 0.015, 1, 1.0, 0.07);
-            default -> new Kind(1, 5, 6, 40, 0, 1, 1.0, 0.09);
+            case RIFLE -> new Kind(1, 12, 20, 64, 0, 3, 1.6);
+            case SHOTGUN -> new Kind(8, 2, 18, 16, 0.09, 1, 1.4);
+            case DUAL -> new Kind(1, 3, 3, 32, 0.015, 1, 1.0);
+            default -> new Kind(1, 5, 6, 40, 0, 1, 1.0);
         };
     }
 
@@ -51,24 +51,6 @@ public final class Gun {
         return p.getMainHandItem().isEmpty() && Blade.of(p.getOffhandItem()) == Blade.DUAL ? Blade.DUAL : null;
     }
 
-    /** 弾の通った跡と、銃口と当たった所の閃光。短い間で消える */
-    private static final class Trace {
-        final BloodShapes shapes = new BloodShapes();
-        final ServerLevel level;
-        final Vec3 from;
-        final List<Vec3> ends = new ArrayList<>();
-        final List<Vec3> hits = new ArrayList<>();
-        final double width;
-        int age;
-
-        Trace(ServerLevel level, Vec3 from, double width) {
-            this.level = level;
-            this.from = from;
-            this.width = width;
-        }
-    }
-
-    private static final List<Trace> TRACES = new ArrayList<>();
     private static final Map<UUID, Long> NEXT = new HashMap<>();
     /** 二丁拳銃は右と左を交互に撃つ */
     private static final Map<UUID, Boolean> LEFT = new HashMap<>();
@@ -94,7 +76,7 @@ public final class Gun {
         float yaw = p.getYRot() * ((float) Math.PI / 180F);
         Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw));
         Vec3 muzzle = eye.add(look.scale(k.muzzle)).add(right.scale(left ? -0.25 : 0.25)).add(0, -0.25, 0);
-        Trace trace = new Trace(level, muzzle, k.width);
+        List<Vec3> ends = new ArrayList<>();
         Map<LivingEntity, Float> damage = new HashMap<>();
         for (int i = 0; i < k.pellets; i++) {
             Vec3 dir = look.add(random.nextGaussian() * k.spread * 0.6, random.nextGaussian() * k.spread * 0.6,
@@ -115,18 +97,18 @@ public final class Gun {
             int through = Math.min(k.pierce, found.size());
             for (int n = 0; n < through; n++) {
                 damage.merge(found.get(n).e, k.damage, Float::sum);
-                trace.hits.add(found.get(n).at);
             }
             // 貫ききれなかった所で弾は止まる
             if (through >= k.pierce && through > 0) end = found.get(through - 1).at;
-            else if (onWall) trace.hits.add(end);
-            trace.ends.add(end);
+            ends.add(end);
         }
         damage.forEach((victim, amount) -> {
             Arts.hurt(p, victim, amount);
             Arts.mark(p, victim);
         });
-        TRACES.add(trace);
+        // 弾の跡は、見る人それぞれの画面で銃口から描く(銃とずれないように)
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new Net.Shot(p.getId(), gun.ordinal(), left,
+                ends.stream().map(Vec3::toVector3f).toList()));
         switch (gun) {
             case RIFLE -> {
                 Arts.sound(level, muzzle, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 1.6F, 0.7F);
@@ -148,47 +130,8 @@ public final class Gun {
         p.getItemBySlot(slot).hurtAndBreak(1, p, slot);
     }
 
-    /** 放射状に飛び出す短い光の筋 */
-    private static void flash(Trace t, Vec3 at, Vec3 forward, double size) {
-        Vec3 a = forward.cross(new Vec3(0, 1, 0));
-        if (a.lengthSqr() < 0.001) a = new Vec3(1, 0, 0);
-        a = a.normalize();
-        Vec3 b = a.cross(forward).normalize();
-        for (int i = 0; i < 5; i++) {
-            double angle = i * Math.PI * 0.4 + 0.5;
-            Vec3 out = a.scale(Math.cos(angle)).add(b.scale(Math.sin(angle)));
-            t.shapes.seg(t.level, at, at.add(out.scale(size * (i % 2 == 0 ? 1 : 0.6))).add(forward.scale(size * 0.5)),
-                    size * 0.2, BloodRegistry.EDGE.get());
-        }
-        t.shapes.seg(t.level, at, at.add(forward.scale(size * 1.6)), size * 0.3, BloodRegistry.EDGE.get());
-    }
-
     public static void register() {
-        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> TRACES.removeIf(t -> {
-            if (++t.age > 4) {
-                t.shapes.clear();
-                return true;
-            }
-            t.shapes.begin();
-            double head = Math.min(1, t.age / 2.0);
-            double tail = Math.max(0, (t.age - 1) / 3.0);
-            for (Vec3 end : t.ends) {
-                Vec3 dir = end.subtract(t.from);
-                t.shapes.seg(t.level, t.from.add(dir.scale(Math.min(tail, head - 0.05))), t.from.add(dir.scale(head)),
-                        t.width, BloodRegistry.EDGE.get());
-            }
-            if (t.age <= 2 && !t.ends.isEmpty()) {
-                flash(t, t.from, t.ends.get(0).subtract(t.from).normalize(), t.ends.size() > 1 ? 0.16 : 0.06 + t.width * 0.6);
-            }
-            if (t.age >= 2) {
-                for (Vec3 hit : t.hits) flash(t, hit, t.from.subtract(hit).normalize(), 0.12 + t.width);
-            }
-            t.shapes.end();
-            return false;
-        }));
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent event) -> {
-            TRACES.forEach(t -> t.shapes.clear());
-            TRACES.clear();
             NEXT.clear();
             LEFT.clear();
         });

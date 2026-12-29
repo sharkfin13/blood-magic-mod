@@ -74,7 +74,48 @@ public class Shoot {
         if (mc.player == null || mc.level == null || mc.screen != null) return;
         t++;
         // 今回は壁と纏いの確認だけ撮る
-        if (t == 61) t = 10000;
+        if (t == 61) t = 11000;
+        // 影の4つの型: クリエで型を選び、Vでオン、時間が経っても続き、光で解除されるのを見る
+        if (t == 11005) {
+            command(mc, "time set midnight");
+            command(mc, "gamerule doDaylightCycle false");
+            command(mc, "gamerule doMobSpawning false");
+            command(mc, "kill @e[type=!player]");
+            command(mc, "gamemode creative");
+            command(mc, "effect give @s minecraft:night_vision infinite 0 true");
+            command(mc, "tp @s 0 -60 0 0 25");
+            mc.options.fov().set(80);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        }
+        if (t >= 11010 && t < 12610) {
+            // 1つの型につき400ティック
+            int style = (t - 11010) / 400;
+            int u = (t - 11010) % 400;
+            String name = new String[]{"bind", "clone", "dive", "aura"}[style];
+            if (u == 0) {
+                command(mc, "kill @e[type=!player]");
+                command(mc, "setblock 1 -60 0 minecraft:air");
+                command(mc, "tp @s 0 -60 0 0 25");
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.sharkfin.bodymagic.Net.Choose(0, 1));
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.sharkfin.bodymagic.Net.Choose(4, style));
+            }
+            if (u == 5 && style == 0) command(mc, "summon minecraft:husk 0 -60 5 {Silent:1b,Health:200f,attributes:[{id:\"minecraft:generic.max_health\",base:200}]}");
+            if (u == 30) command(mc, "tp @s 0 -60 0 facing 0 -60.2 5");
+            if (u == 40) key(mc, "key.bodymagic.weapon");
+            // 前の時間切れ(最長で35秒=700ティック)より短いが、潜り(6秒)や分身(13秒)より長く待つ
+            if (u == 60) shot(mc, "on_" + name);
+            if (u == 330) {
+                shot(mc, "still_" + name);
+                report(mc, "still_" + name);
+                cloneYaw(mc, "still_" + name);
+            }
+            if (u == 340) command(mc, "setblock 1 -60 0 minecraft:glowstone");
+            if (u == 370) {
+                shot(mc, "light_" + name);
+                report(mc, "light_" + name);
+            }
+        }
+        if (t == 12620) mc.stop();
         if (t == 10005) {
             report(mc, "born");
             command(mc, "time set day");

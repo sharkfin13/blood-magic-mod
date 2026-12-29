@@ -79,15 +79,14 @@ public final class GunTracer {
             default -> 0.16;
         };
         double height = switch (gun) {
-            case RIFLE, SHOTGUN -> 1.34;
-            case DUAL -> left ? 1.4 : 1.53;
-            default -> 1.6;
+            case RIFLE, SHOTGUN -> 1.22;
+            case DUAL -> left ? 1.29 : 1.42;
+            default -> 1.49;
         };
         double length = switch (gun) {
-            case RIFLE -> 1.5;
-            case SHOTGUN -> 1.3;
-            case DUAL -> 0.95;
-            default -> 0.95;
+            case RIFLE -> 1.7;
+            case SHOTGUN -> 1.5;
+            default -> 0.98;
         };
         if (shooter instanceof LivingEntity living && living.isCrouching()) height -= 0.27;
         return shooter.getPosition(partial).add(0, height, 0).add(right.scale(side)).add(look.scale(length));

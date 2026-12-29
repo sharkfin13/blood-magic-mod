@@ -74,6 +74,8 @@ public final class ShadowArt {
         /** 今の明るさで使える影の上限 */
         int cap = TOTAL;
         ShadowStyle style = ShadowStyle.BIND;
+        /** 喰い型の影の口。閉じていれば null */
+        ShadowMaw maw;
         /** 影を纏っている */
         boolean aura;
         /** 影の槍に影を貸している残り時間と、次に出せるまで */
@@ -95,7 +97,7 @@ public final class ShadowArt {
         int free() {
             if (dive >= 0) return 0;
             return Math.max(0, cap - torn - binds.size() * ShadowStyle.BIND_COST
-                    - clones.size() * ShadowStyle.CLONE_COST - (aura ? ShadowStyle.AURA_COST : 0) - (spear > 0 ? ShadowSpear.COST : 0));
+                    - clones.size() * ShadowStyle.CLONE_COST - (aura ? ShadowStyle.AURA_COST : 0) - (maw != null ? ShadowStyle.MAW_COST : 0) - (spear > 0 ? ShadowSpear.COST : 0));
         }
 
         void clear() {
@@ -106,6 +108,8 @@ public final class ShadowArt {
             pool.clear();
             slide.clear();
             aura = false;
+            if (maw != null) maw.clear();
+            maw = null;
         }
     }
 
@@ -190,6 +194,7 @@ public final class ShadowArt {
             case NINJA -> split(p);
             case ASSASSIN -> dive(p);
             case BEAST -> aura(p);
+            case EATER -> maw(p);
         }
     }
 
@@ -238,7 +243,32 @@ public final class ShadowArt {
         s.clones.forEach(ShadowClone::shatter);
         s.clones.clear();
         if (s.aura) release(p, s);
+        if (s.maw != null) s.maw.clear();
+        s.maw = null;
         if (s.dive >= 0) surface(p);
+    }
+
+    /** 影の口を開く。もう一度で閉じる */
+    private static void maw(ServerPlayer p) {
+        Shadow s = shadow(p);
+        measure(p, s);
+        if (s.maw != null) {
+            recall(p);
+            say(p, "影の口を閉じた");
+            return;
+        }
+        if (lit(p.serverLevel(), p.position())) {
+            say(p, "光が強すぎて口を開けない");
+            return;
+        }
+        if (s.free() < ShadowStyle.MAW_COST) {
+            say(p, "影が足りない(影の口は" + ShadowStyle.MAW_COST + ")");
+            return;
+        }
+        s.maw = new ShadowMaw(ground(p.serverLevel(), p, p.position()));
+        sound(p.serverLevel(), p.position(), SoundEvents.WARDEN_AGITATED, 1.0F, 0.6F);
+        sound(p.serverLevel(), p.position(), SoundEvents.SCULK_CATALYST_BLOOM, 1.4F, 0.5F);
+        say(p, "影の口が開いた");
     }
 
     /** 影を体に纏って身体能力を上げる。もう一度で解除 */
@@ -520,6 +550,13 @@ public final class ShadowArt {
         if (s.spear > 0) s.spear--;
         if (s.spearWait > 0) s.spearWait--;
         wearing(p, s);
+        if (s.maw != null) {
+            if (lit(level, p.position()) || lit(level, s.maw.pos())) {
+                s.maw.clear();
+                s.maw = null;
+                say(p, "光で影の口が閉じた");
+            } else s.maw.tick(p, dark(p));
+        }
         diving(p, s);
         // 足元の影は、貸し出したりちぎれたりした分だけ小さくなる
         s.pool.begin();
@@ -528,13 +565,13 @@ public final class ShadowArt {
         Vec3 feet = ground(level, p, p.position());
         if (s.dive >= 0) {
             serpent(p.serverLevel(), p, s);
-        } else if (s.torn > 0 || !s.binds.isEmpty() || !s.clones.isEmpty()) {
+        } else if (s.torn > 0 || !s.binds.isEmpty() || !s.clones.isEmpty() || s.maw != null) {
             s.pool.flatMark(level, feet.add(0, 0.004, 0), 0.25 + 1.5 * s.free() / TOTAL, 0, ShadowRegistry.BLOB.get());
         }
         s.slide.end();
         s.pool.end();
         Net.ShadowGauge now = new Net.ShadowGauge(s.free(), s.torn, p.level().getMaxLocalRawBrightness(p.blockPosition()),
-                s.dive >= 0 ? 100 : s.binds.size() * 10 + s.clones.size(), 0, 0);
+                s.dive >= 0 ? 100 : s.binds.size() * 10 + s.clones.size(), s.maw != null ? 1 : 0, 0);
         String key = now.toString();
         if (!key.equals(s.sent)) {
             s.sent = key;

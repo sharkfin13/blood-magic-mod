@@ -380,6 +380,26 @@ def chainsaw():
     grip(-4.2, 1.0, 0.75)
 
 
+def gun():
+    """銃身は+y、上は+x、握りは-x側"""
+    prism([(7.4, -1.0), (10.0, -1.0), (10.0, 12.5), (9.4, 13.4), (7.4, 13.4)], 1.15, DARK)  # 上の胴
+    prism([(5.9, 0.0), (7.4, 0.0), (7.4, 9.0), (5.9, 7.6)], 0.95, DARK)  # 下の胴
+    tube([(8.9, 13.0, 0.95), (8.9, 18.0, 0.8), (8.9, 19.5, 0.85)], GEM, steps=4)  # 銃身
+    ball(8.9, 19.7, 0.95, 0.5, 0.95, DARK)
+    prism([(6.2, 0.2), (6.2, 3.0), (2.0, 0.6), (1.4, -2.2), (3.8, -2.6)], 0.85, GRIP)  # 握り
+    tube([(6.0, 3.0, 0.3), (4.2, 3.6, 0.3), (3.8, 5.0, 0.3), (5.9, 5.8, 0.3)], DARK, sides=8)  # 用心金
+    tube([(5.9, 4.0, 0.3), (4.8, 4.4, 0.18)], GEM, sides=8, steps=3)  # 引き金
+    for y, size in [(1.0, 1.9), (4.0, 1.2), (11.0, 1.5)]:
+        prism([(9.8, y - 0.5), (10.0 + size, y - size * 0.7), (9.8, y + 0.9)], 0.22, DARK)
+    for z in (-1.3, 1.3):
+        material[0] = 'glow'
+        tube3([(8.6, 0.0, 8 + z, 0.24), (9.2, 3.5, 8 + z, 0.2), (8.2, 6.5, 8 + z, 0.2), (9.0, 9.5, 8 + z, 0.16),
+               (8.4, 12.6, 8 + z, 0.06)], GLOW, sides=6, steps=2, smooth=False)
+        ball(8.2, 2.0, 0.7, 0.7, 0.5 + abs(z), GLOW, sides=8, stacks=6)
+        material[0] = 'blade'
+    drips([(6.0, 8.2, 2.2)])
+
+
 def write(name, shape, trail):
     for part in (verts, uvs, normals, faces, mats):
         part.clear()
@@ -485,6 +505,16 @@ for name, shape, trail in [('blood_blade', sword, 1.35), ('blood_dagger', dagger
                            ('blood_great', great, 1.85), ('blood_saw', saw, 1.35), ('blood_chainsaw', chainsaw, 1.45)]:
     write(name, shape, trail)
     print(name, len(faces), 'faces')
+# 銃は腕の先へ銃身が向くように置く
+DISPLAY = {
+    'thirdperson_righthand': {'rotation': [-90, -90, 0], 'translation': [0, 1.5, 1], 'scale': [0.6] * 3},
+    'thirdperson_lefthand': {'rotation': [-90, -90, 0], 'translation': [0, 1.5, 1], 'scale': [0.6] * 3},
+    'firstperson_righthand': {'rotation': [-90, -90, 0], 'translation': [-1.5, 2.5, -1], 'scale': [0.55] * 3},
+    'firstperson_lefthand': {'rotation': [-90, -90, 0], 'translation': [-1.5, 2.5, -1], 'scale': [0.55] * 3},
+    'gui': {'rotation': [0, 20, -45], 'translation': [0, -1, 0], 'scale': [0.6] * 3},
+    'ground': {'translation': [0, 2, 0], 'scale': [0.5] * 3},
+    'fixed': {'rotation': [0, 180, -45], 'scale': [0.7] * 3}}
+write('blood_gun', gun, 0.3)
 
 # エピックファイトの武器の型
 CAPS = 'neoforge/src/main/resources/data/bodymagic/capabilities/weapons'

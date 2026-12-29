@@ -184,8 +184,8 @@ public class Shoot {
         }
         if (t == 13540) com.sharkfin.bodymagic.client.BodyMagicClient.openMenu();
         // 銃4種: 切り替え → 作る → 構え → 撃つ → 三人称と横
-        if (t >= 13560 && t < 14440) {
-            int i = (t - 13560) / 220, u = (t - 13560) % 220;
+        if (t >= 13560 && t < 14680) {
+            int i = (t - 13560) / 280, u = (t - 13560) % 280;
             String n = new String[]{"pistol", "rifle", "shotgun", "dual"}[i];
             if (u == 0) {
                 command(mc, "kill @e[type=!player]");
@@ -217,8 +217,10 @@ public class Shoot {
             if (u == 87) command(mc, "tp @s 0 -60 0 0 0");
             if (u == 95) report(mc, "g_" + n + "_head");
             if (u == 97) command(mc, "tp @s 0 -60 0 0 5");
+            // 撃った後に先台と引き手が下がっている所
+            if (u == 98) shot(mc, "g_" + n + "_pull");
             // 右クリックで覗く(ライフルだけ覗ける)と、横に動きながら撃った時の弾の出る位置
-            if (u == 96) mc.options.keyUse.setDown(true);
+            if (u == 100) mc.options.keyUse.setDown(true);
             if (u == 104) shot(mc, "g_" + n + "_aim");
             if (u == 105) mc.options.keyUse.setDown(false);
             if (u == 108) mc.options.keyRight.setDown(true);
@@ -250,8 +252,29 @@ public class Shoot {
                 mc.setCameraEntity(mc.player);
                 command(mc, "kill @e[type=minecraft:armor_stand]");
             }
+            // 最後の1発を撃って崩れる所。一人称と、前から
+            if (u == 214 || u == 252) {
+                var server = mc.getSingleplayerServer();
+                server.execute(() -> {
+                    var player = server.getPlayerList().getPlayers().get(0);
+                    for (var stack : java.util.List.of(player.getMainHandItem(), player.getOffhandItem())) {
+                        if (!stack.isEmpty()) stack.setDamageValue(stack.getMaxDamage() - 1);
+                    }
+                });
+            }
+            if (u == 218 || u == 256) KeyMapping.click(mc.options.keyAttack.getKey());
+            if (u == 222) shot(mc, "g_" + n + "_break_a");
+            if (u == 226) shot(mc, "g_" + n + "_break_b");
+            if (u == 230) shot(mc, "g_" + n + "_break_c");
+            if (u == 232) command(mc, "clear @s");
+            if (u == 233) command(mc, "bloodmagic gauge 100");
+            if (u == 235) weapon(mc);
+            if (u == 250) mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            if (u == 260) shot(mc, "g_" + n + "_break_front_a");
+            if (u == 265) shot(mc, "g_" + n + "_break_front_b");
+            if (u == 275) mc.options.setCameraType(CameraType.FIRST_PERSON);
         }
-        if (t == 14440) mc.stop();
+        if (t == 14680) mc.stop();
         // 影の4つの型: クリエで型を選び、Vでオン、時間が経っても続き、光で解除されるのを見る
         if (t == 11005) {
             command(mc, "time set midnight");

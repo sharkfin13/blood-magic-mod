@@ -214,7 +214,7 @@ public final class Net {
         PayloadRegistrar registrar = event.registrar("1");
         registrar.playToServer(Weapon.TYPE, Weapon.CODEC, (payload, context) -> {
             if (!(context.player() instanceof ServerPlayer p)) return;
-            if (Magic.get(p) == Magic.SHADOW) ShadowArt.bind(p);
+            if (Magic.get(p) == Magic.SHADOW) ShadowArt.use(p);
             // しゃがみながら: 能力の中で、次に作る刃や熱と冷を選ぶ
             else if (p.isShiftKeyDown()) {
                 if (!p.isAlive() || p.isSpectator()) return;
@@ -241,10 +241,9 @@ public final class Net {
         });
         registrar.playToServer(Art.TYPE, Art.CODEC, (payload, context) -> {
             if (!(context.player() instanceof ServerPlayer p)) return;
-            if (Magic.get(p) == Magic.SHADOW) {
-                if (payload.id() == 0) ShadowArt.split(p);
-                else ShadowArt.dive(p);
-            } else if (Lineage.changing(p)) {
+            // 影の技はVだけ
+            if (Magic.get(p) == Magic.SHADOW) return;
+            if (Lineage.changing(p)) {
                 if (payload.id() == 0) Thermal.pool(p);
                 else Thermal.flip(p);
             } else if (payload.id() == 0) Arts.trap(p);
@@ -254,7 +253,6 @@ public final class Net {
             if (!(context.player() instanceof ServerPlayer p) || Magic.get(p) != Magic.SHADOW) return;
             if (payload.id() == 0) ShadowStore.use(p);
             else if (payload.id() == 1) ShadowArt.spear(p);
-            else ShadowArt.absorb(p, payload.arg());
         });
         registrar.playToClient(OpenMenu.TYPE, OpenMenu.CODEC, (payload, context) -> BodyMagicClient.openMenu());
         registrar.playToClient(Kind.TYPE, Kind.CODEC,

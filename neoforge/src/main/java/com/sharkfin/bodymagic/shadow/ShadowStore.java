@@ -35,11 +35,17 @@ public final class ShadowStore {
         });
     }
 
-    /** Cキー。物を持っていればしまい、素手なら取り出す。しゃがんでいるか満杯なら持ち替える */
+    /** Cキー: 内影の共通技。物を持っていればしまい、素手なら取り出す。しゃがんでいるか満杯なら持ち替える */
     public static void use(ServerPlayer p) {
         if (!p.isAlive() || p.isSpectator()) return;
         ItemStack held = p.getMainHandItem();
         List<ItemStack> items = load(p);
+        boolean inner = ShadowStyle.of(style(p)).inner;
+        // しまえるのは内影だけ。前にしまった物は、外影でも取り出せる
+        if (!inner && (!held.isEmpty() || items.isEmpty())) {
+            say(p, "影にしまえるのは内影だけ");
+            return;
+        }
         if (held.isEmpty()) {
             if (items.isEmpty()) {
                 say(p, "影の中には何もない");

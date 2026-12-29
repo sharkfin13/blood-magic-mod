@@ -41,7 +41,8 @@ import java.util.UUID;
 
 /**
  * 影魔法(サーバー側)。影は100の持ち分で、使うと減るのではなく貸し出す。
- * 解除すれば戻るが、伸ばした影が強い光に当たるとちぎれて、暗い所で休むまで戻らない。
+ * 技は時間切れがなく、Vでオン・もう一度でオフ。強い光を浴びると解除される。
+ * 伸ばした影(縛り)が強い光に当たるとちぎれて、暗い所で休むまで戻らない。
  */
 public final class ShadowArt {
     private static final int TOTAL = 100;
@@ -49,9 +50,10 @@ public final class ShadowArt {
     private static final int REACH_TICKS = 10;
     /** この明るさ以下は暗い所 */
     private static final int DARKNESS = 7;
-    /** 松明のすぐそばくらいの光で影がちぎれる */
+    /** 松明のすぐそばくらいの光(日光は含まない)で、影がちぎれたり解除されたりする */
     private static final int TEAR_LIGHT = 12;
-    /** 潜った後、次に潜れるまで */
+    /** 出し直しを連打できないように、影から出た後の短い間 */
+    private static final int DIVE_WAIT = 20;
 
     private static final class Bind {
         final LivingEntity target;
@@ -72,11 +74,8 @@ public final class ShadowArt {
         /** 今の明るさで使える影の上限 */
         int cap = TOTAL;
         ShadowStyle style = ShadowStyle.BIND;
-        /** 纏っている影の量と強さ(纏った時の型で決まる) */
-        int auraCost;
-        int auraPower;
-        /** 分身を纏っている残り時間 */
-        int aura;
+        /** 影を纏っている */
+        boolean aura;
         /** 影の槍に影を貸している残り時間と、次に出せるまで */
         int spear;
         int spearWait;
@@ -95,8 +94,8 @@ public final class ShadowArt {
 
         int free() {
             if (dive >= 0) return 0;
-            return Math.max(0, cap - torn - binds.size() * style.bindCost - clones.size() * style.cloneCost
-                    - (aura > 0 ? auraCost : 0) - (spear > 0 ? ShadowSpear.COST : 0));
+            return Math.max(0, cap - torn - binds.size() * ShadowStyle.BIND_COST
+                    - clones.size() * ShadowStyle.CLONE_COST - (aura ? ShadowStyle.AURA_COST : 0) - (spear > 0 ? ShadowSpear.COST : 0));
         }
 
         void clear() {
@@ -106,7 +105,7 @@ public final class ShadowArt {
             clones.clear();
             pool.clear();
             slide.clear();
-            aura = 0;
+            aura = false;
         }
     }
 
@@ -139,7 +138,8 @@ public final class ShadowArt {
             Shadow s = SHADOWS.get(p.getUUID());
             if (s == null || s.ambush != p.level().getGameTime()) return;
             s.ambush = -1;
-            event.setAmount(event.getAmount() * s.style.ambush);
+            // 潜り型だけが潜れるので、不意打ちは4倍
+            event.setAmount(event.getAmount() * 4F);
             ShadowShards.burst(p.serverLevel(), event.getEntity().position().add(0, event.getEntity().getBbHeight() * 0.6, 0), 24);
             sound(p.serverLevel(), event.getEntity().position(), SoundEvents.PLAYER_ATTACK_CRIT, 1.4F, 0.6F);
         });
@@ -182,15 +182,21 @@ public final class ShadowArt {
         p.displayClientMessage(Component.literal(text).withStyle(style -> style.withColor(0xB490F0)), true);
     }
 
-    /** キーを押した時: 狙った相手がいれば縛る。いなければ全部の影を呼び戻す */
-    public static void bind(ServerPlayer p) {
+    /** Vキー: 自分の型の技をオン・オフする */
+    public static void use(ServerPlayer p) {
         if (!p.isAlive() || p.isSpectator()) return;
+        switch (shadow(p).style) {
+            case BIND -> bind(p);
+            case NINJA -> split(p);
+            case ASSASSIN -> dive(p);
+            case BEAST -> aura(p);
+        }
+    }
+
+    /** 狙った相手がいれば縛る。いなければ全部の影を呼び戻す */
+    public static void bind(ServerPlayer p) {
         Shadow s = shadow(p);
         measure(p, s);
-        if (s.dive >= 0) {
-            surface(p);
-            return;
-        }
         boolean dark = dark(p);
         LivingEntity target = aim(p, dark ? 16 : 8);
         if (target != null && s.binds.stream().noneMatch(b -> b.target == target)) {
@@ -198,7 +204,7 @@ public final class ShadowArt {
                 say(p, "明るい所では自分の影ひとつだけ。縛れるのは1体");
                 return;
             }
-            if (s.free() < s.style.bindCost) {
+            if (s.free() < ShadowStyle.BIND_COST) {
                 say(p, "影が足りない");
                 return;
             }
@@ -224,56 +230,69 @@ public final class ShadowArt {
         s.cap = cap(p.level().getMaxLocalRawBrightness(p.blockPosition()));
     }
 
-    /** 伸ばしている影を全部戻す */
+    /** 伸ばしている影も、纏った影も、全部戻す */
     public static void recall(ServerPlayer p) {
         Shadow s = shadow(p);
         s.binds.forEach(b -> b.shapes.clear());
         s.binds.clear();
         s.clones.forEach(ShadowClone::shatter);
         s.clones.clear();
+        if (s.aura) release(p, s);
         if (s.dive >= 0) surface(p);
     }
 
-    /** 分身を右クリック: 影を体に纏って、身体能力を上げる */
-    public static void absorb(ServerPlayer p, int entityId) {
-        if (!p.isAlive() || p.isSpectator()) return;
+    /** 影を体に纏って身体能力を上げる。もう一度で解除 */
+    private static void aura(ServerPlayer p) {
         Shadow s = shadow(p);
-        for (Iterator<ShadowClone> it = s.clones.iterator(); it.hasNext(); ) {
-            ShadowClone clone = it.next();
-            if (clone.id() != entityId || clone.pos.distanceToSqr(p.position()) > 14 * 14) continue;
-            // 分身から自分へ、影が流れ込む
-            for (int i = 0; i <= 6; i++) {
-                ShadowShards.burst(p.serverLevel(), clone.pos.lerp(p.position(), i / 6.0).add(0, 0.9, 0), 7);
-            }
-            clone.remove();
-            it.remove();
-            s.aura = s.style.auraTicks;
-            s.auraCost = s.style.cloneCost;
-            s.auraPower = s.style.auraPower;
-            sendAura(p, s.aura);
-            sound(p.serverLevel(), p.position(), SoundEvents.SCULK_CATALYST_BLOOM, 1.6F, 0.5F);
-            sound(p.serverLevel(), p.position(), SoundEvents.WARDEN_HEARTBEAT, 2.0F, 1.0F);
-            say(p, "影を纏った(" + s.style.auraTicks / 20 + "秒)");
+        measure(p, s);
+        if (s.aura) {
+            release(p, s);
+            say(p, "纏いを解いた");
             return;
         }
+        if (lit(p.serverLevel(), p.position())) {
+            say(p, "光が強すぎて纏えない");
+            return;
+        }
+        if (s.free() < ShadowStyle.AURA_COST) {
+            say(p, "影が足りない(纏いは" + ShadowStyle.AURA_COST + ")");
+            return;
+        }
+        s.aura = true;
+        sendAura(p, 40);
+        ShadowShards.burst(p.serverLevel(), p.position().add(0, 0.9, 0), 24);
+        sound(p.serverLevel(), p.position(), SoundEvents.SCULK_CATALYST_BLOOM, 1.6F, 0.5F);
+        sound(p.serverLevel(), p.position(), SoundEvents.WARDEN_HEARTBEAT, 2.0F, 1.0F);
+        say(p, "影を纏った");
+    }
+
+    private static void release(ServerPlayer p, Shadow s) {
+        s.aura = false;
+        sendAura(p, 0);
     }
 
     private static void sendAura(ServerPlayer p, int ticks) {
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new Net.Aura(p.getId(), ticks));
     }
 
-    private static void aura(ServerPlayer p, Shadow s) {
-        if (s.aura <= 0) return;
-        if (--s.aura == 0 || !p.isAlive()) {
-            s.aura = 0;
-            sendAura(p, 0);
+    private static void wearing(ServerPlayer p, Shadow s) {
+        if (!s.aura) return;
+        if (lit(p.serverLevel(), p.position())) {
+            release(p, s);
+            say(p, "光で纏いが解けた");
             return;
         }
-        if (s.aura % 10 == 0) sendAura(p, s.aura);
-        p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 10, s.auraPower, false, false, true));
-        p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 10, s.auraPower, false, false, true));
+        // 見た目の時間は、切れないように送り続ける
+        if (p.tickCount % 10 == 0) sendAura(p, 40);
+        p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 10, 2, false, false, true));
+        p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 10, 2, false, false, true));
         p.addEffect(new MobEffectInstance(MobEffects.JUMP, 10, 1, false, false, true));
         p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 10, 0, false, false, true));
+    }
+
+    /** 強い光のそばか */
+    private static boolean lit(ServerLevel level, Vec3 pos) {
+        return level.getBrightness(LightLayer.BLOCK, BlockPos.containing(pos.add(0, 0.5, 0))) >= TEAR_LIGHT;
     }
 
     /** 切り替えの画面: 型を選ぶ。出している影は一度戻る */
@@ -289,12 +308,12 @@ public final class ShadowArt {
         sound(p.serverLevel(), p.position(), SoundEvents.SCULK_BLOCK_CHARGE, 1.0F, 1.2F);
     }
 
-    /** Nキー: 影の槍。暗い所では地面を走って何本も突き上がる */
+    /** Nキー: 外影の共通技、影の槍。暗い所では地面を走って何本も突き上がる */
     public static void spear(ServerPlayer p) {
         if (!p.isAlive() || p.isSpectator()) return;
         Shadow s = shadow(p);
+        if (s.style.inner) return;
         measure(p, s);
-        if (s.dive >= 0) return;
         if (s.spearWait > 0) {
             say(p, "まだ槍は出せない(あと" + (s.spearWait + 19) / 20 + "秒)");
             return;
@@ -321,28 +340,32 @@ public final class ShadowArt {
         s.spearWait = ShadowSpear.WAIT;
     }
 
-    /** Zキー: 影分身。明るい所では1体だけ */
-    public static void split(ServerPlayer p) {
-        if (!p.isAlive() || p.isSpectator()) return;
+    /** 影分身を出し入れする。暗い所では影が足りるだけ(2体)、明るい所では1体 */
+    private static void split(ServerPlayer p) {
         Shadow s = shadow(p);
         measure(p, s);
-        if (s.dive >= 0) return;
-        if (!dark(p) && !s.clones.isEmpty()) {
-            say(p, "明るい所では自分の影ひとつだけ。分身は1体");
+        if (!s.clones.isEmpty()) {
+            recall(p);
             return;
         }
-        if (s.free() < s.style.cloneCost) {
-            say(p, "影が足りない(分身は" + s.style.cloneCost + ")");
+        if (s.free() < ShadowStyle.CLONE_COST) {
+            say(p, "影が足りない(分身は" + ShadowStyle.CLONE_COST + ")");
             return;
         }
-        s.clones.add(new ShadowClone(p, s.style.cloneLife, s.style.cloneDamage));
+        if (lit(p.serverLevel(), p.position())) {
+            say(p, "光が強すぎて分身できない");
+            return;
+        }
+        int most = dark(p) ? 2 : 1;
+        while (s.clones.size() < most && s.free() >= ShadowStyle.CLONE_COST) {
+            s.clones.add(new ShadowClone(p, 1.4F));
+        }
         sound(p.serverLevel(), p.position(), SoundEvents.SCULK_CATALYST_BLOOM, 1.4F, 0.6F);
         sound(p.serverLevel(), p.position(), SoundEvents.ILLUSIONER_MIRROR_MOVE, 0.8F, 0.6F);
     }
 
-    /** Xキー: 影潜り。暗い所で、影が全部そろっている時だけの大技 */
-    public static void dive(ServerPlayer p) {
-        if (!p.isAlive() || p.isSpectator()) return;
+    /** 影潜り。暗い所で、影が全部そろっている時だけの大技。もう一度で出る */
+    private static void dive(ServerPlayer p) {
         Shadow s = shadow(p);
         measure(p, s);
         if (s.dive >= 0) {
@@ -374,14 +397,14 @@ public final class ShadowArt {
         ShadowShards.burst(p.serverLevel(), p.position().add(0, 0.6, 0), 30);
         sound(p.serverLevel(), p.position(), SoundEvents.SCULK_BLOCK_SPREAD, 1.6F, 0.5F);
         sound(p.serverLevel(), p.position(), SoundEvents.SOUL_ESCAPE.value(), 1.2F, 0.5F);
-        sendDive(p, s.style.diveTicks);
+        sendDive(p, 40);
     }
 
     private static void surface(ServerPlayer p) {
         Shadow s = shadow(p);
         measure(p, s);
         s.dive = -1;
-        s.wait = s.style.diveWait;
+        s.wait = DIVE_WAIT;
         s.slide.clear();
         p.setSilent(false);
         p.fallDistance = 0;
@@ -401,13 +424,14 @@ public final class ShadowArt {
     private static void diving(ServerPlayer p, Shadow s) {
         if (s.dive < 0) return;
         // 足元が明るくなったら、影にいられない
-        if (++s.dive > s.style.diveTicks || !dark(p)) {
+        s.dive++;
+        if (!dark(p)) {
             surface(p);
             return;
         }
         p.fallDistance = 0;
         // 途中で近くに来た人にも、姿が見えないように送り直す
-        if (s.dive % 10 == 0) sendDive(p, s.style.diveTicks - s.dive + 1);
+        if (s.dive % 10 == 0) sendDive(p, 40);
         p.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 10, 0, false, false, false));
         p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 10, 2, false, false, false));
         p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 10, 2, false, false, false));
@@ -447,7 +471,7 @@ public final class ShadowArt {
         ServerLevel level = p.serverLevel();
         if (!p.isAlive() || p.isSpectator()) {
             if (s.dive >= 0) surface(p);
-            if (s.aura > 0) sendAura(p, 0);
+            if (s.aura) sendAura(p, 0);
             s.clear();
         }
         if (p.isCreative()) s.torn = 0;
@@ -457,7 +481,8 @@ public final class ShadowArt {
             Bind b = it.next();
             LivingEntity target = b.target;
             boolean lost = !target.isAlive() || target.isRemoved() || target.level() != level || target.distanceToSqr(p) > 24 * 24;
-            if (lost || ++b.age > s.style.bindTicks) {
+            b.age++;
+            if (lost) {
                 b.shapes.clear();
                 it.remove();
                 continue;
@@ -466,7 +491,7 @@ public final class ShadowArt {
             if (torn != null) {
                 b.shapes.clear();
                 it.remove();
-                if (!p.isCreative()) s.torn += s.style.bindCost;
+                if (!p.isCreative()) s.torn += ShadowStyle.BIND_COST;
                 ShadowShards.burst(level, torn.add(0, 0.2, 0), 28);
                 sound(level, torn, SoundEvents.SCULK_SHRIEKER_BREAK, 1.4F, 1.4F);
                 say(p, "光で影がちぎれた");
@@ -474,17 +499,19 @@ public final class ShadowArt {
             }
             if (b.age >= REACH_TICKS) {
                 hold(b);
-                // 縛り手は、捕まえた相手を締め上げる
-                if (s.style.bindHurt > 0 && b.age % 20 == 0) {
+                // 捕まえた相手を締め上げる
+                if (b.age % 20 == 0) {
                     target.invulnerableTime = 0;
-                    target.hurt(level.damageSources().indirectMagic(p, p), s.style.bindHurt);
+                    target.hurt(level.damageSources().indirectMagic(p, p), 1.5F);
                     ShadowShards.burst(level, target.position().add(0, target.getBbHeight() * 0.5, 0), 8);
                 }
             }
         }
         for (Iterator<ShadowClone> it = s.clones.iterator(); it.hasNext(); ) {
             ShadowClone clone = it.next();
-            if (clone.tick(p)) {
+            boolean lit = lit(level, clone.pos);
+            if (lit) say(p, "光で分身が消えた");
+            if (lit || clone.tick(p)) {
                 clone.shatter();
                 it.remove();
             }
@@ -492,7 +519,7 @@ public final class ShadowArt {
         if (s.wait > 0) s.wait--;
         if (s.spear > 0) s.spear--;
         if (s.spearWait > 0) s.spearWait--;
-        aura(p, s);
+        wearing(p, s);
         diving(p, s);
         // 足元の影は、貸し出したりちぎれたりした分だけ小さくなる
         s.pool.begin();
@@ -506,9 +533,8 @@ public final class ShadowArt {
         }
         s.slide.end();
         s.pool.end();
-        int bindLeft = s.binds.isEmpty() ? 0 : Math.max(0, 100 - s.binds.get(0).age * 100 / s.style.bindTicks);
         Net.ShadowGauge now = new Net.ShadowGauge(s.free(), s.torn, p.level().getMaxLocalRawBrightness(p.blockPosition()),
-                s.dive >= 0 ? 100 : s.binds.size() * 10 + s.clones.size(), (s.wait + 19) / 20, bindLeft);
+                s.dive >= 0 ? 100 : s.binds.size() * 10 + s.clones.size(), 0, 0);
         String key = now.toString();
         if (!key.equals(s.sent)) {
             s.sent = key;

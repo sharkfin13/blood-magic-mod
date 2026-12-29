@@ -59,7 +59,8 @@ public final class Magic {
         if (shadow) {
             int style = p.getRandom().nextInt(ShadowStyle.values().length);
             ShadowArt.chooseStyle(p, style);
-            name = "影魔法・" + ShadowStyle.of(style).label;
+            ShadowStyle own = ShadowStyle.of(style);
+            name = "影魔法・" + own.side() + "(" + own.label + ")";
         } else {
             boolean changing = p.getRandom().nextBoolean();
             Lineage.choose(p, changing);

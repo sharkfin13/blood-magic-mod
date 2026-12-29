@@ -64,6 +64,12 @@ public class ShadowCloneEntity extends Entity implements GeoEntity {
         return steps > 0 ? toZ : getZ();
     }
 
+    /** 位置だけ届いた時に、回っている途中の向きで目標を上書きしないようにする */
+    @Override
+    public float lerpTargetYRot() {
+        return steps > 0 ? toYaw : getYRot();
+    }
+
     @Override
     public void tick() {
         super.tick();

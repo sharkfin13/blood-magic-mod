@@ -221,7 +221,8 @@ final class ShadowClone {
 
     private void face(Mob target) {
         Vec3 d = target.position().subtract(pos);
-        if (d.horizontalDistanceSqr() > 0.01) yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
+        // 敵の真上や重なっている時は、向きを変えない(くるくる回らないように)
+        if (d.horizontalDistanceSqr() > 0.2) yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
     }
 
     private Vec3 forward() {

@@ -36,6 +36,7 @@
 | J/client/BodyMagicClient.java | キー登録、サーバーから届く値、ゲージ |
 | J/client/MagicHud.java | 画面の技の一覧 |
 | J/client/GuideScreen.java | Hの手引き |
+| J/client/MenuScreen.java | Bの切り替え画面(魔法・系統・刃・温度・影の型)。選んだ物は Net.Choose で送る |
 | J/client/ForgeAnim.java, FirstPersonBlood.java, mixin/ | 噛んで作る時の腕と血の見え方 |
 | J/client/ShadowClimb.java, ShadowAura.java, ShadowCloneRenderer.java | 壁と天井の移動 / 纏う / 分身の描画 |
 | J/client/Updater.java, UpdateScreen.java | 起動時の更新 |
@@ -43,7 +44,7 @@
 | neoforge/shoot/Shoot.java | 撮影テスト(配るjarには入らない) |
 
 ## キー
-V 武器 / 熱血・冷血を飛ばす / 縛る ・ B 刃を選ぶ / 熱と冷 / 影の型(しゃがみ+Bで硬血⇔変血)
+V 武器 / 熱血・冷血を飛ばす / 縛る ・ B 切り替えの画面
 Z 罠 / 血だまり / 分身 ・ X 起爆 / 一気に温度変更 / 潜り ・ H 手引き ・ C しまう ・ N 槍
 (R と G はエピックファイトが使うので使わない)
 
@@ -66,7 +67,7 @@ Z 罠 / 血だまり / 分身 ・ X 起爆 / 一気に温度変更 / 潜り ・ 
 ## 直す時のはまりどころ
 - push_files: 2000文字未満のファイルは中身を直接書く。大きいファイルは sha256 指定、1回64KBまで、順番に送る
 - 説明だけの変更はコミット名に [skip ci] を付ける
-- Shoot は今、t=61 で飛ばして確認したい所だけ撮っている(5000: 変血、6000: 分身の向き、7000: 壁と纏い、8000: 回り込み)。全部撮り直す時はその1行を消す
+- Shoot は今、t=61 で飛ばして確認したい所だけ撮っている(5000: 変血、6000: 分身の向き、7000: 壁と纏い、8000: 回り込み、9000: 切り替え画面)。全部撮り直す時はその1行を消す
 - 分身の回り込みは shadow/ShadowClone の plan(A*で道探し)と follow(道を進む)。まっすぐ行けるかは direct
 - 纏いの黒い体は、スキンの絵の差し替え(client/ShadowSkin と mixin/AbstractClientPlayerMixin)
 - GeckoLib の描画は生き物以外の向きを回さない(ShadowCloneRenderer で回している)

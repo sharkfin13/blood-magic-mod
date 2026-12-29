@@ -276,13 +276,13 @@ public final class ShadowArt {
         p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 10, 0, false, false, true));
     }
 
-    /** Bキー: 型を切り替える。出している影は一度戻る */
-    public static void cycleStyle(ServerPlayer p) {
+    /** 切り替えの画面: 型を選ぶ。出している影は一度戻る */
+    public static void chooseStyle(ServerPlayer p, int index) {
         if (!p.isAlive() || p.isSpectator()) return;
         Shadow s = shadow(p);
-        if (s.dive >= 0) return;
+        if (s.dive >= 0 || s.style == ShadowStyle.of(index)) return;
         recall(p);
-        s.style = ShadowStyle.of(s.style.ordinal() + 1);
+        s.style = ShadowStyle.of(index);
         ShadowStore.style(p, s.style.ordinal());
         PacketDistributor.sendToPlayer(p, new Net.Style(s.style.ordinal()));
         say(p, "型: " + s.style.label + " — " + s.style.summary);

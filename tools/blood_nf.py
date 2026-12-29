@@ -85,6 +85,59 @@ for px in range(256):
             splat.putpixel((px, py), color)
 splat.save(f'{OUT}/textures/item/blood_splat.png')
 
+# 爆血の爆発: 8枚。閃光 → 血の舌が噴き出す → 中が抜けて輪になる → 細い筋になって消える。粒は描かない
+def burst_frame(i):
+    rng = random.Random(31)
+    tongues = [(k / 13 * TAU + rng.uniform(-0.18, 0.18), rng.uniform(0.25, 0.62), rng.uniform(0.13, 0.27)) for k in range(13)]
+    grow = [0.34, 0.66, 0.84, 0.92, 0.96, 0.98, 0.99, 1.0][i]
+    hole = [0.0, 0.0, 0.0, 0.22, 0.42, 0.58, 0.70, 0.80][i]
+    alpha = [1, 1, 1, 1, 0.95, 0.8, 0.55, 0.3][i]
+    heat = [1.0, 0.9, 0.65, 0.4, 0.22, 0.1, 0.0, 0.0][i]
+    size = 192
+    im = Image.new('RGBA', (size, size))
+    for px in range(size):
+        for py in range(size):
+            x, y = (px + 0.5) / size * 2 - 1, (py + 0.5) / size * 2 - 1
+            a, d = math.atan2(y, x), math.hypot(x, y)
+            a += 0.45 * d * d
+            reach = 0.42
+            for angle, length, width in tongues:
+                da = abs(math.atan2(math.sin(a - angle), math.cos(a - angle)))
+                if da < width:
+                    reach = max(reach, 0.42 + length * (1 - da / width) ** 2.2)
+            outer = reach * grow
+            inner = hole * grow * (0.62 + 0.09 * math.sin(3 * a + 1) + 0.05 * math.sin(7 * a))
+            # 後半は舌の間が切れて、筋だけが残る
+            if i >= 6 and reach < (0.52 if i == 6 else 0.66):
+                continue
+            if d >= outer or d < inner:
+                continue
+            k = (d - inner) / max(0.001, outer - inner)
+            color = mix((196, 10, 22), (84, 0, 10), k)
+            hot = max(0.0, heat - d / max(0.001, grow) * 1.15)
+            if hot > 0:
+                color = mix(color[:3], (255, 120, 40), min(1.0, hot * 2.2))
+                color = mix(color[:3], (255, 226, 150), max(0.0, hot * 2.2 - 1))
+            if k > 0.86:
+                color = mix(color[:3], (52, 0, 6), 0.7)
+            im.putpixel((px, py), color[:3] + (int(255 * alpha),))
+    return im
+
+for i in range(8):
+    burst_frame(i).save(f'{OUT}/textures/particle/blood_burst_{i}.png')
+
+# 地面を走る衝撃の輪
+ring = Image.new('RGBA', (192, 192))
+for px in range(192):
+    for py in range(192):
+        x, y = (px + 0.5) / 96 - 1, (py + 0.5) / 96 - 1
+        a, d = math.atan2(y, x), math.hypot(x, y)
+        outer = 0.95 + 0.04 * math.sin(9 * a) * math.sin(4 * a + 1)
+        inner = outer - 0.14 - 0.04 * math.sin(5 * a + 2)
+        if inner < d < outer:
+            ring.putpixel((px, py), mix((236, 60, 50), (120, 0, 12), (outer - d) / (outer - inner))[:3] + (255,))
+ring.save(f'{OUT}/textures/item/blood_ring.png')
+
 # 水滴の粒: 丸いしずく形
 S = 64
 drop = Image.new('RGBA', (S, S))

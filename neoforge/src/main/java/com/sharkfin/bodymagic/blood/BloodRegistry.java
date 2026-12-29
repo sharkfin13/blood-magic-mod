@@ -23,12 +23,19 @@ public final class BloodRegistry {
     public static final DeferredItem<Item> SPIKE = ITEMS.registerSimpleItem("blood_spike");
     public static final DeferredItem<Item> SLASH = ITEMS.registerSimpleItem("blood_slash");
 
+    public static final DeferredItem<Item> RING = ITEMS.registerSimpleItem("blood_ring");
+
     public static final DeferredItem<Item> HOT = ITEMS.registerSimpleItem("blood_hot");
     public static final DeferredItem<Item> COLD = ITEMS.registerSimpleItem("blood_cold");
     public static final DeferredItem<Item> ICE = ITEMS.registerSimpleItem("blood_ice");
 
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> DROP =
             PARTICLES.register("blood_drop", () -> new SimpleParticleType(false) {
+            });
+
+    /** 爆血の爆発。遠くからでも見える */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> BURST =
+            PARTICLES.register("blood_burst", () -> new SimpleParticleType(true) {
             });
 
     public static void register(IEventBus bus) {

@@ -194,6 +194,8 @@ public final class BodyMagicClient {
         });
         bus.addListener((RegisterParticleProvidersEvent event) -> event.registerSpriteSet(BloodRegistry.DROP.get(),
                 sprites -> (type, level, x, y, z, xd, yd, zd) -> DropParticle.create(level, x, y, z, sprites)));
+        bus.addListener((RegisterParticleProvidersEvent event) -> event.registerSpriteSet(BloodRegistry.BURST.get(),
+                sprites -> (type, level, x, y, z, size, yd, zd) -> new BurstParticle(level, x, y, z, size, sprites)));
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick());
         NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeCameraAngles event) -> quake(event));
         NeoForge.EVENT_BUS.addListener((RenderGuiEvent.Post event) -> hud(event.getGuiGraphics()));

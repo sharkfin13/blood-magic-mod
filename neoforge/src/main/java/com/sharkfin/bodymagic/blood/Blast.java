@@ -1,7 +1,6 @@
 package com.sharkfin.bodymagic.blood;
 
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -174,10 +173,10 @@ public final class Blast {
         ServerLevel level = c.level;
         Vec3 center = c.victim != null ? c.pos : c.pos.add(0, 0.3, 0);
         double radius = 1.8 + c.power * 0.5;
-        BOOMS.add(new Boom(level, center, radius));
-        level.sendParticles(ParticleTypes.EXPLOSION, center.x, center.y, center.z, c.power, 0.4, 0.3, 0.4, 0);
-        level.sendParticles(ParticleTypes.FLAME, center.x, center.y, center.z, 12 * c.power, 0.2, 0.2, 0.2, 0.15);
-        Arts.drops(level, center, 20 * c.power, 0.6);
+        Vec3 floor = c.victim != null ? c.victim.position().add(0, 0.03, 0) : c.pos.add(0, 0.01, 0);
+        BOOMS.add(new Boom(level, floor, radius));
+        // 専用の爆発の絵。速さの欄で大きさを渡す
+        level.sendParticles(BloodRegistry.BURST.get(), center.x, center.y + 0.2, center.z, 0, radius * 0.85, 0, 0, 1);
         Arts.sound(level, center, SoundEvents.GENERIC_EXPLODE.value(), 1.4F, 1.1F);
         Arts.sound(level, center, SoundEvents.SLIME_BLOCK_BREAK, 1.4F, 0.5F);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(center, center).inflate(radius),
@@ -245,35 +244,22 @@ public final class Blast {
             if (!c.victim.isAlive() || c.victim.isRemoved()) return true;
             c.pos = middle(c.victim);
         }
-        double beat = 1 + 0.25 * Math.max(0, Math.sin(c.age * 0.45));
         c.shapes.begin();
-        if (c.victim != null) {
-            double radius = c.victim.getBbWidth() * 0.55;
-            for (int i = 0; i < 3 + c.power * 3; i++) {
-                double a = i * 2.4;
-                Vec3 base = c.pos.add(Math.cos(a) * radius, ((i % 3) - 1) * 0.3, Math.sin(a) * radius);
-                c.shapes.seg(c.level, base, base.add(Math.cos(a) * 0.14 * beat, 0.03, Math.sin(a) * 0.14 * beat),
-                        (0.14 + 0.03 * c.power) * beat, i % 2 == 0 ? BloodRegistry.HOT.get() : BloodRegistry.CLOT.get());
-            }
-        } else {
-            c.shapes.splat(c.level, c.pos, 0.6 + c.power * 0.45, 0.7);
-        }
+        // 敵に付いた分は見た目を出さない。地面の分だけ血だまりを描く
+        if (c.victim == null) c.shapes.splat(c.level, c.pos, 0.6 + c.power * 0.45, 0.7);
         c.shapes.end();
         return false;
     }
 
+    /** 地面を走る衝撃の輪と、少し残る血の跡 */
     private static boolean tickBoom(Boom b) {
-        if (++b.age > 8) return true;
-        double grow = Math.min(1, b.age / 3.0);
-        double fade = Math.max(0, (b.age - 3) / 6.0);
+        if (++b.age > 40) return true;
         b.shapes.begin();
-        for (int i = 0; i < 20; i++) {
-            double a = i * 2.4;
-            double y = 1 - 2.0 * (i + 0.5) / 20;
-            double r = Math.sqrt(1 - y * y);
-            Vec3 dir = new Vec3(Math.cos(a) * r, Math.abs(y), Math.sin(a) * r);
-            b.shapes.seg(b.level, b.center.add(dir.scale(fade * b.size * 0.8)), b.center.add(dir.scale(b.size * grow)),
-                    0.24 * (1 - fade), i % 2 == 0 ? BloodRegistry.HOT.get() : BloodRegistry.FLUID.get());
+        double fade = Math.min(1, (40 - b.age) / 10.0);
+        b.shapes.splat(b.level, b.center, Math.max(0.001, b.size * 0.9 * fade), 1.3);
+        if (b.age <= 7) {
+            double k = b.age / 7.0;
+            b.shapes.flatMark(b.level, b.center.add(0, 0.02, 0), b.size * 2.4 * (1 - (1 - k) * (1 - k)), 0, BloodRegistry.RING.get());
         }
         b.shapes.end();
         return false;

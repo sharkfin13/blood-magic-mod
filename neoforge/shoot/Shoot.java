@@ -140,6 +140,14 @@ public class Shoot {
         if (t == 13300) key(mc, "key.bodymagic.detonate");
         if (t == 13303) shot(mc, "blast_boom");
         if (t == 13315) report(mc, "blast_after");
+        if (t == 13318) {
+            command(mc, "kill @e[type=!player]");
+            command(mc, "tp @s 0 -60 0 90 36");
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+        }
+        if (t == 13321) key(mc, "key.bodymagic.trap");
+        if (t == 13328) shot(mc, "pool_close");
+        if (t == 13329) mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
         if (t == 13330) {
             command(mc, "kill @e[type=!player]");
             command(mc, "time set midnight");

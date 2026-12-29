@@ -52,8 +52,30 @@ public class Shoot {
         }
         if (mc.player == null || mc.level == null || mc.screen != null) return;
         t++;
-        // 今回は変血の確認だけ撮る
-        if (t == 61) t = 5000;
+        // 今回は分身の向きの確認だけ撮る
+        if (t == 61) t = 6000;
+        if (t == 6005) {
+            command(mc, "time set midnight");
+            command(mc, "gamerule doDaylightCycle false");
+            command(mc, "gamerule doMobSpawning false");
+            command(mc, "kill @e[type=!player]");
+            command(mc, "effect give @s minecraft:night_vision infinite 0 true");
+            command(mc, "tp @s 0 -60 0 0 35");
+            mc.options.fov().set(70);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        }
+        if (t == 6020) KeyMapping.click(mc.options.keyUse.getKey());
+        if (t == 6030) command(mc, "summon minecraft:husk 6 -60 2 {Silent:1b,NoAI:1b,Health:100f,attributes:[{id:\"minecraft:generic.max_health\",base:100}]}");
+        if (t == 6040) key(mc, "key.bodymagic.trap");
+        if (t == 6064 || t == 6076 || t == 6090) shot(mc, "face_left_" + t);
+        if (t == 6064 || t == 6090) cloneYaw(mc, "left");
+        if (t == 6100) {
+            command(mc, "kill @e[type=husk]");
+            command(mc, "summon minecraft:husk -6 -60 2 {Silent:1b,NoAI:1b,Health:100f,attributes:[{id:\"minecraft:generic.max_health\",base:100}]}");
+        }
+        if (t == 6130 || t == 6145 || t == 6160) shot(mc, "face_right_" + t);
+        if (t == 6130 || t == 6160) cloneYaw(mc, "right");
+        if (t == 6180) mc.stop();
         if (t == 5005) {
             command(mc, "time set day");
             command(mc, "gamerule doMobSpawning false");
@@ -461,6 +483,14 @@ public class Shoot {
     }
 
     /** 敵の体力と血ゲージをログに出す */
+    private static void cloneYaw(Minecraft mc, String when) {
+        for (var e : mc.level.entitiesForRendering()) {
+            if (e instanceof com.sharkfin.bodymagic.shadow.ShadowCloneEntity) {
+                System.out.println("[shoot] clone " + when + " yaw=" + e.getYRot() + " pos=" + e.position());
+            }
+        }
+    }
+
     private static void report(Minecraft mc, String when) {
         var server = mc.getSingleplayerServer();
         server.execute(() -> {

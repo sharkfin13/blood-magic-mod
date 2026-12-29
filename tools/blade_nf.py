@@ -430,8 +430,19 @@ def teeth(x, y0, y1, step, depth, half):
         y += step
 
 
+# 撃った時に動く所の下がり具合(0=元の位置、1=下がりきり)
+KICK = [0]
+
+
+def move(start, distance):
+    """start より後に作った頂点を、銃身と逆へ下げる"""
+    for v in verts[start:]:
+        v[1] -= distance * KICK[0] / 16
+
+
 def pistol():
-    # 遊底: 角を落とした厚い上の胴
+    # 遊底: 角を落とした厚い上の胴(撃つと後ろへ下がる)
+    start = len(verts)
     prism([(7.5, -1.8), (9.9, -1.8), (10.4, -0.8), (10.4, 12.6), (9.8, 14.0), (7.5, 14.0)], 1.25, DARK)
     prism([(7.45, -1.2), (7.75, -1.2), (7.75, 13.8), (7.45, 13.8)], 1.33, TRIM)
     prism([(10.4, -0.4), (10.75, 0.0), (10.75, 12.0), (10.4, 12.4)], 0.55, TRIM)  # 上の稜線
@@ -440,7 +451,6 @@ def pistol():
         prism([(7.8, y), (10.1, y + 0.5), (10.1, y + 0.8), (7.8, y + 0.3)], 1.38, TRIM)
     prism([(10.7, -0.9), (11.6, -0.9), (11.4, 0.1), (10.7, 0.4)], 0.6, DARK)  # 照門
     prism([(10.4, 12.0), (11.6, 12.1), (10.4, 13.3)], 0.25, TRIM)  # 照星
-    prism([(9.7, -1.8), (10.9, -3.2), (8.9, -2.4), (8.4, -1.8)], 0.4, TRIM)  # 撃鉄
     # 下の胴と銃身
     prism([(5.9, -0.2), (7.5, -1.2), (7.5, 12.2), (6.6, 12.2), (5.9, 10.8)], 1.05, DARK)
     teeth(5.95, 6.4, 10.8, 1.1, 0.6, 0.55)
@@ -451,10 +461,17 @@ def pistol():
         material[0] = 'glow'
         ball(8.5, 3.2, 0.62, 0.9, abs(side), GLOW, sides=10, stacks=8)
         material[0] = 'blade'
+    move(start, 2.6)
+    prism([(9.7, -1.8), (10.9, -3.2), (8.9, -2.4), (8.4, -1.8)], 0.4, TRIM)  # 撃鉄
+    pipe(8.9, 9.0, 13.8, 0.6)  # 遊底が下がると見える内側の銃身
     gun_grip()
 
 
 def rifle():
+    # 横に出た引き手(撃つと後ろへ引かれる)
+    start = len(verts)
+    prism([(8.4, 1.6), (9.4, 1.6), (9.4, 2.8), (8.4, 2.8)], 2.3, TRIM)
+    move(start, 3.0)
     # 機関部
     prism([(6.0, -2.6), (9.6, -2.6), (10.2, -1.6), (10.2, 10.6), (9.6, 11.6), (6.0, 11.6)], 1.3, DARK)
     prism([(6.0, -2.4), (6.35, -2.4), (6.35, 11.4), (6.0, 11.4)], 1.38, TRIM)
@@ -517,11 +534,13 @@ def shotgun():
     prism([(10.2, 9.8), (10.9, 9.8), (10.7, 22.6), (10.2, 22.6)], 0.4, TRIM)  # 上の棒
     prism([(10.8, 21.6), (11.8, 21.9), (10.8, 22.8)], 0.22, TRIM)
     ring(9.3, 20.4, 0.8)
-    # 先台(手で引く所)
+    # 先台(撃つと手前へ引かれる)
+    start = len(verts)
     prism([(6.2, 11.4), (7.9, 11.4), (7.9, 18.4), (6.2, 18.4), (5.6, 17.4), (5.6, 12.4)], 1.7, GRIP)
     for i in range(5):
         y = 12.4 + i * 1.2
         prism([(5.4, y), (7.6, y), (7.6, y + 0.45), (5.4, y + 0.45)], 1.82, DARK)
+    move(start, 3.5)
     pipe(7.4, 9.6, 21.6, 0.65)
     # 弾を入れる窓と筋
     for y in (1.2, 3.8, 6.4):
@@ -533,7 +552,7 @@ def shotgun():
     gun_grip()
 
 
-def write(name, shape, trail, cut=None):
+def write(name, shape, trail, cut=None, overrides=None):
     for part in (verts, uvs, normals, faces, mats):
         part.clear()
     shape()
@@ -566,9 +585,12 @@ def write(name, shape, trail, cut=None):
         textures['chain'] = 'bodymagic:item/blood_chain'
     if 'glow' in used:
         textures['glow'] = 'bodymagic:item/blood_glow'
+    model = {'loader': 'neoforge:obj', 'model': f'bodymagic:models/item/{name}.obj', 'flip_v': True,
+             'textures': textures, 'gui_light': 'front', 'display': DISPLAY}
+    if overrides:
+        model['overrides'] = overrides
     with open(f'{OUT}/models/item/{name}.json', 'w') as f:
-        json.dump({'loader': 'neoforge:obj', 'model': f'bodymagic:models/item/{name}.obj', 'flip_v': True,
-                   'textures': textures, 'gui_light': 'front', 'display': DISPLAY}, f)
+        json.dump(model, f)
     # エピックファイトの軌跡の長さ
     os.makedirs(OUT + '/item_skins', exist_ok=True)
     with open(f'{OUT}/item_skins/{name}.json', 'w') as f:
@@ -645,12 +667,34 @@ for name, shape, trail in [('blood_blade', sword, 1.35), ('blood_dagger', dagger
     write(name, shape, trail)
     print(name, len(faces), 'faces')
 # 銃は腕の先へ銃身が向くように置く。長い銃は一人称で手前が切れないように前へ出す
-def gun_display(scale, first, third):
+def turn(axis, degrees):
+    c, s = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+    return {'x': [[1, 0, 0], [0, c, -s], [0, s, c]], 'y': [[c, 0, s], [0, 1, 0], [-s, 0, c]]}[axis]
+
+
+def matmul(a, b):
+    return [[sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+
+
+def euler(m):
+    """回転の行列を、マイクラの表示の回転(x, y, z の順)に直す"""
+    y = math.asin(max(-1, min(1, m[0][2])))
+    x = math.atan2(-m[1][2], m[2][2])
+    z = math.atan2(-m[0][1], m[0][0])
+    return [round(math.degrees(v), 2) for v in (x, y, z)]
+
+
+def gun_display(scale, first, third, pitch=0, yaw=0):
     right = [-90, -90, 0]
     left = [-90, 90, 0]  # 左手は自動で左右反転されるので、上下が逆にならない向きにする
+    base = matmul(turn('x', -90), turn('y', -90))
+    # 三人称は腕を下げたり内へ向けたりするので、銃身がまっすぐ前を向くように戻す
+    third_right = euler(matmul(turn('y', -yaw), matmul(turn('x', pitch), base)))
+    mirrored = euler(matmul(turn('y', yaw), matmul(turn('x', pitch), base)))
+    third_left = [mirrored[0], -mirrored[1], -mirrored[2]]
     return {
-        'thirdperson_righthand': {'rotation': right, 'translation': third, 'scale': [scale] * 3},
-        'thirdperson_lefthand': {'rotation': left, 'translation': third, 'scale': [scale] * 3},
+        'thirdperson_righthand': {'rotation': third_right, 'translation': third, 'scale': [scale] * 3},
+        'thirdperson_lefthand': {'rotation': third_left, 'translation': third, 'scale': [scale] * 3},
         'firstperson_righthand': {'rotation': right, 'translation': first, 'scale': [0.55] * 3},
         'firstperson_lefthand': {'rotation': left, 'translation': first, 'scale': [0.55] * 3},
         'gui': {'rotation': [0, 20, -45], 'translation': [0, -1, 0], 'scale': [0.42 if scale < 0.6 else 0.6] * 3},
@@ -658,14 +702,22 @@ def gun_display(scale, first, third):
         'fixed': {'rotation': [0, 180, -45], 'scale': [0.7] * 3}}
 
 
-for name, shape, scale, first, cuts in [
-        ('blood_gun', pistol, 0.62, [-1.5, 2.5, -1], (4.0, 11.0)),
-        ('blood_dual', pistol, 0.6, [-1.5, 2.5, -1], None),
-        ('blood_rifle', rifle, 0.58, [-2.0, 2.6, -3.5], (6.0, 17.0)),
-        ('blood_shotgun', shotgun, 0.62, [-2.0, 2.6, -3.0], (5.0, 14.0))]:
-    # 拳銃は小さくて手に埋もれるので、前と上へ出す
-    DISPLAY = gun_display(scale, first, [0, 3.2, -2.8] if shape is pistol else [0, 1.5, 1])
-    write(name, shape, 0.3)
+# 名前, 形, 大きさ, 一人称の位置, 三人称の位置, 三人称で戻す上向き・外向きの角度, 組み上がる途中の区切り
+# (拳銃は小さくて手に埋もれるので、前と上へ出す。角度は mixin/HumanoidModelMixin の腕の向きと合わせる)
+for name, shape, scale, first, third, pitch, yaw, cuts in [
+        ('blood_gun', pistol, 0.62, [-1.5, 2.5, -1], [0, 3.2, -2.8], 0, 0, (4.0, 11.0)),
+        ('blood_dual', pistol, 0.6, [-1.5, 2.5, -1], [2.35, 3.2, -2.1], 0, 31.5, None),
+        ('blood_rifle', rifle, 0.58, [-2.0, 2.6, -3.5], [0, 3.3, 2.6], 28, 0, (6.0, 17.0)),
+        ('blood_shotgun', shotgun, 0.62, [-2.0, 2.6, -3.0], [0, 3.3, 2.6], 28, 0, (5.0, 14.0))]:
+    DISPLAY = gun_display(scale, first, third, pitch, yaw)
+    # 撃った直後の、動く所が下がった形
+    overrides = []
+    for i, kick in enumerate((0.5, 1.0), 1):
+        KICK[0] = kick
+        write(f'{name}_k{i}', shape, 0.3)
+        overrides.append({'predicate': {'bodymagic:slide': kick}, 'model': f'bodymagic:item/{name}_k{i}'})
+    KICK[0] = 0
+    write(name, shape, 0.3, overrides=overrides)
     if cuts:
         write(name + '_a', shape, 0.3, cuts[0])
         write(name + '_b', shape, 0.3, cuts[1])

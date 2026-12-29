@@ -6,11 +6,13 @@ import com.sharkfin.bodymagic.client.ForgeAnim;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -26,15 +28,7 @@ public class HumanoidModelMixin {
     @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("TAIL"))
     private void bodymagic$forge(LivingEntity entity, float a, float b, float c, float d, float e, CallbackInfo ci) {
         if (!(entity instanceof Player player)) return;
-        // 二丁拳銃は両腕を前に伸ばす
-        if (Gun.held(player) == Blade.DUAL) {
-            rightArm.xRot = -Mth.HALF_PI + head.xRot;
-            rightArm.yRot = head.yRot - 0.08F;
-            rightArm.zRot = 0;
-            leftArm.xRot = -Mth.HALF_PI + head.xRot;
-            leftArm.yRot = head.yRot + 0.08F;
-            leftArm.zRot = 0;
-        }
+        bodymagic$aim(player);
         float t = ForgeAnim.time(entity.getId());
         if (t < 0) return;
         float bite = ForgeAnim.bite(t);
@@ -59,5 +53,46 @@ public class HumanoidModelMixin {
         rightArm.xRot = Mth.lerp(thrust, rightArm.xRot, -2.0F + shake);
         rightArm.yRot = Mth.lerp(thrust, rightArm.yRot, -0.15F);
         hat.copyFrom(head);
+    }
+
+    /** 銃の構え。角度を変えたら tools/blade_nf.py の三人称の向きと client/GunTracer の銃口も直す */
+    @Unique
+    private void bodymagic$aim(Player player) {
+        Blade gun = Gun.held(player);
+        if (gun == null) return;
+        boolean rightHanded = player.getMainArm() == HumanoidArm.RIGHT;
+        ModelPart main = rightHanded ? rightArm : leftArm;
+        ModelPart off = rightHanded ? leftArm : rightArm;
+        float side = rightHanded ? 1 : -1;
+        float forward = -Mth.HALF_PI + head.xRot;
+        switch (gun) {
+            // 二丁拳銃は手首を交差させる
+            case DUAL -> {
+                rightArm.xRot = forward;
+                rightArm.yRot = head.yRot - 0.55F;
+                rightArm.zRot = 0;
+                leftArm.xRot = forward + 0.22F;
+                leftArm.yRot = head.yRot + 0.55F;
+                leftArm.zRot = 0;
+            }
+            // 長い銃は胸の下で両手で支える
+            case RIFLE, SHOTGUN -> {
+                main.xRot = forward + 0.49F;
+                main.yRot = head.yRot - 0.12F * side;
+                main.zRot = 0;
+                off.xRot = forward + 0.3F;
+                off.yRot = head.yRot + 0.62F * side;
+                off.zRot = 0;
+            }
+            // 拳銃は片手をまっすぐ伸ばし、反対の腕は後ろへ流す
+            default -> {
+                main.xRot = forward;
+                main.yRot = head.yRot;
+                main.zRot = 0;
+                off.xRot = 0.4F;
+                off.yRot = 0;
+                off.zRot = -0.28F * side;
+            }
+        }
     }
 }

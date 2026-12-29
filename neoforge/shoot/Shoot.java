@@ -245,12 +245,14 @@ public class Shoot {
             if (u == 161) KeyMapping.click(mc.options.keyAttack.getKey());
             if (u == 162) shot(mc, "g_" + n + "_side_muzzle");
             if (u == 163) shot(mc, "g_" + n + "_side_fire");
+            // 横から見た、先台や遊底が下がっている所
+            if (u == 168) shot(mc, "g_" + n + "_side_pull");
             // 横から見た、組み上がる途中
-            if (u == 164) command(mc, "clear @s");
-            if (u == 165) command(mc, "bloodmagic gauge 100");
-            if (u == 166) weapon(mc);
-            if (u == 186) shot(mc, "g_" + n + "_side_swirl");
-            if (u == 199) shot(mc, "g_" + n + "_side_part");
+            if (u == 170) command(mc, "clear @s");
+            if (u == 171) command(mc, "bloodmagic gauge 100");
+            if (u == 172) weapon(mc);
+            if (u == 192) shot(mc, "g_" + n + "_side_swirl");
+            if (u == 205) shot(mc, "g_" + n + "_side_part");
             // 斜め前から
             if (u == 215) {
                 mc.setCameraEntity(mc.player);

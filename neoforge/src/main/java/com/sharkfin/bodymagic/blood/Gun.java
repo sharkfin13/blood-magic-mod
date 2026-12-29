@@ -7,7 +7,6 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -125,39 +124,22 @@ public final class Gun {
         if (headshot) {
             // 撃った人にだけ知らせる
             p.displayClientMessage(Component.literal("ヘッドショット").withStyle(style -> style.withColor(0xFF6070)), true);
-            p.playNotifySound(SoundEvents.ARROW_HIT_PLAYER, SoundSource.PLAYERS, 0.8F, 1.4F);
+            p.playNotifySound(BloodSounds.HEADSHOT.get(), SoundSource.PLAYERS, 0.8F, 1.0F);
         }
+        float pitch = 0.95F + p.getRandom().nextFloat() * 0.1F;
         switch (gun) {
-            case SNIPER -> {
-                Arts.sound(level, muzzle, SoundEvents.GENERIC_EXPLODE.value(), 0.9F, 1.8F);
-                Arts.sound(level, muzzle, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST_FAR, 2.0F, 0.5F);
-                Arts.sound(level, muzzle, SoundEvents.TRIDENT_THUNDER.value(), 0.5F, 1.6F);
-            }
-            case MG -> {
-                Arts.sound(level, muzzle, SoundEvents.FIREWORK_ROCKET_BLAST, 0.7F, 1.5F);
-                Arts.sound(level, muzzle, SoundEvents.CROSSBOW_SHOOT, 0.4F, 1.6F);
-            }
+            case SNIPER -> Arts.sound(level, muzzle, BloodSounds.GUN_SNIPER.get(), 3.0F, pitch);
+            case MG -> Arts.sound(level, muzzle, BloodSounds.GUN_MG.get(), 1.4F, pitch);
             case ROCKET -> {
-                Arts.sound(level, muzzle, SoundEvents.FIREWORK_ROCKET_LAUNCH, 2.0F, 0.5F);
-                Arts.sound(level, muzzle, SoundEvents.BLAZE_SHOOT, 1.2F, 0.6F);
+                Arts.sound(level, muzzle, BloodSounds.GUN_ROCKET.get(), 2.5F, pitch);
                 // 後ろに噴き出す煙
                 Vec3 back = eye.subtract(look.scale(1.2)).add(right.scale(0.3));
                 level.sendParticles(ParticleTypes.LARGE_SMOKE, back.x, back.y - 0.2, back.z, 24, 0.25, 0.2, 0.25, 0.05);
             }
-            case RIFLE -> {
-                Arts.sound(level, muzzle, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 1.6F, 0.7F);
-                Arts.sound(level, muzzle, SoundEvents.CROSSBOW_SHOOT, 1.4F, 0.5F);
-                Arts.sound(level, muzzle, SoundEvents.TRIDENT_THROW.value(), 1.0F, 0.6F);
-            }
-            case SHOTGUN -> {
-                Arts.sound(level, muzzle, SoundEvents.GENERIC_EXPLODE.value(), 0.8F, 1.5F);
-                Arts.sound(level, muzzle, SoundEvents.FIREWORK_ROCKET_BLAST, 1.6F, 0.6F);
-                Arts.sound(level, muzzle, SoundEvents.SLIME_BLOCK_BREAK, 1.2F, 0.6F);
-            }
-            default -> {
-                Arts.sound(level, muzzle, SoundEvents.FIREWORK_ROCKET_BLAST, 1.1F, gun == Blade.DUAL ? 1.4F : 1.0F);
-                Arts.sound(level, muzzle, SoundEvents.CROSSBOW_SHOOT, 0.9F, 0.9F);
-            }
+            case RIFLE -> Arts.sound(level, muzzle, BloodSounds.GUN_RIFLE.get(), 2.5F, pitch);
+            case SHOTGUN -> Arts.sound(level, muzzle, BloodSounds.GUN_SHOTGUN.get(), 2.5F, pitch);
+            case DUAL -> Arts.sound(level, muzzle, BloodSounds.GUN_DUAL.get(), 1.6F, pitch);
+            default -> Arts.sound(level, muzzle, BloodSounds.GUN_PISTOL.get(), 1.8F, pitch);
         }
         // 弾の数だけ脆くなって、撃ち切ると血に戻って崩れる
         EquipmentSlot slot = left ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND;
@@ -178,8 +160,7 @@ public final class Gun {
         if (broke) {
             Vec3 flat = look.multiply(1, 0, 1);
             BloodForge.splash(p, p.position().add(flat.lengthSqr() < 0.001 ? Vec3.ZERO : flat.normalize().scale(0.6)), 5, 0.35, 0.55);
-            Arts.sound(level, muzzle, SoundEvents.GLASS_BREAK, 0.9F, 0.7F);
-            Arts.sound(level, muzzle, SoundEvents.SLIME_BLOCK_BREAK, 1.3F, 0.7F);
+            Arts.sound(level, muzzle, BloodSounds.GUN_BREAK.get(), 1.4F, 1.0F);
             p.displayClientMessage(Component.literal("銃が血に戻った").withStyle(style -> style.withColor(0xFF6070)), true);
         }
     }
@@ -250,7 +231,7 @@ public final class Gun {
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, c.x, c.y, c.z, 1, 0, 0, 0, 0);
         level.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y, c.z, 110, 0.9, 0.7, 0.9, 0.1);
         level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, c.x, c.y, c.z, 14, 1.0, 0.5, 1.0, 0.02);
-        Arts.sound(level, c, SoundEvents.GENERIC_EXPLODE.value(), 2.5F, 0.8F);
+        Arts.sound(level, c, BloodSounds.ROCKET_EXPLODE.get(), 4.0F, 1.0F);
         double radius = 3.5;
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(c, c).inflate(radius + 2),
                 e -> Arts.canHit(r.owner, e) && e.position().add(0, e.getBbHeight() * 0.5, 0).distanceTo(c) < radius + e.getBbWidth())) {

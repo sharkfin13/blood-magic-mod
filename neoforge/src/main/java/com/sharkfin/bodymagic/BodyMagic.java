@@ -49,6 +49,7 @@ public class BodyMagic {
         ITEMS.register(bus);
         bus.addListener(this::tab);
         BloodRegistry.register(bus);
+        com.sharkfin.bodymagic.blood.BloodSounds.register(bus);
         ShadowRegistry.register(bus);
         bus.addListener(Net::register);
         BloodForge.register();

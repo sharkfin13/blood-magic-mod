@@ -11,7 +11,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvents;
+import com.sharkfin.bodymagic.blood.BloodSounds;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -115,10 +115,13 @@ public final class GunFx {
                 if (shooter == null || l.broke) continue;
                 long t = now - l.at;
                 if (l.gun == Blade.SHOTGUN && (t == 4 || t == 10) || l.gun == Blade.RIFLE && (t == 6 || t == 14)
-                        || l.gun == Blade.SNIPER && (t == 10 || t == 22)) {
+                        || l.gun == Blade.SNIPER && (t == 10 || t == 22)
+                        || l.gun == Blade.ROCKET && t == 22) {
                     mc.level.playLocalSound(shooter.getX(), shooter.getY() + 1, shooter.getZ(),
-                            t < 10 || t == 10 && l.gun == Blade.SNIPER ? SoundEvents.PISTON_CONTRACT : SoundEvents.PISTON_EXTEND, SoundSource.PLAYERS,
-                            0.35F, 1.8F, false);
+                            l.gun == Blade.ROCKET ? BloodSounds.ROCKET_LOAD.get()
+                                    : t < 10 || t == 10 && l.gun == Blade.SNIPER ? BloodSounds.PULL_BACK.get()
+                                    : BloodSounds.PULL_FORWARD.get(),
+                            SoundSource.PLAYERS, 0.7F, 1.0F, false);
                 }
             }
         });

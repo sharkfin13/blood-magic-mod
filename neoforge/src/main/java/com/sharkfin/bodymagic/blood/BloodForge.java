@@ -239,13 +239,15 @@ public final class BloodForge {
             // 代償: 血ゲージを使う
             if (!p.isCreative()) Gauge.spend(p, f.blade.cost);
             Mastery.add(p, "blood", f.blade.cost);
-            sound(p, SoundEvents.FOX_BITE, 1.0F, 0.8F);
+            if (f.blade.isGun()) sound(p, BloodSounds.BITE.get(), 1.0F, 1.0F);
+            else sound(p, SoundEvents.FOX_BITE, 1.0F, 0.8F);
             drop(level, mouth, 10, 0.05);
         }
         if (t > BITE && t < PULL) drop(level, mouth.add(0, -0.05, 0), 2, 0.04);
         // 心臓の音がだんだん速くなる
         if (t == 14 || t == 23 || t == 30 || t == 34) {
-            sound(p, SoundEvents.WARDEN_HEARTBEAT, 1.6F, 0.8F + t * 0.012F);
+            if (f.blade.isGun()) sound(p, BloodSounds.HEARTBEAT.get(), 1.6F, 0.8F + t * 0.012F);
+            else sound(p, SoundEvents.WARDEN_HEARTBEAT, 1.6F, 0.8F + t * 0.012F);
         }
         // 足元の血だまりが、ぼたぼた広がっていく
         if (t >= 14 && t < FORGE_TICKS) {
@@ -258,15 +260,25 @@ public final class BloodForge {
                 floor.splat(level, feet.add(Math.cos(a) * r, -0.06 + i * 0.001, Math.sin(a) * r), s, a);
             }
         }
-        if (t == BloodMotion.START) sound(p, SoundEvents.HONEY_BLOCK_SLIDE, 1.2F, 0.7F);
+        if (t == BloodMotion.START) {
+            if (f.blade.isGun()) sound(p, BloodSounds.FORGE_FLOW.get(), 1.2F, 1.0F);
+            else sound(p, SoundEvents.HONEY_BLOCK_SLIDE, 1.2F, 0.7F);
+        }
         // 渦からこぼれた分は下へ垂れる
         if (t >= BloodMotion.START && t < BloodMotion.HARD && t % 2 == 0) drop(level, hand.add(0, -0.08, 0), 3, 0.12);
-        if (t == BloodMotion.GATHER) sound(p, SoundEvents.RESPAWN_ANCHOR_CHARGE, 0.9F, 1.5F);
+        if (t == BloodMotion.GATHER) {
+            if (f.blade.isGun()) sound(p, BloodSounds.FORGE_GATHER.get(), 1.0F, 1.0F);
+            else sound(p, SoundEvents.RESPAWN_ANCHOR_CHARGE, 0.9F, 1.5F);
+        }
         if (t == BloodMotion.ERUPT) {
-            sound(p, SoundEvents.PLAYER_ATTACK_CRIT, 1.4F, 0.6F);
-            sound(p, SoundEvents.SLIME_BLOCK_BREAK, 1.3F, 0.7F);
             drop(level, hand, 25, 0.25);
-            sound(p, SoundEvents.TRIDENT_RETURN, 1.6F, 0.6F);
+            if (f.blade.isGun()) {
+                sound(p, BloodSounds.FORGE_ERUPT.get(), 1.4F, 1.0F);
+            } else {
+                sound(p, SoundEvents.PLAYER_ATTACK_CRIT, 1.4F, 0.6F);
+                sound(p, SoundEvents.SLIME_BLOCK_BREAK, 1.3F, 0.7F);
+                sound(p, SoundEvents.TRIDENT_RETURN, 1.6F, 0.6F);
+            }
         }
         if (t == BloodMotion.HARD) {
             // 伸びきったら、そのまま手に収まる
@@ -282,11 +294,15 @@ public final class BloodForge {
             if (f.blade.isGun()) {
                 p.displayClientMessage(Component.literal("左クリックで撃つ").withStyle(style -> style.withColor(0xFF6070)), true);
             }
-            sound(p, SoundEvents.AMETHYST_BLOCK_CHIME, 1.4F, 0.5F);
-            sound(p, SoundEvents.ANVIL_LAND, 0.5F, 1.8F);
+            if (f.blade.isGun()) {
+                sound(p, BloodSounds.FORGE_HARDEN.get(), 1.6F, 1.0F);
+            } else {
+                sound(p, SoundEvents.AMETHYST_BLOCK_CHIME, 1.4F, 0.5F);
+                sound(p, SoundEvents.ANVIL_LAND, 0.5F, 1.8F);
+            }
             drop(level, hand, 30, 0.35);
             splash(p, p.position(), 22, 3.0, 1.6);
-            sound(p, SoundEvents.WARDEN_SONIC_BOOM, 0.5F, 1.5F);
+            if (!f.blade.isGun()) sound(p, SoundEvents.WARDEN_SONIC_BOOM, 0.5F, 1.5F);
             drop(level, p.position().add(0, 1.2, 0), 50, 1.2);
         }
         // 渦は刃の通り道に巻く。handは実際に武器を握る位置

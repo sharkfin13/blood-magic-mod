@@ -553,7 +553,10 @@ def write(name, shape, trail, cut=None):
             if m != current:
                 f.write(f'usemtl {m}\n')
                 current = m
-            f.write('f ' + ' '.join(f'{i}/{i}/{i}' for i in c) + '\n')
+            # マイクラは角が5つ以上の面を欠けて描くので、四角と三角に分ける
+            for k in range(1, len(c) - 1, 2):
+                part = [c[0]] + c[k:k + 3]
+                f.write('f ' + ' '.join(f'{i}/{i}/{i}' for i in part) + '\n')
     used = sorted(set(mats))
     with open(f'{OUT}/models/item/{name}.mtl', 'w') as f:
         for m in used:

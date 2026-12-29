@@ -56,7 +56,11 @@ final class ShadowClone {
     /** 壁の向こうにいるが、道がある敵 */
     private Mob hidden;
 
-    ShadowClone(ServerPlayer owner, float power) {
+    /** 何体目か。出る場所が重ならないようにする */
+    private final int slot;
+
+    ShadowClone(ServerPlayer owner, float power, int slot) {
+        this.slot = slot;
         this.power = power;
         level = owner.serverLevel();
         yaw = owner.getYRot();
@@ -74,7 +78,9 @@ final class ShadowClone {
     private Vec3 place(ServerPlayer owner) {
         Vec3 front = Vec3.directionFromRotation(0, owner.getYRot());
         Vec3 side = Vec3.directionFromRotation(0, owner.getYRot() + 90);
-        for (Vec3 offset : new Vec3[]{front.scale(1.6), side.scale(1.4), side.scale(-1.4), front.scale(-1.4)}) {
+        Vec3[] offsets = {front.scale(1.6), side.scale(1.4), side.scale(-1.4), front.scale(-1.4)};
+        for (int i = 0; i < offsets.length; i++) {
+            Vec3 offset = offsets[(i + slot) % offsets.length];
             if (level.noCollision(owner.getBoundingBox().move(offset))) return owner.position().add(offset);
         }
         return owner.position();

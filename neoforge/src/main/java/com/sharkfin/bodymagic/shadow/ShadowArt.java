@@ -358,7 +358,7 @@ public final class ShadowArt {
         }
         int most = dark(p) ? 2 : 1;
         while (s.clones.size() < most && s.free() >= ShadowStyle.CLONE_COST) {
-            s.clones.add(new ShadowClone(p, 1.4F));
+            s.clones.add(new ShadowClone(p, 1.4F, s.clones.size()));
         }
         sound(p.serverLevel(), p.position(), SoundEvents.SCULK_CATALYST_BLOOM, 1.4F, 0.6F);
         sound(p.serverLevel(), p.position(), SoundEvents.ILLUSIONER_MIRROR_MOVE, 0.8F, 0.6F);

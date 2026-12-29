@@ -54,6 +54,14 @@ public final class GunFx {
                 data.broke(), data.shooter(), data.left()));
     }
 
+    /** 撃ち切った銃が崩れている途中か。エピックファイトに手の描画を取られないようにする */
+    static boolean breaking(int shooter) {
+        for (Last l : LAST.values()) {
+            if (l.broke && l.shooter == shooter && age(l) < BREAK) return true;
+        }
+        return false;
+    }
+
     private static float age(Last last) {
         Minecraft mc = Minecraft.getInstance();
         return mc.level.getGameTime() - last.at + mc.getTimer().getGameTimeDeltaPartialTick(false);

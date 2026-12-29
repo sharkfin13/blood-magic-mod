@@ -238,7 +238,8 @@ public final class BodyMagicClient {
         LocalPlayerPatch patch = EpicFightCapabilities.getEntityPatch(mc.player, LocalPlayerPatch.class);
         if (patch == null) return;
         // 銃を持つ間も、撃てて構えが見えるように通常モードにする
-        boolean forging = ForgeAnim.time(mc.player.getId()) >= 0 || GunClient.holding(mc.player);
+        boolean forging = ForgeAnim.time(mc.player.getId()) >= 0 || GunClient.holding(mc.player)
+                || GunFx.breaking(mc.player.getId());
         if (forging && patch.isEpicFightMode()) {
             restore = true;
             patch.toVanillaMode(true);

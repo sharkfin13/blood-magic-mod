@@ -1,6 +1,8 @@
 package com.sharkfin.bodymagic;
 
 import com.sharkfin.bodymagic.blood.Arts;
+import com.sharkfin.bodymagic.blood.Blast;
+import com.sharkfin.bodymagic.blood.Gun;
 import com.sharkfin.bodymagic.blood.BloodForge;
 import com.sharkfin.bodymagic.blood.Lineage;
 import com.sharkfin.bodymagic.blood.Mastery;
@@ -30,6 +32,18 @@ public final class Net {
 
         @Override
         public Type<Weapon> type() {
+            return TYPE;
+        }
+    }
+
+    /** クライアント→サーバー。血の銃を撃つ */
+    public record Fire(int unused) implements CustomPacketPayload {
+        public static final Type<Fire> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "fire"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Fire> CODEC =
+                StreamCodec.composite(ByteBufCodecs.VAR_INT, Fire::unused, Fire::new);
+
+        @Override
+        public Type<Fire> type() {
             return TYPE;
         }
     }
@@ -198,7 +212,7 @@ public final class Net {
         }
     }
 
-    /** サーバー→クライアント。血の系統(0: 硬血、1: 変血)と温度(0: 熱、1: 冷) */
+    /** サーバー→クライアント。血の能力(0: 刃、1: 温度、2: 銃、3: 爆)と温度(0: 熱、1: 冷) */
     public record Kind(int lineage, int cold) implements CustomPacketPayload {
         public static final Type<Kind> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "kind"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Kind> CODEC =
@@ -218,10 +232,14 @@ public final class Net {
             // しゃがみながら: 能力の中で、次に作る刃や熱と冷を選ぶ
             else if (p.isShiftKeyDown()) {
                 if (!p.isAlive() || p.isSpectator()) return;
-                if (Lineage.changing(p)) Lineage.flip(p);
+                if (Lineage.kind(p) == 1) Lineage.flip(p);
                 else Mastery.cycle(p);
-            } else if (Lineage.changing(p)) Thermal.shoot(p);
+            } else if (Lineage.kind(p) == 1) Thermal.shoot(p);
+            else if (Lineage.kind(p) == 3) Blast.shoot(p);
             else BloodForge.toggle(p);
+        });
+        registrar.playToServer(Fire.TYPE, Fire.CODEC, (payload, context) -> {
+            if (context.player() instanceof ServerPlayer p && Magic.get(p) == Magic.BLOOD) Gun.fire(p);
         });
         registrar.playToServer(Choose.TYPE, Choose.CODEC, (payload, context) -> {
             // 能力の書き換えはクリエイティブだけ
@@ -231,7 +249,7 @@ public final class Net {
                 case Choose.MAGIC -> {
                     if (value != Magic.get(p)) Magic.toggle(p);
                 }
-                case Choose.LINEAGE -> Lineage.choose(p, value == 1);
+                case Choose.LINEAGE -> Lineage.choose(p, value);
                 case Choose.BLADE -> Mastery.choose(p, value);
                 case Choose.COLD -> Lineage.chooseCold(p, value == 1);
                 case Choose.STYLE -> ShadowArt.chooseStyle(p, value);
@@ -243,7 +261,10 @@ public final class Net {
             if (!(context.player() instanceof ServerPlayer p)) return;
             // 影の技はVだけ
             if (Magic.get(p) == Magic.SHADOW) return;
-            if (Lineage.changing(p)) {
+            if (Lineage.kind(p) == 3) {
+                if (payload.id() == 0) Blast.pool(p);
+                else Blast.detonate(p);
+            } else if (Lineage.kind(p) == 1) {
                 if (payload.id() == 0) Thermal.pool(p);
                 else Thermal.flip(p);
             } else if (payload.id() == 0) Arts.trap(p);

@@ -53,6 +53,7 @@ public final class Mastery {
     }
 
     static boolean unlocked(ServerPlayer p, Blade b) {
+        if (b == Blade.GUN) return Lineage.kind(p) == 2;
         // クリエイティブでは全部の型を作れる
         if (p.isCreative()) return true;
         CompoundTag d = data(p);
@@ -61,12 +62,14 @@ public final class Mastery {
 
     /** 次に作る型 */
     static Blade selected(ServerPlayer p) {
+        if (Lineage.kind(p) == 2) return Blade.GUN;
         Blade b = Blade.values()[Math.floorMod(data(p).getInt("selected"), Blade.values().length)];
         return unlocked(p, b) ? b : Blade.SWORD;
     }
 
     /** 解放済みの刃を順番に切り替える */
     public static void cycle(ServerPlayer p) {
+        if (Lineage.kind(p) == 2) return;
         int i = selected(p).ordinal();
         do {
             i = (i + 1) % Blade.values().length;
@@ -78,7 +81,7 @@ public final class Mastery {
     public static void choose(ServerPlayer p, int index) {
         if (index < 0 || index >= Blade.values().length) return;
         Blade blade = Blade.values()[index];
-        if (!unlocked(p, blade)) return;
+        if (blade == Blade.GUN || !unlocked(p, blade)) return;
         data(p).putInt("selected", index);
         p.displayClientMessage(Component.literal("次に作る刃: " + blade.label + "(血" + blade.cost + ")")
                 .withStyle(style -> style.withColor(0xFF6070)), true);

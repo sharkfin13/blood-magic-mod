@@ -13,22 +13,27 @@ public final class Lineage {
         return Mastery.data(p).getBoolean("changing");
     }
 
+    /** 0: 硬血・刃、1: 変血・温度、2: 硬血・銃、3: 変血・爆 */
+    public static int kind(ServerPlayer p) {
+        return (changing(p) ? 1 : 0) + (Mastery.data(p).getBoolean("second") ? 2 : 0);
+    }
+
     static boolean cold(ServerPlayer p) {
         return Mastery.data(p).getBoolean("cold");
     }
 
     public static void sync(ServerPlayer p) {
-        PacketDistributor.sendToPlayer(p, new Net.Kind(changing(p) ? 1 : 0, cold(p) ? 1 : 0));
+        PacketDistributor.sendToPlayer(p, new Net.Kind(kind(p), cold(p) ? 1 : 0));
     }
 
     private static void say(ServerPlayer p, String text) {
         p.displayClientMessage(Component.literal(text).withStyle(style -> style.withColor(0xFF6070)), true);
     }
 
-    /** 硬血と変血を切り替える(切り替えの画面から) */
-    public static void choose(ServerPlayer p, boolean next) {
-        if (next == changing(p) || BloodForge.busy(p)) return;
-        // 武器を持ったまま変血になると戻せないので、先に崩す
+    /** 能力を切り替える(切り替えの画面と、生まれた時)。番号は kind と同じ */
+    public static void choose(ServerPlayer p, int next) {
+        if (next < 0 || next > 3 || next == kind(p) || BloodForge.busy(p)) return;
+        // 武器を持ったまま変わると戻せないので、先に崩す
         var inv = p.getInventory();
         for (int i = 0; i < inv.getContainerSize(); i++) {
             if (Blade.of(inv.getItem(i)) != null) {
@@ -36,8 +41,9 @@ public final class Lineage {
                 break;
             }
         }
-        Mastery.data(p).putBoolean("changing", next);
-        say(p, next ? "変血に切り替えた(血の性質を変える)" : "硬血に切り替えた(血を固める)");
+        Mastery.data(p).putBoolean("changing", next % 2 == 1);
+        Mastery.data(p).putBoolean("second", next >= 2);
+        say(p, new String[]{"硬血・刃に切り替えた", "変血・温度に切り替えた", "硬血・銃に切り替えた", "変血・爆に切り替えた"}[next]);
         p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.HONEY_BLOCK_SLIDE, SoundSource.PLAYERS, 1, 0.6F);
         sync(p);
     }

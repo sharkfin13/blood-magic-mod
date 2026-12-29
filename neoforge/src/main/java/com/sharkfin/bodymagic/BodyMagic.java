@@ -56,6 +56,8 @@ public class BodyMagic {
         Gauge.register();
         Arts.register();
         Thermal.register();
+        com.sharkfin.bodymagic.blood.Blast.register();
+        com.sharkfin.bodymagic.blood.Gun.register();
         Impact.register();
         ShadowArt.register();
         ShadowStore.register();

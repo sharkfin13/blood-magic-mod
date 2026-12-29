@@ -13,7 +13,9 @@ public enum Blade {
     KATANA("blood_katana", "刀", 10, 30, 5, 50, 6, -2.2F, 35),
     GREAT("blood_great", "大刀", 20, 100, 15, 150, 9, -3.0F, 60),
     SAW("blood_saw", "ノコギリ", 20, 250, 40, 350, 7, -2.6F, 45),
-    CHAINSAW("blood_chainsaw", "チェーンソー", 30, 500, 80, 700, 7, -2.8F, 55);
+    CHAINSAW("blood_chainsaw", "チェーンソー", 30, 500, 80, 700, 7, -2.8F, 55),
+    // 銃は銃型の人だけが作れる。耐久は撃てる数
+    GUN("blood_gun", "血の銃", 20, 0, 0, 0, 1, -2.4F, 16);
 
     public final String id;
     public final String label;

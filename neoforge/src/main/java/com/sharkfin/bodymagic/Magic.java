@@ -62,9 +62,9 @@ public final class Magic {
             ShadowStyle own = ShadowStyle.of(style);
             name = "影魔法・" + own.side() + "(" + own.label + ")";
         } else {
-            boolean changing = p.getRandom().nextBoolean();
-            Lineage.choose(p, changing);
-            name = changing ? "血魔法・変血(温度)" : "血魔法・硬血(刃)";
+            int kind = p.getRandom().nextInt(4);
+            Lineage.choose(p, kind);
+            name = new String[]{"血魔法・硬血(刃)", "血魔法・変血(温度)", "血魔法・硬血(銃)", "血魔法・変血(爆)"}[kind];
         }
         CompoundTag kept = p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
         kept.putBoolean("bodymagic_born", true);

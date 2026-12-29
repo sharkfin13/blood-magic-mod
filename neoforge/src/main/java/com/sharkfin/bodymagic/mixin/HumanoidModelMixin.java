@@ -77,7 +77,7 @@ public class HumanoidModelMixin {
                 leftArm.zRot = 0;
             }
             // 長い銃は胸の下で両手で支える
-            case RIFLE, SHOTGUN -> {
+            case RIFLE, SHOTGUN, SNIPER, MG -> {
                 main.xRot = forward + 0.49F;
                 main.yRot = head.yRot - 0.12F * side;
                 main.zRot = 0;
@@ -88,6 +88,15 @@ public class HumanoidModelMixin {
                 float pull = GunFx.pull(player.getId());
                 off.xRot += 0.4F * pull;
                 off.yRot -= 0.25F * side * pull;
+            }
+            // ロケットは肩に担いで、反対の手を前に添える
+            case ROCKET -> {
+                main.xRot = forward;
+                main.yRot = head.yRot;
+                main.zRot = 0;
+                off.xRot = forward - 0.18F;
+                off.yRot = head.yRot + 0.66F * side;
+                off.zRot = 0;
             }
             // 拳銃は片手をまっすぐ伸ばし、反対の腕は後ろへ流す
             default -> {

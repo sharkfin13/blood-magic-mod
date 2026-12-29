@@ -65,7 +65,7 @@ public final class GunFx {
     /** 先台や引き手を引いている度合い(0〜1)。三人称の腕の動きに使う */
     public static float pull(int shooter) {
         Last l = LAST.get(key(shooter, false));
-        return l == null || l.broke || l.gun != Blade.SHOTGUN && l.gun != Blade.RIFLE ? 0 : slide(l.gun, age(l));
+        return l == null || l.broke || l.gun != Blade.SHOTGUN && l.gun != Blade.RIFLE && l.gun != Blade.SNIPER ? 0 : slide(l.gun, age(l));
     }
 
     private static float age(Last last) {
@@ -79,6 +79,11 @@ public final class GunFx {
             // 先台と引き手は、撃った少し後に手で引いて戻す
             case SHOTGUN -> t < 3 || t >= 13 ? 0 : t < 5 || t >= 10 ? 0.5F : 1;
             case RIFLE -> t < 5 || t >= 17 ? 0 : t < 7 || t >= 14 ? 0.5F : 1;
+            case SNIPER -> t < 8 || t >= 26 ? 0 : t < 11 || t >= 22 ? 0.5F : 1;
+            // マシンガンは撃っている間、銃身の束が回る(0, 0.5, 1 を順に)
+            case MG -> t < 4 ? (Minecraft.getInstance().level.getGameTime() % 3) * 0.5F : 0;
+            // ロケットは撃つと弾頭がなくなり、次の弾が差し込まれる
+            case ROCKET -> t < 22 ? 1 : t < 28 ? 0.5F : 0;
             // 拳銃の遊底は撃った瞬間に下がる
             default -> t < 1.6F ? 1 : t < 3 ? 0.5F : 0;
         };
@@ -109,9 +114,10 @@ public final class GunFx {
                 Entity shooter = mc.level.getEntity(l.shooter);
                 if (shooter == null || l.broke) continue;
                 long t = now - l.at;
-                if (l.gun == Blade.SHOTGUN && (t == 4 || t == 10) || l.gun == Blade.RIFLE && (t == 6 || t == 14)) {
+                if (l.gun == Blade.SHOTGUN && (t == 4 || t == 10) || l.gun == Blade.RIFLE && (t == 6 || t == 14)
+                        || l.gun == Blade.SNIPER && (t == 10 || t == 22)) {
                     mc.level.playLocalSound(shooter.getX(), shooter.getY() + 1, shooter.getZ(),
-                            t < 8 ? SoundEvents.PISTON_CONTRACT : SoundEvents.PISTON_EXTEND, SoundSource.PLAYERS,
+                            t < 10 || t == 10 && l.gun == Blade.SNIPER ? SoundEvents.PISTON_CONTRACT : SoundEvents.PISTON_EXTEND, SoundSource.PLAYERS,
                             0.35F, 1.8F, false);
                 }
             }
@@ -163,7 +169,13 @@ public final class GunFx {
             pose.popPose();
         }
         Vec3 muzzle = GunTracer.firstPerson(last.gun);
-        double length = last.gun == Blade.RIFLE ? 1.1 : last.gun == Blade.SHOTGUN ? 0.85 : 0.45;
+        double length = switch (last.gun) {
+            case RIFLE -> 1.1;
+            case SHOTGUN -> 0.85;
+            case SNIPER -> 1.3;
+            case MG, ROCKET -> 0.9;
+            default -> 0.45;
+        };
         pour(pose, event.getMultiBufferSource(), t, new Vec3(side * muzzle.x, muzzle.y, muzzle.z),
                 new Vec3(0, 0, length), 0.0035, 0.028);
     }
@@ -185,7 +197,13 @@ public final class GunFx {
                     || shooter == mc.player && mc.getCameraEntity() == shooter && mc.options.getCameraType().isFirstPerson()) continue;
             Vec3 muzzle = GunTracer.muzzle(event, shooter, last.gun, last.left, partial);
             Vec3 look = shooter.getViewVector(partial);
-            double length = last.gun == Blade.RIFLE ? 1.3 : last.gun == Blade.SHOTGUN ? 1.0 : 0.6;
+            double length = switch (last.gun) {
+                case RIFLE -> 1.3;
+                case SHOTGUN -> 1.0;
+                case SNIPER -> 1.6;
+                case MG, ROCKET -> 1.1;
+                default -> 0.6;
+            };
             double fall = Math.max(0, t - 6);
             ItemStack gun = shape(last.gun, t);
             if (!gun.isEmpty()) {

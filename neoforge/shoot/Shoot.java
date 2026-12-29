@@ -41,6 +41,26 @@ public class Shoot {
                             .createWorldDimensions(), mc.screen);
             return;
         }
+        // 切り替えの画面: 撮って、順にクリックして、閉じる
+        if (mc.screen instanceof com.sharkfin.bodymagic.client.MenuScreen menu) {
+            int left = menu.width / 2 - 180;
+            int top = Math.max(4, menu.height / 2 - 112);
+            // {x, y} はパネルの左上からの位置
+            int[][] clicks = t == 9030 ? new int[][]{{90, 132}}
+                    : t == 9040 ? new int[][]{{267, 53}, {267, 96}}
+                    : new int[][]{{267, 29}, {180, 102}};
+            guide++;
+            if (guide == 20) shot(mc, "menu_" + t + "_0");
+            for (int i = 0; i < clicks.length; i++) {
+                if (guide == 24 + i * 20) menu.mouseClicked(left + clicks[i][0], top + clicks[i][1], 0);
+                if (guide == 40 + i * 20) shot(mc, "menu_" + t + "_" + (i + 1));
+            }
+            if (guide == 24 + clicks.length * 20) {
+                mc.setScreen(null);
+                guide = 0;
+            }
+            return;
+        }
         // 手引きを開いている間は時間を進めずに、撮って閉じる
         if (mc.screen instanceof com.sharkfin.bodymagic.client.GuideScreen) {
             if (++guide == 20) shot(mc, t > 4900 ? "guide_change" : t > 3900 ? "guide_shadow" : "guide");
@@ -53,7 +73,18 @@ public class Shoot {
         if (mc.player == null || mc.level == null || mc.screen != null) return;
         t++;
         // 今回は壁と纏いの確認だけ撮る
-        if (t == 61) t = 8000;
+        if (t == 61) t = 9000;
+        if (t == 9005) {
+            command(mc, "time set day");
+            command(mc, "gamerule doMobSpawning false");
+            command(mc, "kill @e[type=!player]");
+            command(mc, "gamemode survival");
+            command(mc, "bloodmagic mastery 40 6 60");
+            command(mc, "tp @s 0 -60 0 0 14");
+        }
+        if (t == 9030 || t == 9040 || t == 9050) key(mc, "key.bodymagic.select");
+        if (t == 9036 || t == 9046 || t == 9060) shot(mc, "menu_hud_" + t);
+        if (t == 9070) mc.stop();
         if (t == 8005) {
             command(mc, "time set midnight");
             command(mc, "gamerule doDaylightCycle false");

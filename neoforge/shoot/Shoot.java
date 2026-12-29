@@ -138,10 +138,8 @@ public class Shoot {
         if (t == 13295) shot(mc, "blast_set");
         if (t == 13296) report(mc, "blast_before");
         if (t == 13300) key(mc, "key.bodymagic.detonate");
-        if (t == 13302) shot(mc, "boom_1");
+        if (t > 13300 && t <= 13317) shot(mc, "boomf_" + t);
         if (t == 13303) shot(mc, "blast_boom");
-        if (t == 13306) shot(mc, "boom_2");
-        if (t == 13311) shot(mc, "boom_3");
         if (t == 13315) report(mc, "blast_after");
         if (t == 13318) {
             command(mc, "kill @e[type=!player]");

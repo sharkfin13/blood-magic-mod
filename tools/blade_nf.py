@@ -145,7 +145,7 @@ def prism(points, half, column):
              [(u0, 0.2), (u1, 0.2), (u1, 0.4), (u0, 0.4)], center, None)
 
 
-def tube3(points, column, sides=8, steps=6, smooth=True):
+def tube3(points, column, sides=8, steps=6, smooth=True, cap=False):
     """(x, y, z, 太さ)の列に沿った管。柄や刃に巻きつく血に使う"""
     path = spline(points, steps)
     rings, centers = [], []
@@ -159,6 +159,10 @@ def tube3(points, column, sides=8, steps=6, smooth=True):
                       for t in (2 * math.pi * j / sides for j in range(sides))])
         centers.append([x, y, z])
     loft(rings, centers, column, smooth)
+    if cap:  # 両端をふさいで、中が透けて見えないようにする
+        u0, u1 = column[0] + 0.01, column[1] - 0.01
+        for ring_, inside in ((rings[0], centers[1]), (rings[-1], centers[-2])):
+            face(ring_, [(u0 + (u1 - u0) * (i % 2), 0.2 + 0.1 * (i // 2 % 2)) for i in range(len(ring_))], inside, None)
 
 
 def at(rows, y):
@@ -403,11 +407,11 @@ def seam(points, z, width=0.17):
 
 def ring(x, y, r, z=8, column=DARK):
     """銃身に巻く輪"""
-    tube3([(x, y - 0.35, z, r), (x, y + 0.35, z, r)], column, sides=14, steps=1, smooth=False)
+    tube3([(x, y - 0.35, z, r), (x, y + 0.35, z, r)], column, sides=14, steps=1, smooth=False, cap=True)
 
 
 def pipe(x, y0, y1, r, z=8, column=DARK):
-    tube3([(x, y0, z, r), (x, (y0 + y1) / 2, z, r), (x, y1, z, r)], column, sides=14, steps=1)
+    tube3([(x, y0, z, r), (x, (y0 + y1) / 2, z, r), (x, y1, z, r)], column, sides=14, steps=1, cap=True)
 
 
 def muzzle(x, y, r, z=8):
@@ -488,6 +492,7 @@ def rifle():
     ring(12.2, 3.6, 1.2, column=TRIM)
     material[0] = 'glow'
     pipe(12.2, 10.6, 10.75, 0.95, column=GLOW)
+    pipe(12.2, -2.12, -2.0, 0.8, column=GLOW)  # 覗く側のレンズ
     material[0] = 'blade'
     for y in (0.8, 6.8):
         prism([(10.2, y), (11.6, y + 0.2), (11.6, y + 1.2), (10.2, y + 1.4)], 0.5, DARK)

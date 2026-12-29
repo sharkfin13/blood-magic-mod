@@ -6,6 +6,7 @@ import com.sharkfin.bodymagic.Net;
 import com.sharkfin.bodymagic.blood.Blade;
 import com.sharkfin.bodymagic.blood.Gun;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.InteractionHand;
@@ -14,7 +15,11 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.event.CalculatePlayerTurnEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
@@ -28,6 +33,38 @@ public final class GunClient {
     private static boolean shotLeft;
     /** 跳ね上がった分のうち、まだ戻していない角度 */
     private static float lifted;
+
+    /** ライフルを持って右クリックを押している間、一人称ならスコープを覗く */
+    public static boolean aiming() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.player != null && mc.screen == null && mc.options.keyUse.isDown()
+                && mc.options.getCameraType().isFirstPerson() && Gun.held(mc.player) == Blade.RIFLE;
+    }
+
+    /** 覗いている間の画面。丸の外は黒く、中に照準の線 */
+    private static void scope(GuiGraphics g) {
+        int w = g.guiWidth();
+        int h = g.guiHeight();
+        int cx = w / 2;
+        int cy = h / 2;
+        int r = (int) (h * 0.46);
+        for (int y = 0; y < h; y++) {
+            int dy = y - cy;
+            int half = Math.abs(dy) < r ? (int) Math.sqrt((double) r * r - (double) dy * dy) : 0;
+            g.fill(0, y, cx - half, y + 1, 0xFF000000);
+            g.fill(cx + half, y, w, y + 1, 0xFF000000);
+            // 丸のふち
+            if (half > 0) {
+                g.fill(cx - half, y, cx - half + 2, y + 1, 0xFF5A0810);
+                g.fill(cx + half - 2, y, cx + half, y + 1, 0xFF5A0810);
+            }
+        }
+        int line = 0xC0E01830;
+        g.fill(cx - r, cy, cx - 6, cy + 1, line);
+        g.fill(cx + 7, cy, cx + r, cy + 1, line);
+        g.fill(cx, cy + 7, cx + 1, cy + r, line);
+        g.fill(cx, cy - r, cx + 1, cy - 6, line);
+    }
 
     static boolean holding(Player player) {
         return Gun.held(player) != null;
@@ -60,6 +97,20 @@ public final class GunClient {
                     }
                 }, gun.item.get());
             }
+        });
+        GunTracer.register();
+        NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeFov event) -> {
+            if (event.usedConfiguredFov() && aiming()) event.setFOV(event.getFOV() * 0.25);
+        });
+        // 覗いている間は、狙いやすいように視点をゆっくり動かす
+        NeoForge.EVENT_BUS.addListener((CalculatePlayerTurnEvent event) -> {
+            if (aiming()) event.setMouseSensitivity(((event.getMouseSensitivity() * 0.6 + 0.2) * 0.63 - 0.2) / 0.6);
+        });
+        NeoForge.EVENT_BUS.addListener((RenderHandEvent event) -> {
+            if (aiming()) event.setCanceled(true);
+        });
+        NeoForge.EVENT_BUS.addListener((RenderGuiEvent.Pre event) -> {
+            if (aiming()) scope(event.getGuiGraphics());
         });
         NeoForge.EVENT_BUS.addListener((InputEvent.InteractionKeyMappingTriggered event) -> {
             Minecraft mc = Minecraft.getInstance();

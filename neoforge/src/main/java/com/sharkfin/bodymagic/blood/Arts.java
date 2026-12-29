@@ -8,17 +8,11 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
@@ -31,29 +25,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** 血の技: 血の罠、付着と起爆、血の瓶 */
+/** 血の技: 付着と起爆、血の瓶 */
 public final class Arts {
-    private static final int TRAP_COST = 15;
     private static final int DETONATE_COST = 10;
-    private static final int MAX_TRAPS = 3;
     private static final int MAX_STACKS = 5;
-
-    /** 地面に垂らした血の罠 */
-    private static final class Trap {
-        final BloodShapes shapes = new BloodShapes();
-        final ServerPlayer owner;
-        final ServerLevel level;
-        final Vec3 pos;
-        int age;
-        /** 刃が飛び出してからの時間。まだなら -1 */
-        int burst = -1;
-
-        Trap(ServerPlayer owner, Vec3 pos) {
-            this.owner = owner;
-            this.level = owner.serverLevel();
-            this.pos = pos;
-        }
-    }
 
     /** 敵に付いた血 */
     private static final class Mark {
@@ -81,7 +56,6 @@ public final class Arts {
         }
     }
 
-    private static final List<Trap> TRAPS = new ArrayList<>();
     private static final Map<UUID, Mark> MARKS = new LinkedHashMap<>();
     private static final List<Burst> BURSTS = new ArrayList<>();
     /** 血の技でダメージを与えている最中 */
@@ -120,43 +94,6 @@ public final class Arts {
         Mastery.add(p, "blood", cost);
     }
 
-    /** Zキー: 見ている地面に血を垂らして罠にする */
-    public static void trap(ServerPlayer p) {
-        if (!p.isAlive() || p.isSpectator() || !enough(p, TRAP_COST)) return;
-        ServerLevel level = p.serverLevel();
-        Vec3 eye = p.getEyePosition();
-        BlockHitResult hit = level.clip(new ClipContext(eye, eye.add(p.getLookAngle().scale(10)),
-                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
-        Vec3 at = hit.getLocation();
-        if (hit.getType() == HitResult.Type.MISS || hit.getDirection() != net.minecraft.core.Direction.UP) {
-            p.displayClientMessage(Component.literal("地面を見て使う").withStyle(style -> style.withColor(0xFF6070)), true);
-            return;
-        }
-        pay(p, TRAP_COST);
-        long mine = TRAPS.stream().filter(t -> t.owner.getUUID().equals(p.getUUID())).count();
-        if (mine >= MAX_TRAPS) {
-            for (Trap old : TRAPS) {
-                if (old.owner.getUUID().equals(p.getUUID())) {
-                    old.shapes.clear();
-                    TRAPS.remove(old);
-                    break;
-                }
-            }
-        }
-        Trap trap = new Trap(p, at.add(0, 0.02, 0));
-        trap.shapes.begin();
-        trap.shapes.splat(level, trap.pos, 1.6, 0.4);
-        for (int i = 0; i < 5; i++) {
-            double a = i * 2.4;
-            trap.shapes.splat(level, trap.pos.add(Math.cos(a) * 0.7, 0.001 + i * 0.001, Math.sin(a) * 0.7), 0.45, a);
-        }
-        trap.shapes.end();
-        TRAPS.add(trap);
-        drops(level, p.position().add(0, 0.9, 0), 8, 0.15);
-        drops(level, trap.pos.add(0, 0.3, 0), 12, 0.3);
-        sound(level, trap.pos, SoundEvents.SLIME_BLOCK_PLACE, 1, 0.6F);
-    }
-
     /** 血の武器で斬った相手に血を付ける */
     static void mark(ServerPlayer p, LivingEntity victim) {
         Mark m = MARKS.get(victim.getUUID());
@@ -191,38 +128,6 @@ public final class Arts {
         }
     }
 
-    private static boolean tickTrap(Trap t) {
-        if (t.owner.hasDisconnected() || !t.owner.isAlive() || t.age++ > 1200) return true;
-        if (t.burst < 0) {
-            if (t.age < 20 || t.age % 4 != 0) return false;
-            boolean near = !t.level.getEntitiesOfClass(LivingEntity.class, new AABB(t.pos, t.pos).inflate(1.4, 1.5, 1.4),
-                    e -> canHit(t.owner, e) && (e instanceof Enemy || e instanceof Player
-                            || e instanceof Mob mob && mob.getTarget() == t.owner)).isEmpty();
-            if (!near) return false;
-            t.burst = 0;
-            sound(t.level, t.pos, SoundEvents.PLAYER_ATTACK_CRIT, 1.4F, 0.6F);
-            sound(t.level, t.pos, SoundEvents.AMETHYST_BLOCK_BREAK, 1.4F, 0.5F);
-            drops(t.level, t.pos.add(0, 0.5, 0), 40, 0.6);
-            for (LivingEntity e : t.level.getEntitiesOfClass(LivingEntity.class,
-                    new AABB(t.pos, t.pos).inflate(1.8, 2.0, 1.8), e -> canHit(t.owner, e))) {
-                hurt(t.owner, e, 8.0F);
-            }
-        }
-        // 地面から刃が突き出す
-        double grow = Math.min(1, (++t.burst) / 3.0);
-        t.shapes.begin();
-        t.shapes.splat(t.level, t.pos, 1.8, 0.4);
-        for (int i = 0; i < 9; i++) {
-            double a = i * 2.4;
-            double r = i == 0 ? 0 : 0.35 + (i % 3) * 0.3;
-            Vec3 base = t.pos.add(Math.cos(a) * r, 0, Math.sin(a) * r);
-            double height = (i == 0 ? 2.3 : 1.7 - (i % 3) * 0.3) * grow;
-            spike(t.shapes, t.level, base, base.add(Math.cos(a) * r * 0.35, height, Math.sin(a) * r * 0.35), i == 0 ? 0.4 : 0.27);
-        }
-        t.shapes.end();
-        return t.burst > 25;
-    }
-
     /** 根元が太くて先がとがった刃 */
     private static void spike(BloodShapes shapes, ServerLevel level, Vec3 from, Vec3 to, double width) {
         shapes.seg(level, from, to, width, BloodRegistry.SPIKE.get());
@@ -247,11 +152,6 @@ public final class Arts {
     }
 
     private static void tick() {
-        TRAPS.removeIf(t -> {
-            boolean done = tickTrap(t);
-            if (done) t.shapes.clear();
-            return done;
-        });
         BURSTS.removeIf(b -> {
             boolean done = tickBurst(b);
             if (done) b.shapes.clear();
@@ -268,9 +168,7 @@ public final class Arts {
     }
 
     private static void clearAll() {
-        TRAPS.forEach(t -> t.shapes.clear());
         BURSTS.forEach(b -> b.shapes.clear());
-        TRAPS.clear();
         BURSTS.clear();
         MARKS.clear();
     }

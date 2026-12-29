@@ -380,30 +380,161 @@ def chainsaw():
     grip(-4.2, 1.0, 0.75)
 
 
-def gun():
-    """銃身は+y、上は+x、握りは-x側"""
-    prism([(7.4, -1.0), (10.0, -1.0), (10.0, 12.5), (9.4, 13.4), (7.4, 13.4)], 1.15, DARK)  # 上の胴
-    prism([(5.9, 0.0), (7.4, 0.0), (7.4, 9.0), (5.9, 7.6)], 0.95, DARK)  # 下の胴
-    tube([(8.9, 13.0, 0.95), (8.9, 18.0, 0.8), (8.9, 19.5, 0.85)], GEM, steps=4)  # 銃身
-    ball(8.9, 19.7, 0.95, 0.5, 0.95, DARK)
-    prism([(6.2, 0.2), (6.2, 3.0), (2.0, 0.6), (1.4, -2.2), (3.8, -2.6)], 0.85, GRIP)  # 握り
-    tube([(6.0, 3.0, 0.3), (4.2, 3.6, 0.3), (3.8, 5.0, 0.3), (5.9, 5.8, 0.3)], DARK, sides=8)  # 用心金
-    tube([(5.9, 4.0, 0.3), (4.8, 4.4, 0.18)], GEM, sides=8, steps=3)  # 引き金
-    for y, size in [(1.0, 1.9), (4.0, 1.2), (11.0, 1.5)]:
-        prism([(9.8, y - 0.5), (10.0 + size, y - size * 0.7), (9.8, y + 0.9)], 0.22, DARK)
-    for z in (-1.3, 1.3):
+# ---- 銃: 銃身は+y、上は+x、握りは-x側。握る所はどれも同じ場所(x=4, y=0.5) ----
+TRIM = (0.385, 0.47)  # 刃の絵の明るい赤の所を、縁取りに使う
+
+
+def gun_grip():
+    """握り、引き金、用心金"""
+    prism([(6.2, -0.2), (6.2, 2.8), (1.6, 0.9), (1.0, -2.0), (1.6, -2.5)], 0.9, DARK)
+    prism([(5.7, 0.2), (5.7, 2.0), (2.0, 0.5), (1.6, -1.5)], 1.05, GRIP)  # 握りの板
+    prism([(1.6, -2.7), (1.0, -2.2), (1.6, 1.2), (2.1, 1.0)], 1.1, TRIM)  # 底板
+    tube([(6.0, 2.8, 0.28), (4.3, 3.3, 0.28), (3.9, 4.8, 0.28), (5.9, 5.9, 0.28)], DARK, sides=8)
+    tube([(5.9, 3.9, 0.3), (5.0, 4.2, 0.22), (4.5, 3.9, 0.08)], GEM, sides=8, steps=4)
+
+
+def seam(points, z, width=0.17):
+    """両面を走る光る血の筋。points: (x, y)"""
+    material[0] = 'glow'
+    for side in (-z, z):
+        tube3([(x, y, 8 + side, width) for x, y in points], GLOW, sides=6, steps=2, smooth=False)
+    material[0] = 'blade'
+
+
+def ring(x, y, r, z=8, column=DARK):
+    """銃身に巻く輪"""
+    tube3([(x, y - 0.35, z, r), (x, y + 0.35, z, r)], column, sides=14, steps=1, smooth=False)
+
+
+def pipe(x, y0, y1, r, z=8, column=DARK):
+    tube3([(x, y0, z, r), (x, (y0 + y1) / 2, z, r), (x, y1, z, r)], column, sides=14, steps=1)
+
+
+def muzzle(x, y, r, z=8):
+    """銃口。中は赤く光る"""
+    ring(x, y - 0.35, r * 1.25, z, TRIM)
+    material[0] = 'glow'
+    pipe(x, y - 0.1, y + 0.06, r * 0.55, z, GLOW)
+    material[0] = 'blade'
+
+
+def teeth(x, y0, y1, step, depth, half):
+    """下向きの牙のような段"""
+    y = y0
+    while y < y1:
+        prism([(x, y), (x, y + step * 0.8), (x - depth, y + step * 0.75)], half, TRIM)
+        y += step
+
+
+def pistol():
+    # 遊底: 角を落とした厚い上の胴
+    prism([(7.5, -1.8), (9.9, -1.8), (10.4, -0.8), (10.4, 12.6), (9.8, 14.0), (7.5, 14.0)], 1.25, DARK)
+    prism([(7.45, -1.2), (7.75, -1.2), (7.75, 13.8), (7.45, 13.8)], 1.33, TRIM)
+    prism([(10.4, -0.4), (10.75, 0.0), (10.75, 12.0), (10.4, 12.4)], 0.55, TRIM)  # 上の稜線
+    for i in range(5):  # 後ろの滑り止め
+        y = -1.2 + i * 0.75
+        prism([(7.8, y), (10.1, y + 0.5), (10.1, y + 0.8), (7.8, y + 0.3)], 1.38, TRIM)
+    prism([(10.7, -0.9), (11.6, -0.9), (11.4, 0.1), (10.7, 0.4)], 0.6, DARK)  # 照門
+    prism([(10.4, 12.0), (11.6, 12.1), (10.4, 13.3)], 0.25, TRIM)  # 照星
+    prism([(9.7, -1.8), (10.9, -3.2), (8.9, -2.4), (8.4, -1.8)], 0.4, TRIM)  # 撃鉄
+    # 下の胴と銃身
+    prism([(5.9, -0.2), (7.5, -1.2), (7.5, 12.2), (6.6, 12.2), (5.9, 10.8)], 1.05, DARK)
+    teeth(5.95, 6.4, 10.8, 1.1, 0.6, 0.55)
+    pipe(8.9, 13.6, 15.6, 0.85)
+    muzzle(8.9, 15.8, 0.85)
+    seam([(9.3, 1.8), (8.5, 4.4), (9.2, 6.8), (8.4, 9.4), (9.1, 12.4)], 1.3)
+    for side in (-1.3, 1.3):  # 脈打つ芯
         material[0] = 'glow'
-        tube3([(8.6, 0.0, 8 + z, 0.24), (9.2, 3.5, 8 + z, 0.2), (8.2, 6.5, 8 + z, 0.2), (9.0, 9.5, 8 + z, 0.16),
-               (8.4, 12.6, 8 + z, 0.06)], GLOW, sides=6, steps=2, smooth=False)
-        ball(8.2, 2.0, 0.7, 0.7, 0.5 + abs(z), GLOW, sides=8, stacks=6)
+        ball(8.5, 3.2, 0.62, 0.9, abs(side), GLOW, sides=10, stacks=8)
         material[0] = 'blade'
-    drips([(6.0, 8.2, 2.2)])
+    gun_grip()
 
 
-def write(name, shape, trail):
+def rifle():
+    # 機関部
+    prism([(6.0, -2.6), (9.6, -2.6), (10.2, -1.6), (10.2, 10.6), (9.6, 11.6), (6.0, 11.6)], 1.3, DARK)
+    prism([(6.0, -2.4), (6.35, -2.4), (6.35, 11.4), (6.0, 11.4)], 1.38, TRIM)
+    prism([(10.0, -1.4), (10.35, -1.4), (10.35, 10.4), (10.0, 10.4)], 0.9, TRIM)
+    prism([(9.55, 11.8), (10.1, 11.8), (9.8, 21.4), (9.35, 21.4)], 1.22, TRIM)
+    # 床尾(肩当て)
+    prism([(9.4, -2.6), (9.4, -6.0), (7.9, -6.0), (7.4, -2.6)], 0.75, DARK)
+    prism([(9.6, -5.6), (9.6, -13.2), (8.0, -13.2), (7.8, -5.6)], 0.9, DARK)
+    prism([(8.0, -8.2), (8.0, -13.2), (4.0, -13.2), (4.4, -11.8)], 0.85, GRIP)
+    prism([(9.9, -13.0), (9.9, -14.2), (3.6, -14.2), (3.6, -13.0)], 1.0, TRIM)
+    seam([(8.9, -4.0), (8.6, -8.0), (8.9, -12.4)], 0.95, 0.14)
+    # 弾倉(前へ反る)
+    prism([(6.2, 6.0), (6.2, 9.4), (3.2, 10.2), (3.4, 6.8)], 0.85, DARK)
+    prism([(3.4, 6.8), (3.2, 10.2), (0.4, 11.8), (0.0, 8.6)], 0.85, DARK)
+    prism([(0.0, 8.5), (0.5, 11.9), (-0.5, 12.3), (-1.0, 8.9)], 1.0, TRIM)
+    seam([(5.6, 7.8), (3.2, 8.6), (0.8, 10.2)], 0.9, 0.14)
+    # 被筒(前を支える所)と銃身
+    prism([(6.8, 11.6), (10.0, 11.6), (9.7, 21.6), (7.2, 21.6)], 1.15, DARK)
+    for i in range(4):
+        y = 12.8 + i * 2.2
+        material[0] = 'glow'
+        prism([(7.9, y), (9.0, y + 0.2), (9.0, y + 1.4), (7.9, y + 1.2)], 1.22, GLOW)
+        material[0] = 'blade'
+    teeth(6.9, 13.0, 20.6, 1.5, 0.8, 0.6)
+    pipe(8.8, 21.6, 28.6, 0.6)
+    ring(8.8, 23.0, 0.9, column=TRIM)
+    pipe(8.8, 28.4, 31.0, 0.95)
+    ring(8.8, 29.0, 1.15)
+    ring(8.8, 30.2, 1.15)
+    muzzle(8.8, 31.3, 0.9)
+    # 照準器
+    pipe(12.2, -0.6, 8.8, 0.95)
+    pipe(12.2, -2.0, -0.4, 1.3)
+    pipe(12.2, 8.6, 10.6, 1.35)
+    ring(12.2, 3.6, 1.2, column=TRIM)
+    material[0] = 'glow'
+    pipe(12.2, 10.6, 10.75, 0.95, column=GLOW)
+    material[0] = 'blade'
+    for y in (0.8, 6.8):
+        prism([(10.2, y), (11.6, y + 0.2), (11.6, y + 1.2), (10.2, y + 1.4)], 0.5, DARK)
+    seam([(9.0, -1.4), (8.0, 1.8), (9.1, 4.4), (8.0, 7.4), (9.0, 10.6)], 1.34)
+    gun_grip()
+
+
+def shotgun():
+    # 機関部
+    prism([(6.0, -2.4), (10.2, -2.4), (10.8, -1.2), (10.8, 8.6), (10.0, 9.8), (6.0, 9.8)], 2.0, DARK)
+    prism([(6.0, -2.2), (6.4, -2.2), (6.4, 9.6), (6.0, 9.6)], 2.08, TRIM)
+    prism([(10.5, -1.0), (10.95, -1.0), (10.95, 8.4), (10.5, 8.4)], 1.5, TRIM)
+    # 短い肩当て
+    prism([(9.6, -2.4), (8.6, -7.0), (6.2, -7.4), (6.0, -2.4)], 0.95, DARK)
+    prism([(8.6, -6.6), (8.2, -10.6), (3.4, -11.0), (4.6, -7.4), (6.4, -6.8)], 0.95, GRIP)
+    prism([(8.8, -10.4), (8.6, -11.6), (3.0, -12.2), (3.2, -10.8)], 1.1, TRIM)
+    # 2本並んだ太い銃身
+    for z in (6.85, 9.15):
+        pipe(9.3, 9.4, 23.6, 1.12, z)
+        ring(9.3, 12.0, 1.3, z, TRIM)
+        muzzle(9.3, 24.0, 1.2, z)
+    prism([(10.2, 9.8), (10.9, 9.8), (10.7, 22.6), (10.2, 22.6)], 0.4, TRIM)  # 上の棒
+    prism([(10.8, 21.6), (11.8, 21.9), (10.8, 22.8)], 0.22, TRIM)
+    ring(9.3, 20.4, 0.8)
+    # 先台(手で引く所)
+    prism([(6.2, 11.4), (7.9, 11.4), (7.9, 18.4), (6.2, 18.4), (5.6, 17.4), (5.6, 12.4)], 1.7, GRIP)
+    for i in range(5):
+        y = 12.4 + i * 1.2
+        prism([(5.4, y), (7.6, y), (7.6, y + 0.45), (5.4, y + 0.45)], 1.82, DARK)
+    pipe(7.4, 9.6, 21.6, 0.65)
+    # 弾を入れる窓と筋
+    for y in (1.2, 3.8, 6.4):
+        material[0] = 'glow'
+        prism([(7.0, y), (9.0, y + 0.4), (9.0, y + 1.7), (7.0, y + 1.3)], 2.08, GLOW)
+        material[0] = 'blade'
+    seam([(9.8, -1.2), (10.0, 2.0), (9.6, 5.0), (10.0, 8.4)], 2.05)
+    teeth(6.05, 5.8, 9.6, 1.2, 0.8, 1.2)
+    gun_grip()
+
+
+def write(name, shape, trail, cut=None):
     for part in (verts, uvs, normals, faces, mats):
         part.clear()
     shape()
+    if cut is not None:  # 銃を組み上げる途中の形: 銃身の方向(y)が cut より手前の面だけ
+        keep = [i for i, c in enumerate(faces) if max(verts[v - 1][1] * 16 for v in c) <= cut]
+        faces[:], mats[:] = [faces[i] for i in keep], [mats[i] for i in keep]
     with open(f'{OUT}/models/item/{name}.obj', 'w') as f:
         f.write(f'mtllib {name}.mtl\no blade\n')
         for v in verts:
@@ -505,16 +636,30 @@ for name, shape, trail in [('blood_blade', sword, 1.35), ('blood_dagger', dagger
                            ('blood_great', great, 1.85), ('blood_saw', saw, 1.35), ('blood_chainsaw', chainsaw, 1.45)]:
     write(name, shape, trail)
     print(name, len(faces), 'faces')
-# 銃は腕の先へ銃身が向くように置く
-DISPLAY = {
-    'thirdperson_righthand': {'rotation': [-90, -90, 0], 'translation': [0, 1.5, 1], 'scale': [0.6] * 3},
-    'thirdperson_lefthand': {'rotation': [-90, -90, 0], 'translation': [0, 1.5, 1], 'scale': [0.6] * 3},
-    'firstperson_righthand': {'rotation': [-90, -90, 0], 'translation': [-1.5, 2.5, -1], 'scale': [0.55] * 3},
-    'firstperson_lefthand': {'rotation': [-90, -90, 0], 'translation': [-1.5, 2.5, -1], 'scale': [0.55] * 3},
-    'gui': {'rotation': [0, 20, -45], 'translation': [0, -1, 0], 'scale': [0.6] * 3},
-    'ground': {'translation': [0, 2, 0], 'scale': [0.5] * 3},
-    'fixed': {'rotation': [0, 180, -45], 'scale': [0.7] * 3}}
-write('blood_gun', gun, 0.3)
+# 銃は腕の先へ銃身が向くように置く。長い銃は一人称で手前が切れないように前へ出す
+def gun_display(scale, first):
+    right = [-90, -90, 0]
+    left = [-90, 90, 0]  # 左手は自動で左右反転されるので、上下が逆にならない向きにする
+    return {
+        'thirdperson_righthand': {'rotation': right, 'translation': [0, 1.5, 1], 'scale': [scale] * 3},
+        'thirdperson_lefthand': {'rotation': left, 'translation': [0, 1.5, 1], 'scale': [scale] * 3},
+        'firstperson_righthand': {'rotation': right, 'translation': first, 'scale': [0.55] * 3},
+        'firstperson_lefthand': {'rotation': left, 'translation': first, 'scale': [0.55] * 3},
+        'gui': {'rotation': [0, 20, -45], 'translation': [0, -1, 0], 'scale': [0.42 if scale < 0.6 else 0.6] * 3},
+        'ground': {'translation': [0, 2, 0], 'scale': [0.5] * 3},
+        'fixed': {'rotation': [0, 180, -45], 'scale': [0.7] * 3}}
+
+
+for name, shape, scale, first, cuts in [
+        ('blood_gun', pistol, 0.62, [-1.5, 2.5, -1], (4.0, 11.0)),
+        ('blood_dual', pistol, 0.6, [-1.5, 2.5, -1], None),
+        ('blood_rifle', rifle, 0.58, [-2.0, 2.6, -3.5], (6.0, 17.0)),
+        ('blood_shotgun', shotgun, 0.62, [-2.0, 2.6, -3.0], (5.0, 14.0))]:
+    DISPLAY = gun_display(scale, first)
+    write(name, shape, 0.3)
+    if cuts:
+        write(name + '_a', shape, 0.3, cuts[0])
+        write(name + '_b', shape, 0.3, cuts[1])
 
 # エピックファイトの武器の型
 CAPS = 'neoforge/src/main/resources/data/bodymagic/capabilities/weapons'

@@ -206,16 +206,28 @@ public final class GunFx {
                              double gravity, double width) {
         ItemStack bright = new ItemStack(BloodRegistry.EDGE.get());
         ItemStack dark = new ItemStack(BloodRegistry.FLUID.get());
-        for (int i = 0; i < 12; i++) {
-            double along = i / 11.0;
-            double dt = t - 1.5 - along * 8 - (i * 5 % 3) * 0.6;
+        Vec3 across = back.cross(new Vec3(0, 1, 0)).normalize();
+        // 太さ・間隔・落ち始めをばらばらにして、先に雫の玉がある血の筋にする
+        for (int i = 0; i < 7; i++) {
+            double one = random(i, 1);
+            double two = random(i, 2);
+            double along = (i + 0.8 * one) / 7.0;
+            double dt = t - 4 - along * 6 - two * 3;
             if (dt <= 0) continue;
-            Vec3 start = muzzle.add(back.scale(along));
+            Vec3 start = muzzle.add(back.scale(along)).add(across.scale((two - 0.5) * width * 3));
             // 上の端は遅れて落ちるので、筋が伸びてから離れる
-            double top = gravity * Math.pow(Math.max(0, dt - 3), 2);
-            double bottom = gravity * dt * dt + gravity * dt * 2;
-            double thick = width * (0.6 + 0.4 * (i % 3) / 2.0) * Math.max(0.25, 1 - dt / 16);
-            GunTracer.seg(pose, buffers, i % 3 == 0 ? bright : dark, start.add(0, -top, 0), start.add(0, -bottom, 0), thick);
+            double top = gravity * Math.pow(Math.max(0, dt - 2 - 3 * one), 2);
+            double bottom = gravity * dt * dt * (0.7 + 0.6 * one) + gravity * dt * 3;
+            double thick = width * (0.6 + 1.1 * two) * Math.max(0.3, 1 - dt / 14);
+            ItemStack blood = i % 3 == 0 ? bright : dark;
+            GunTracer.seg(pose, buffers, blood, start.add(0, -top, 0), start.add(0, -bottom, 0), thick * 0.55);
+            GunTracer.seg(pose, buffers, blood, start.add(0, -bottom + thick * 2.4, 0), start.add(0, -bottom - thick, 0), thick * 1.5);
         }
+    }
+
+    /** 0から1の、いつも同じばらつき */
+    private static double random(int i, int salt) {
+        double v = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453;
+        return v - Math.floor(v);
     }
 }

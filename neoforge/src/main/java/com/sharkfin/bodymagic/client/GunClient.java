@@ -137,13 +137,25 @@ public final class GunClient {
         lifted += kick * 0.75F;
     }
 
+    /** from から to の間だけ 0 → 1 → 0 と動く */
+    private static float bump(float t, float from, float to) {
+        return t <= from || t >= to ? 0 : (float) Math.sin(Math.PI * (t - from) / (to - from));
+    }
+
     private static void recoil(PoseStack pose, LocalPlayer player, HumanoidArm arm, float partial) {
         if (shotGun == Blade.DUAL && (arm != player.getMainArm()) != shotLeft) return;
         float age = player.level().getGameTime() - shotAt + partial;
+        float side = arm == HumanoidArm.RIGHT ? 1 : -1;
+        // 散弾銃の先台とライフルの引き手を引く間は、銃を手前に寄せて傾ける
+        float pull = shotGun == Blade.SHOTGUN ? bump(age, 3, 13) : shotGun == Blade.RIFLE ? bump(age, 5, 17) : 0;
+        if (pull > 0) {
+            pose.translate(0.56F * side - 0.04F * side * pull, -0.52F - 0.03F * pull, -0.72F + 0.13F * pull);
+            pose.mulPose(Axis.ZP.rotationDegrees(22F * side * pull));
+            pose.translate(-0.56F * side, 0.52F, 0.72F);
+        }
         float length = 3F + 2F * power(shotGun);
         if (age < 0 || age >= length) return;
         float k = (1 - age / length) * (1 - age / length) * power(shotGun);
-        float side = arm == HumanoidArm.RIGHT ? 1 : -1;
         // 後ろへ下がって、握りを中心に銃口が跳ね上がる
         pose.translate(0.56F * side, -0.52F + 0.02F * k, -0.72F + 0.09F * k);
         pose.mulPose(Axis.XP.rotationDegrees(9F * k));

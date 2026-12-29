@@ -79,9 +79,9 @@ public final class GunTracer {
             default -> 0.16;
         };
         double height = switch (gun) {
-            case RIFLE, SHOTGUN -> 1.2;
-            case DUAL -> left ? 1.32 : 1.45;
-            default -> 1.45;
+            case RIFLE, SHOTGUN -> 1.34;
+            case DUAL -> left ? 1.4 : 1.53;
+            default -> 1.6;
         };
         double length = switch (gun) {
             case RIFLE -> 1.5;

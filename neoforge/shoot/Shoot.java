@@ -189,13 +189,16 @@ public class Shoot {
             String n = new String[]{"pistol", "rifle", "shotgun", "dual"}[i];
             if (u == 0) {
                 command(mc, "kill @e[type=!player]");
-                command(mc, "gamemode survival");
+                command(mc, "gamemode creative");
                 command(mc, "clear @s");
                 command(mc, "bloodmagic gauge 100");
                 command(mc, "tp @s 0 -60 0 0 5");
                 mc.options.setCameraType(CameraType.FIRST_PERSON);
                 send(new Net.Choose(0, 0));
                 send(new Net.Choose(1, 2));
+            }
+            if (u == 5) {
+                command(mc, "gamemode survival");
                 var server = mc.getSingleplayerServer();
                 if (i > 0) server.execute(() -> com.sharkfin.bodymagic.blood.Mastery.cycle(server.getPlayerList().getPlayers().get(0)));
             }

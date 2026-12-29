@@ -637,12 +637,12 @@ for name, shape, trail in [('blood_blade', sword, 1.35), ('blood_dagger', dagger
     write(name, shape, trail)
     print(name, len(faces), 'faces')
 # 銃は腕の先へ銃身が向くように置く。長い銃は一人称で手前が切れないように前へ出す
-def gun_display(scale, first):
+def gun_display(scale, first, third):
     right = [-90, -90, 0]
     left = [-90, 90, 0]  # 左手は自動で左右反転されるので、上下が逆にならない向きにする
     return {
-        'thirdperson_righthand': {'rotation': right, 'translation': [0, 1.5, 1], 'scale': [scale] * 3},
-        'thirdperson_lefthand': {'rotation': left, 'translation': [0, 1.5, 1], 'scale': [scale] * 3},
+        'thirdperson_righthand': {'rotation': right, 'translation': third, 'scale': [scale] * 3},
+        'thirdperson_lefthand': {'rotation': left, 'translation': third, 'scale': [scale] * 3},
         'firstperson_righthand': {'rotation': right, 'translation': first, 'scale': [0.55] * 3},
         'firstperson_lefthand': {'rotation': left, 'translation': first, 'scale': [0.55] * 3},
         'gui': {'rotation': [0, 20, -45], 'translation': [0, -1, 0], 'scale': [0.42 if scale < 0.6 else 0.6] * 3},
@@ -655,7 +655,8 @@ for name, shape, scale, first, cuts in [
         ('blood_dual', pistol, 0.6, [-1.5, 2.5, -1], None),
         ('blood_rifle', rifle, 0.58, [-2.0, 2.6, -3.5], (6.0, 17.0)),
         ('blood_shotgun', shotgun, 0.62, [-2.0, 2.6, -3.0], (5.0, 14.0))]:
-    DISPLAY = gun_display(scale, first)
+    # 拳銃は小さくて手に埋もれるので、前と上へ出す
+    DISPLAY = gun_display(scale, first, [0, 3.2, -2.8] if shape is pistol else [0, 1.5, 1])
     write(name, shape, 0.3)
     if cuts:
         write(name + '_a', shape, 0.3, cuts[0])

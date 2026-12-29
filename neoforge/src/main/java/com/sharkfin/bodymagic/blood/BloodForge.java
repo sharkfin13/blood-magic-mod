@@ -11,6 +11,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
@@ -180,6 +181,19 @@ public final class BloodForge {
         return k * k * (3 - 2 * k);
     }
 
+    /** 銃の上を top、銃身を dir に向ける回転 */
+    public static Quaternionf gunTurn(Vec3 top, Vec3 dir) {
+        Vector3f x = new Vector3f((float) top.x, (float) top.y, (float) top.z);
+        Vector3f y = new Vector3f((float) dir.x, (float) dir.y, (float) dir.z);
+        Vector3f z = new Vector3f(x).cross(y);
+        return new Quaternionf().setFromNormalized(new org.joml.Matrix3f(x, y, z));
+    }
+
+    /** 握りが hand に来る時の、銃の中心。握りはモデルの (4, 0.5) にある */
+    public static Vec3 gunCenter(Vec3 hand, Vec3 top, Vec3 dir, double size) {
+        return hand.add(top.scale(0.25 * size)).add(dir.scale(0.47 * size));
+    }
+
     /** 噛む → 手から出た血が渦を巻く → 根元から武器が伸びる → 固まって血が飛び散る */
     private static void forge(ServerPlayer p) {
         Forge f = FORGING.get(p.getUUID());
@@ -260,6 +274,14 @@ public final class BloodForge {
             ItemStack stack = new ItemStack(f.blade.item.get());
             if (p.getMainHandItem().isEmpty()) inv.setItem(inv.selected, stack);
             else if (!inv.add(stack)) p.drop(stack, false);
+            if (f.blade == Blade.DUAL) {
+                ItemStack second = new ItemStack(f.blade.item.get());
+                if (p.getOffhandItem().isEmpty()) p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, second);
+                else if (!inv.add(second)) p.drop(second, false);
+            }
+            if (f.blade.isGun()) {
+                p.displayClientMessage(Component.literal("左クリックで撃つ").withStyle(style -> style.withColor(0xFF6070)), true);
+            }
             sound(p, SoundEvents.AMETHYST_BLOCK_CHIME, 1.4F, 0.5F);
             sound(p, SoundEvents.ANVIL_LAND, 0.5F, 1.8F);
             drop(level, hand, 30, 0.35);
@@ -268,11 +290,25 @@ public final class BloodForge {
             drop(level, p.position().add(0, 1.2, 0), 50, 1.2);
         }
         // 渦は刃の通り道に巻く。handは実際に武器を握る位置
-        Vec3 dir = up.add(forward.scale(0.3)).normalize();
-        BloodMotion.Frame frame = new BloodMotion.Frame(hand, dir, right.add(up.scale(0.6)).normalize(), forward, 1.0, 1.0);
+        // 刃は上へ、銃は前(少し内向き)へ伸びる
+        boolean gun = f.blade.isGun();
+        Vec3 dir = gun ? forward.scale(0.9).add(right.scale(-0.45)).add(up.scale(0.12)).normalize()
+                : up.add(forward.scale(0.3)).normalize();
+        BloodMotion.Frame frame = new BloodMotion.Frame(hand, dir, right.add(up.scale(0.6)).normalize(),
+                gun ? up : forward, 1.0, 1.0);
         BloodMotion.draw(frame, t, (a, b, width, tone) -> shapes.seg(level, a, b, width, BloodRegistry.tone(tone)));
         // 本物の武器の形が、手元から伸びていく
-        if (t >= BloodMotion.ERUPT && t < BloodMotion.HARD) {
+        if (gun && t >= BloodMotion.ERUPT && t < BloodMotion.HARD) {
+            float size = 0.65F;
+            Vec3 top = up.subtract(dir.scale(dir.y)).normalize();
+            // 表示エンティティは前後逆に描くので、半回転を足して打ち消す
+            Quaternionf turn = gunTurn(top, dir).rotateY((float) Math.PI);
+            Item part = BloodRegistry.gunPart(f.blade, t);
+            weapon.shape(level, gunCenter(hand, top, dir, size), turn, size, part);
+            if (f.blade == Blade.DUAL) {
+                weapon.shape(level, gunCenter(hand.add(right.scale(-0.6)), top, dir, size), turn, size, part);
+            }
+        } else if (t >= BloodMotion.ERUPT && t < BloodMotion.HARD) {
             float size = 0.8F * BloodMotion.grow(t);
             Quaternionf turn = new Quaternionf().rotationTo(new Vector3f(0, 1, 0),
                             new Vector3f((float) dir.x, (float) dir.y, (float) dir.z))

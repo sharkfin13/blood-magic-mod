@@ -183,7 +183,59 @@ public class Shoot {
             send(new Net.Choose(0, 0));
         }
         if (t == 13540) com.sharkfin.bodymagic.client.BodyMagicClient.openMenu();
-        if (t == 13550) mc.stop();
+        // 銃4種: 切り替え → 作る → 構え → 撃つ → 三人称と横
+        if (t >= 13560 && t < 14440) {
+            int i = (t - 13560) / 220, u = (t - 13560) % 220;
+            String n = new String[]{"pistol", "rifle", "shotgun", "dual"}[i];
+            if (u == 0) {
+                command(mc, "kill @e[type=!player]");
+                command(mc, "gamemode survival");
+                command(mc, "clear @s");
+                command(mc, "bloodmagic gauge 100");
+                command(mc, "tp @s 0 -60 0 0 5");
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                send(new Net.Choose(0, 0));
+                send(new Net.Choose(1, 2));
+                var server = mc.getSingleplayerServer();
+                if (i > 0) server.execute(() -> com.sharkfin.bodymagic.blood.Mastery.cycle(server.getPlayerList().getPlayers().get(0)));
+            }
+            if (u == 10) command(mc, "summon minecraft:husk 0 -60 7 {Silent:1b,NoAI:1b,Health:100f,attributes:[{id:\"minecraft:generic.max_health\",base:100}]}");
+            if (u == 20) weapon(mc);
+            if (u == 40) shot(mc, "g_" + n + "_swirl");
+            if (u == 50) shot(mc, "g_" + n + "_part_a");
+            if (u == 53) shot(mc, "g_" + n + "_part_b");
+            if (u == 56) shot(mc, "g_" + n + "_part_c");
+            if (u == 85) shot(mc, "g_" + n + "_hold");
+            if (u == 90 || u == 115) KeyMapping.click(mc.options.keyAttack.getKey());
+            if (u == 91) shot(mc, "g_" + n + "_fire");
+            if (u == 93) shot(mc, "g_" + n + "_fire2");
+            if (u == 130) {
+                report(mc, "g_" + n);
+                mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            }
+            if (u == 140) shot(mc, "g_" + n + "_front");
+            if (u == 142) command(mc, "summon minecraft:armor_stand 3 -60.2 1.2 {Invisible:1b,Marker:1b,NoGravity:1b,Rotation:[90f,5f]}");
+            if (u == 150) {
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                for (var e : mc.level.entitiesForRendering()) {
+                    if (e instanceof net.minecraft.world.entity.decoration.ArmorStand) mc.setCameraEntity(e);
+                }
+            }
+            if (u == 160) shot(mc, "g_" + n + "_side");
+            if (u == 161) KeyMapping.click(mc.options.keyAttack.getKey());
+            if (u == 163) shot(mc, "g_" + n + "_side_fire");
+            // 横から見た、組み上がる途中
+            if (u == 164) command(mc, "clear @s");
+            if (u == 165) command(mc, "bloodmagic gauge 100");
+            if (u == 166) weapon(mc);
+            if (u == 186) shot(mc, "g_" + n + "_side_swirl");
+            if (u == 199) shot(mc, "g_" + n + "_side_part");
+            if (u == 210) {
+                mc.setCameraEntity(mc.player);
+                command(mc, "kill @e[type=minecraft:armor_stand]");
+            }
+        }
+        if (t == 14440) mc.stop();
         // 影の4つの型: クリエで型を選び、Vでオン、時間が経っても続き、光で解除されるのを見る
         if (t == 11005) {
             command(mc, "time set midnight");

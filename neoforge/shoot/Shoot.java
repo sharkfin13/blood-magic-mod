@@ -85,7 +85,7 @@ public class Shoot {
         // 照準は撮影だと外れやすいので、右クリックと同じ通信を直接送る
         if (t == 7172) {
             for (var e : mc.level.entitiesForRendering()) {
-                if (e instanceof com.sharkfin.bodymagic.shadow.ShadowCloneEntity) {
+                if (e instanceof com.sharkfin.bodymagic.shadow.ShadowCloneEntity && e.distanceToSqr(mc.player) < 100) {
                     net.neoforged.neoforge.network.PacketDistributor.sendToServer(new Net.Power(2, e.getId()));
                     System.out.println("[shoot] clone absorb " + e.position() + " from " + mc.player.position());
                     break;

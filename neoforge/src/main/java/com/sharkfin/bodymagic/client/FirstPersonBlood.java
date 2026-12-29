@@ -2,6 +2,7 @@ package com.sharkfin.bodymagic.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.sharkfin.bodymagic.blood.Blade;
+import com.sharkfin.bodymagic.blood.BloodForge;
 import com.sharkfin.bodymagic.blood.BloodRegistry;
 import com.sharkfin.bodymagic.blood.BloodMotion;
 import net.minecraft.client.Minecraft;
@@ -57,11 +58,27 @@ public final class FirstPersonBlood {
                 new ItemStack[]{new ItemStack(BloodRegistry.CLOT.get()), new ItemStack(BloodRegistry.FLUID.get()),
                         new ItemStack(BloodRegistry.EDGE.get())});
         // 形は三人称(BloodForge)と同じで、大きさと太さだけ大きくする
-        BloodMotion.Frame frame = new BloodMotion.Frame(GRIP, DIR, new Vec3(1, 0.6, 0).normalize(),
-                new Vec3(0, 0, -1), BIG, BIG);
+        Blade blade = Blade.values()[ForgeAnim.blade(player.getId())];
+        // 銃は三人称(BloodForge)と同じ、前の少し内向きへ
+        Vec3 dir = blade.isGun() ? new Vec3(-0.45, 0.12, -0.9).normalize() : DIR;
+        BloodMotion.Frame frame = new BloodMotion.Frame(GRIP, dir, new Vec3(1, 0.6, 0).normalize(),
+                blade.isGun() ? new Vec3(0, 1, 0) : new Vec3(0, 0, -1), BIG, BIG);
         BloodMotion.draw(frame, t, c::seg);
         // 本物の武器の形が、三人称と同じように縦に伸びていく
-        if (t >= BloodMotion.ERUPT && t < BloodMotion.HARD) {
+        if (blade.isGun() && t >= BloodMotion.ERUPT && t < BloodMotion.HARD) {
+            ItemStack part = new ItemStack(BloodRegistry.gunPart(blade, t));
+            float size = 0.85F;
+            Vec3 top = new Vec3(0, 1, 0).subtract(dir.scale(dir.y)).normalize();
+            for (int i = 0; i < (blade == Blade.DUAL ? 2 : 1); i++) {
+                Vec3 at = BloodForge.gunCenter(GRIP.add(-0.56 * i, 0, 0), top, dir, size);
+                pose.pushPose();
+                pose.translate(at.x, at.y, at.z);
+                pose.mulPose(BloodForge.gunTurn(top, dir));
+                pose.scale(size, size, size);
+                renderer.renderItem(player, part, ItemDisplayContext.NONE, false, pose, collector, light);
+                pose.popPose();
+            }
+        } else if (t >= BloodMotion.ERUPT && t < BloodMotion.HARD) {
             ItemStack weapon = new ItemStack(Blade.values()[ForgeAnim.blade(player.getId())].item.get());
             // 伸びる間は渦に合わせた大きさで、固まる直前に手に持つ大きさへ寄せる
             float size = 0.8F * BloodMotion.grow(t)

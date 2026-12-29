@@ -73,7 +73,7 @@ public final class GuideScreen extends Screen {
             boolean gun = BodyMagicClient.kind == 2;
             g.drawString(font, gun ? "血魔法・硬血(銃)" : "血魔法・変血(爆)", x, y, BLOOD);
             String[] lines = gun
-                    ? new String[]{"V: 手を噛んで銃を作る / しまう", "左クリック: 血の弾を撃つ(16発で砕ける)",
+                    ? new String[]{"V: 手を噛んで銃を作る / しまう", "左クリック: 血の弾を撃つ(撃ち切ると砕ける)", "しゃがみ+V: 拳銃・ライフル・散弾銃・二丁拳銃を選ぶ",
                     "Z: 地面に血の罠を仕掛ける", "X: 撃ち込んだ血を起爆する", "血は時間で回復。少ないと貧血"}
                     : new String[]{"V: 爆血を飛ばして、敵や地面に付ける", "付けただけでは爆発しない", "Z: 地面に大きい爆血だまりを仕掛ける",
                     "X: 付けた血を全部起爆する(地形は壊れない)", "血は時間で回復。少ないと貧血"};
@@ -110,7 +110,7 @@ public final class GuideScreen extends Screen {
         g.drawString(font, "刃の解放(当てた回数・倒した数・使った血の3つ全部)", x, row, BLOOD);
         Blade[] all = Blade.values();
         for (int i = 0; i < all.length; i++) {
-            if (all[i] == Blade.GUN) continue;
+            if (all[i].isGun()) continue;
             Blade b = all[i];
             int ly = row + 14 + i * 14;
             boolean open = (a.unlocked() & 1 << i) != 0;

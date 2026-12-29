@@ -26,6 +26,13 @@ public class BloodBlade extends SwordItem {
         return blade.uses;
     }
 
+    /** 銃は撃つたびに耐久が減るので、そのたびに持ち直す動きが出ないようにする */
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+        if (blade.isGun() && !slotChanged && oldStack.is(newStack.getItem())) return false;
+        return super.shouldCauseReequipAnimation(oldStack, newStack, slotChanged);
+    }
+
     /** 鉄で直せないようにする */
     @Override
     public boolean isValidRepairItem(ItemStack stack, ItemStack repair) {

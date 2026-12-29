@@ -15,7 +15,10 @@ public enum Blade {
     SAW("blood_saw", "ノコギリ", 20, 250, 40, 350, 7, -2.6F, 45),
     CHAINSAW("blood_chainsaw", "チェーンソー", 30, 500, 80, 700, 7, -2.8F, 55),
     // 銃は銃型の人だけが作れる。耐久は撃てる数
-    GUN("blood_gun", "血の銃", 20, 0, 0, 0, 1, -2.4F, 16);
+    GUN("blood_gun", "血の拳銃", 20, 0, 0, 0, 1, -2.4F, 16),
+    RIFLE("blood_rifle", "血のライフル", 30, 0, 0, 0, 1, -2.4F, 8),
+    SHOTGUN("blood_shotgun", "血の散弾銃", 30, 0, 0, 0, 1, -2.4F, 8),
+    DUAL("blood_dual", "血の二丁拳銃", 30, 0, 0, 0, 1, -2.4F, 16);
 
     public final String id;
     public final String label;
@@ -39,6 +42,11 @@ public enum Blade {
         this.damage = damage;
         this.speed = speed;
         this.uses = uses;
+    }
+
+    /** 銃は後ろにまとめて並べている */
+    public boolean isGun() {
+        return ordinal() >= GUN.ordinal();
     }
 
     public static Blade of(ItemStack stack) {

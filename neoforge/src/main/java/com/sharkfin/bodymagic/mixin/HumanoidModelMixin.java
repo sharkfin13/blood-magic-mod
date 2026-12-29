@@ -1,5 +1,7 @@
 package com.sharkfin.bodymagic.mixin;
 
+import com.sharkfin.bodymagic.blood.Blade;
+import com.sharkfin.bodymagic.blood.Gun;
 import com.sharkfin.bodymagic.client.ForgeAnim;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -23,7 +25,16 @@ public class HumanoidModelMixin {
 
     @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("TAIL"))
     private void bodymagic$forge(LivingEntity entity, float a, float b, float c, float d, float e, CallbackInfo ci) {
-        if (!(entity instanceof Player)) return;
+        if (!(entity instanceof Player player)) return;
+        // 二丁拳銃は両腕を前に伸ばす
+        if (Gun.held(player) == Blade.DUAL) {
+            rightArm.xRot = -Mth.HALF_PI + head.xRot;
+            rightArm.yRot = head.yRot - 0.08F;
+            rightArm.zRot = 0;
+            leftArm.xRot = -Mth.HALF_PI + head.xRot;
+            leftArm.yRot = head.yRot + 0.08F;
+            leftArm.zRot = 0;
+        }
         float t = ForgeAnim.time(entity.getId());
         if (t < 0) return;
         float bite = ForgeAnim.bite(t);

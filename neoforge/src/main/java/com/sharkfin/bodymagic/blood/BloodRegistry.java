@@ -23,6 +23,25 @@ public final class BloodRegistry {
     public static final DeferredItem<Item> SPIKE = ITEMS.registerSimpleItem("blood_spike");
     public static final DeferredItem<Item> SLASH = ITEMS.registerSimpleItem("blood_slash");
 
+    /** 銃を組み上げる途中の形(握りだけ → 胴まで)。全体は銃そのもの */
+    public static final DeferredItem<Item> GUN_A = ITEMS.registerSimpleItem("blood_gun_a");
+    public static final DeferredItem<Item> GUN_B = ITEMS.registerSimpleItem("blood_gun_b");
+    public static final DeferredItem<Item> RIFLE_A = ITEMS.registerSimpleItem("blood_rifle_a");
+    public static final DeferredItem<Item> RIFLE_B = ITEMS.registerSimpleItem("blood_rifle_b");
+    public static final DeferredItem<Item> SHOTGUN_A = ITEMS.registerSimpleItem("blood_shotgun_a");
+    public static final DeferredItem<Item> SHOTGUN_B = ITEMS.registerSimpleItem("blood_shotgun_b");
+
+    /** 作っている途中の tick に合わせた銃の形 */
+    public static Item gunPart(Blade gun, double t) {
+        int stage = t < BloodMotion.ERUPT + 3 ? 0 : t < BloodMotion.ERUPT + 6 ? 1 : 2;
+        if (stage == 2) return gun.item.get();
+        return switch (gun) {
+            case RIFLE -> (stage == 0 ? RIFLE_A : RIFLE_B).get();
+            case SHOTGUN -> (stage == 0 ? SHOTGUN_A : SHOTGUN_B).get();
+            default -> (stage == 0 ? GUN_A : GUN_B).get();
+        };
+    }
+
     public static final DeferredItem<Item> HOT = ITEMS.registerSimpleItem("blood_hot");
     public static final DeferredItem<Item> COLD = ITEMS.registerSimpleItem("blood_cold");
     public static final DeferredItem<Item> ICE = ITEMS.registerSimpleItem("blood_ice");

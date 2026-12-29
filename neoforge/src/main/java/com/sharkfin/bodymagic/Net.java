@@ -3,6 +3,7 @@ package com.sharkfin.bodymagic;
 import com.sharkfin.bodymagic.blood.Arts;
 import com.sharkfin.bodymagic.blood.BloodForge;
 import com.sharkfin.bodymagic.blood.Lineage;
+import com.sharkfin.bodymagic.blood.Mastery;
 import com.sharkfin.bodymagic.blood.Thermal;
 import com.sharkfin.bodymagic.client.BodyMagicClient;
 import com.sharkfin.bodymagic.client.ForgeAnim;
@@ -33,14 +34,15 @@ public final class Net {
         }
     }
 
-    /** クライアント→サーバー。次に作る型を切り替える */
-    public record Select(int unused) implements CustomPacketPayload {
-        public static final Type<Select> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "select"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, Select> CODEC =
-                StreamCodec.composite(ByteBufCodecs.VAR_INT, Select::unused, Select::new);
+    /** クライアント→サーバー。切り替えの画面で選んだ物 */
+    public record Choose(int what, int value) implements CustomPacketPayload {
+        public static final int MAGIC = 0, LINEAGE = 1, BLADE = 2, COLD = 3, STYLE = 4;
+        public static final Type<Choose> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "choose"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Choose> CODEC =
+                StreamCodec.composite(ByteBufCodecs.VAR_INT, Choose::what, ByteBufCodecs.VAR_INT, Choose::value, Choose::new);
 
         @Override
-        public Type<Select> type() {
+        public Type<Choose> type() {
             return TYPE;
         }
     }
@@ -204,10 +206,20 @@ public final class Net {
             else if (Lineage.changing(p)) Thermal.shoot(p);
             else BloodForge.toggle(p);
         });
-        registrar.playToServer(Select.TYPE, Select.CODEC, (payload, context) -> {
-            if (!(context.player() instanceof ServerPlayer p)) return;
-            if (Magic.get(p) == Magic.SHADOW) ShadowArt.cycleStyle(p);
-            else Lineage.select(p);
+        registrar.playToServer(Choose.TYPE, Choose.CODEC, (payload, context) -> {
+            if (!(context.player() instanceof ServerPlayer p) || !p.isAlive() || p.isSpectator()) return;
+            int value = payload.value();
+            switch (payload.what()) {
+                case Choose.MAGIC -> {
+                    if (value != Magic.get(p)) Magic.toggle(p);
+                }
+                case Choose.LINEAGE -> Lineage.choose(p, value == 1);
+                case Choose.BLADE -> Mastery.choose(p, value);
+                case Choose.COLD -> Lineage.chooseCold(p, value == 1);
+                case Choose.STYLE -> ShadowArt.chooseStyle(p, value);
+                default -> {
+                }
+            }
         });
         registrar.playToServer(Art.TYPE, Art.CODEC, (payload, context) -> {
             if (!(context.player() instanceof ServerPlayer p)) return;

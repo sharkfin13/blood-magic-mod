@@ -227,7 +227,7 @@ public final class BodyMagicClient {
         while (STORE.consumeClick()) PacketDistributor.sendToServer(new Net.Power(0, 0));
         while (SPEAR.consumeClick()) PacketDistributor.sendToServer(new Net.Power(1, 0));
         while (WEAPON.consumeClick()) PacketDistributor.sendToServer(new Net.Weapon(0));
-        while (SELECT.consumeClick()) PacketDistributor.sendToServer(new Net.Select(0));
+        while (SELECT.consumeClick()) mc.setScreen(new MenuScreen());
         while (TRAP.consumeClick()) PacketDistributor.sendToServer(new Net.Art(0));
         while (DETONATE.consumeClick()) PacketDistributor.sendToServer(new Net.Art(1));
         // 戦闘モードの体の動きには噛む動きがないので、作る間だけ通常モードで見せる

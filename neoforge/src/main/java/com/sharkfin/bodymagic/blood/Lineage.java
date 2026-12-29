@@ -25,32 +25,30 @@ public final class Lineage {
         p.displayClientMessage(Component.literal(text).withStyle(style -> style.withColor(0xFF6070)), true);
     }
 
-    /** しゃがみながらBで系統を切り替える。Bだけなら、硬血は刃、変血は熱と冷を切り替える */
-    public static void select(ServerPlayer p) {
-        if (!p.isAlive() || p.isSpectator()) return;
-        if (p.isShiftKeyDown()) {
-            if (BloodForge.busy(p)) return;
-            // 武器を持ったまま変血になると戻せないので、先に崩す
-            var inv = p.getInventory();
-            for (int i = 0; i < inv.getContainerSize(); i++) {
-                if (Blade.of(inv.getItem(i)) != null) {
-                    BloodForge.toggle(p);
-                    break;
-                }
+    /** 硬血と変血を切り替える(切り替えの画面から) */
+    public static void choose(ServerPlayer p, boolean next) {
+        if (next == changing(p) || BloodForge.busy(p)) return;
+        // 武器を持ったまま変血になると戻せないので、先に崩す
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            if (Blade.of(inv.getItem(i)) != null) {
+                BloodForge.toggle(p);
+                break;
             }
-            boolean next = !changing(p);
-            Mastery.data(p).putBoolean("changing", next);
-            say(p, next ? "変血に切り替えた(血の性質を変える)" : "硬血に切り替えた(血を固める)");
-            p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.HONEY_BLOCK_SLIDE, SoundSource.PLAYERS, 1, 0.6F);
-        } else if (changing(p)) {
-            boolean next = !cold(p);
-            Mastery.data(p).putBoolean("cold", next);
-            say(p, next ? "温度: 冷(固めて鈍らせる)" : "温度: 熱(沸かしてやけどさせる)");
-            p.level().playSound(null, p.getX(), p.getY(), p.getZ(),
-                    next ? SoundEvents.PLAYER_HURT_FREEZE : SoundEvents.LAVA_POP, SoundSource.PLAYERS, 1, 1);
-        } else {
-            Mastery.cycle(p);
         }
+        Mastery.data(p).putBoolean("changing", next);
+        say(p, next ? "変血に切り替えた(血の性質を変える)" : "硬血に切り替えた(血を固める)");
+        p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.HONEY_BLOCK_SLIDE, SoundSource.PLAYERS, 1, 0.6F);
+        sync(p);
+    }
+
+    /** 変血の熱と冷を切り替える */
+    public static void chooseCold(ServerPlayer p, boolean next) {
+        if (next == cold(p)) return;
+        Mastery.data(p).putBoolean("cold", next);
+        say(p, next ? "温度: 冷(固めて鈍らせる)" : "温度: 熱(沸かしてやけどさせる)");
+        p.level().playSound(null, p.getX(), p.getY(), p.getZ(),
+                next ? SoundEvents.PLAYER_HURT_FREEZE : SoundEvents.LAVA_POP, SoundSource.PLAYERS, 1, 1);
         sync(p);
     }
 }

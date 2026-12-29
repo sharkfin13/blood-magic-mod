@@ -65,26 +65,27 @@ public final class Mastery {
         return unlocked(p, b) ? b : Blade.SWORD;
     }
 
-    /** 解放済みの型を順番に切り替える */
-    public static void cycle(ServerPlayer p) {
-        Blade[] all = Blade.values();
-        int i = selected(p).ordinal();
-        do {
-            i = (i + 1) % all.length;
-        } while (!unlocked(p, all[i]));
-        data(p).putInt("selected", i);
-        CompoundTag d = data(p);
-        StringBuilder text = new StringBuilder("次に作る刃: " + all[i].label + "(血" + all[i].cost + ")");
-        for (Blade b : all) {
-            if (!unlocked(p, b)) {
-                text.append("  |  次の解放 ").append(b.label)
-                        .append(": 当て ").append(Math.min(d.getInt("hits"), b.hits)).append('/').append(b.hits)
-                        .append(" 倒し ").append(Math.min(d.getInt("kills"), b.kills)).append('/').append(b.kills)
-                        .append(" 血 ").append(Math.min(d.getInt("blood"), b.blood)).append('/').append(b.blood);
-                break;
-            }
+    /** 次に作る刃を選ぶ。解放していない刃は選べない */
+    public static void choose(ServerPlayer p, int index) {
+        if (index < 0 || index >= Blade.values().length) return;
+        Blade blade = Blade.values()[index];
+        if (!unlocked(p, blade)) return;
+        data(p).putInt("selected", index);
+        p.displayClientMessage(Component.literal("次に作る刃: " + blade.label + "(血" + blade.cost + ")")
+                .withStyle(style -> style.withColor(0xFF6070)), true);
+        sync(p);
+    }
+
+    /** 画面に出す血の状態を送る */
+    private static void sync(ServerPlayer p) {
+        int mask = 0;
+        for (Blade b : Blade.values()) {
+            if (unlocked(p, b)) mask |= 1 << b.ordinal();
         }
-        p.displayClientMessage(Component.literal(text.toString()).withStyle(style -> style.withColor(0xFF6070)), true);
+        CompoundTag d = data(p);
+        Lineage.sync(p);
+        PacketDistributor.sendToPlayer(p, new Net.Arsenal(selected(p).ordinal(), mask,
+                d.getInt("hits"), d.getInt("kills"), d.getInt("blood")));
     }
 
     static void add(ServerPlayer p, String key, int amount) {
@@ -127,16 +128,7 @@ public final class Mastery {
         // 画面の技の表示と手引きに使う
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> {
             if (event.getServer().getTickCount() % 10 != 0) return;
-            for (ServerPlayer p : event.getServer().getPlayerList().getPlayers()) {
-                int mask = 0;
-                for (Blade b : Blade.values()) {
-                    if (unlocked(p, b)) mask |= 1 << b.ordinal();
-                }
-                CompoundTag d = data(p);
-                Lineage.sync(p);
-                PacketDistributor.sendToPlayer(p, new Net.Arsenal(selected(p).ordinal(), mask,
-                        d.getInt("hits"), d.getInt("kills"), d.getInt("blood")));
-            }
+            event.getServer().getPlayerList().getPlayers().forEach(Mastery::sync);
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent event) -> WOUNDS.clear());
         // 確認用: /bloodmagic mastery <当て> <倒し> <血> (チート有効の時だけ)

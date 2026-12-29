@@ -211,13 +211,14 @@ public class Shoot {
             if (u == 85) shot(mc, "g_" + n + "_hold");
             if (u == 90 || u == 115) KeyMapping.click(mc.options.keyAttack.getKey());
             if (u == 91) shot(mc, "g_" + n + "_fire");
+            if (u == 92) shot(mc, "g_" + n + "_muzzle");
             if (u == 93) shot(mc, "g_" + n + "_fire2");
             // 右クリックで覗く(ライフルだけ覗ける)と、横に動きながら撃った時の弾の出る位置
             if (u == 96) mc.options.keyUse.setDown(true);
             if (u == 104) shot(mc, "g_" + n + "_aim");
             if (u == 105) mc.options.keyUse.setDown(false);
             if (u == 108) mc.options.keyRight.setDown(true);
-            if (u == 116) shot(mc, "g_" + n + "_move");
+            if (u == 117) shot(mc, "g_" + n + "_move");
             if (u == 119) mc.options.keyRight.setDown(false);
             if (u == 130) {
                 report(mc, "g_" + n);
@@ -233,6 +234,7 @@ public class Shoot {
             }
             if (u == 160) shot(mc, "g_" + n + "_side");
             if (u == 161) KeyMapping.click(mc.options.keyAttack.getKey());
+            if (u == 162) shot(mc, "g_" + n + "_side_muzzle");
             if (u == 163) shot(mc, "g_" + n + "_side_fire");
             // 横から見た、組み上がる途中
             if (u == 164) command(mc, "clear @s");

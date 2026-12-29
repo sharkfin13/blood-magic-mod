@@ -54,7 +54,7 @@ public final class GunTracer {
     private static Vec3 muzzle(RenderLevelStageEvent event, Entity shooter, Blade gun, boolean left, float partial) {
         Minecraft mc = Minecraft.getInstance();
         Camera camera = event.getCamera();
-        if (shooter == mc.player && mc.options.getCameraType().isFirstPerson()) {
+        if (shooter == mc.player && mc.getCameraEntity() == shooter && mc.options.getCameraType().isFirstPerson()) {
             Vec3 look = new Vec3(camera.getLookVector());
             Vec3 up = new Vec3(camera.getUpVector());
             Vec3 right = new Vec3(camera.getLeftVector()).scale(-1);

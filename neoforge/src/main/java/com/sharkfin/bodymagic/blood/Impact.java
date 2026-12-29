@@ -57,9 +57,14 @@ public final class Impact {
     private static final List<Burst> BURSTS = new ArrayList<>();
 
     private static void hit(ServerPlayer p, LivingEntity target) {
+        ServerLevel level = p.serverLevel();
+        // 銃で当てた時はとげも血しぶきも出さず、音だけ
+        if (Blade.of(p.getMainHandItem()).isGun()) {
+            sound(level, target.position().add(0, target.getBbHeight() * 0.6, 0));
+            return;
+        }
         // 連続で当たる技でも、増えすぎないようにする
         if (BURSTS.size() >= 6) return;
-        ServerLevel level = p.serverLevel();
         Vec3 center = target.position().add(0, target.getBbHeight() * 0.6, 0);
         Vec3 flat = target.position().subtract(p.position()).multiply(1, 0, 1);
         Vec3 forward = flat.lengthSqr() < 0.001 ? p.getLookAngle() : flat.normalize();
@@ -67,6 +72,10 @@ public final class Impact {
         burst.draw();
         BURSTS.add(burst);
         level.sendParticles(BloodRegistry.DROP.get(), center.x, center.y, center.z, 24, 0.25, 0.3, 0.25, 0);
+        sound(level, center);
+    }
+
+    private static void sound(ServerLevel level, Vec3 center) {
         level.playSound(null, center.x, center.y, center.z, SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 0.8F, 0.6F);
         level.playSound(null, center.x, center.y, center.z, SoundEvents.SLIME_BLOCK_BREAK, SoundSource.PLAYERS, 0.9F, 0.6F);
     }

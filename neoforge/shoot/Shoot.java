@@ -202,7 +202,7 @@ public class Shoot {
                 var server = mc.getSingleplayerServer();
                 // 拳銃から数えて5番目がスナイパー。そこから1つずつ進める
                 server.execute(() -> {
-                    for (int n = 0; n < (i == 0 ? 4 : 1); n++) {
+                    for (int c = 0; c < (i == 0 ? 4 : 1); c++) {
                         com.sharkfin.bodymagic.blood.Mastery.cycle(server.getPlayerList().getPlayers().get(0));
                     }
                 });

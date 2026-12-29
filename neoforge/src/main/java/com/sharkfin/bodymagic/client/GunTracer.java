@@ -146,7 +146,8 @@ public final class GunTracer {
         poses.translate(mid.x, mid.y, mid.z);
         poses.mulPose(new Quaternionf().rotationTo(new Vector3f(0, 0, 1),
                 new Vector3f((float) d.x, (float) d.y, (float) d.z).normalize()));
-        poses.scale((float) width, (float) width, (float) length);
+        // 筋の形(blood_tube.obj)は長さ1.24あるので、その分を割って端が銃口より後ろへ出ないようにする
+        poses.scale((float) width, (float) width, (float) (length / 1.24));
         mc.getItemRenderer().renderStatic(blood, ItemDisplayContext.NONE, 0xF000F0, OverlayTexture.NO_OVERLAY,
                 poses, buffers, mc.level, 0);
         poses.popPose();

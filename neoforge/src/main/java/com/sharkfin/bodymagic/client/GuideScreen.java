@@ -40,7 +40,7 @@ public final class GuideScreen extends Screen {
         g.fill(left, top, left + 410, top + 224, 0xE8100C16);
         g.renderOutline(left, top, 410, 224, 0xFF5C3496);
         g.drawCenteredString(font, title, width / 2, top + 7, TEXT);
-        g.drawCenteredString(font, "Bで切り替えの画面(血と影は、切り替えの石でも入れ替わる)", width / 2, top + 19, DIM);
+        g.drawCenteredString(font, "能力は、ワールドに初めて入った時に1つだけ決まる", width / 2, top + 19, DIM);
 
         int x = left + 10;
         int y = top + 36;
@@ -60,36 +60,31 @@ public final class GuideScreen extends Screen {
                     "松明の近くを通ると影がちぎれる。暗い所で戻る"};
             for (int i = 0; i < shadow.length; i++) g.drawString(font, shadow[i], x, y + 13 + i * 10, TEXT);
             int row = y + 13 + shadow.length * 10 + 6;
-            g.drawString(font, "型(Bの画面で選ぶ)", x, row, SHADOW);
-            for (ShadowStyle style : ShadowStyle.values()) {
-                row += 11;
-                boolean now = style == BodyMagicClient.style;
-                g.drawString(font, style.label, x, row, now ? SHADOW : DIM);
-                g.drawString(font, style.summary, x + 48, row, now ? TEXT : DIM);
-            }
+            g.drawString(font, "あなたの型", x, row, SHADOW);
+            ShadowStyle own = BodyMagicClient.style;
+            g.drawString(font, own.label, x, row + 11, SHADOW);
+            g.drawString(font, own.summary, x + 48, row + 11, TEXT);
             return;
         }
         if (BodyMagicClient.changing) {
             g.drawString(font, "血魔法・変血(血の性質を変える)", x, y, BLOOD);
             String[] change = {
                     "温度型",
-                    "B: 切り替えの画面で熱と冷を選ぶ",
+                    "しゃがみ+V: 熱と冷を切り替える",
                     "V: 熱血・冷血を狙った敵に飛ばす",
                     "熱: 血が沸いて、やけどし続ける",
                     "冷: 血が結晶になって、動きが鈍る",
                     "温度差: 冷えた敵を熱する(逆も)と大ダメージ",
                     "Z: 地面に熱い・冷たい血だまりを仕掛ける",
                     "X: 敵に付いた血を、今の温度に一気に変える",
-                    "",
-                    "硬血(血を固めて武器にする)へはBの画面で戻る",
                     "血は時間で回復。少ないと貧血"};
             for (int i = 0; i < change.length; i++) g.drawString(font, change[i], x, y + 13 + i * 11, TEXT);
             return;
         }
-        g.drawString(font, "血魔法・硬血(血を固める)  Bの画面で変血へ", x, y, BLOOD);
+        g.drawString(font, "血魔法・硬血(血を固めて刃を作る)", x, y, BLOOD);
         String[] blood = {
                 "V: 手を噛んで刃を作る / しまう",
-                "B: 切り替えの画面で次に作る刃を選ぶ",
+                "しゃがみ+V: 次に作る刃を選ぶ",
                 "Z: 地面に血の罠を仕掛ける",
                 "X: 斬って付けた血を起爆する",
                 "血は時間で回復。少ないと貧血",

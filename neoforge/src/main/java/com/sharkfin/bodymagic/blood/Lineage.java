@@ -42,6 +42,10 @@ public final class Lineage {
         sync(p);
     }
 
+    public static void flip(ServerPlayer p) {
+        chooseCold(p, !cold(p));
+    }
+
     /** 変血の熱と冷を切り替える */
     public static void chooseCold(ServerPlayer p, boolean next) {
         if (next == cold(p)) return;

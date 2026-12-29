@@ -53,7 +53,7 @@ final class MagicHud {
             boolean dark = s.light() <= 7;
             light(g, mc, s.light());
             var style = BodyMagicClient.style;
-            status(g, mc, -20, "型: " + style.label + "  切替 " + key(BodyMagicClient.SELECT), SHADOW_COLOR);
+            status(g, mc, -20, "型: " + style.label, SHADOW_COLOR);
             line(g, mc, 1, BodyMagicClient.WEAPON, "縛る", s.free() >= style.bindCost && (dark || binds == 0), SHADOW_COLOR);
             line(g, mc, 2, BodyMagicClient.TRAP, "分身", s.free() >= style.cloneCost && (dark || clones == 0), SHADOW_COLOR);
             line(g, mc, 3, BodyMagicClient.DETONATE, s.cooldown() > 0 ? "潜り " + s.cooldown() + "秒" : "潜り",
@@ -82,7 +82,7 @@ final class MagicHud {
             var a = BodyMagicClient.arsenal;
             Blade blade = Blade.values()[Math.floorMod(a.selected(), Blade.values().length)];
             int blood = BodyMagicClient.blood;
-            status(g, mc, -10, (BodyMagicClient.changing ? "変血" : "硬血") + "  切替 " + key(BodyMagicClient.SELECT), BLOOD_COLOR);
+            status(g, mc, -10, (BodyMagicClient.changing ? "変血" : "硬血") + "  しゃがみ+" + key(BodyMagicClient.WEAPON) + "で選ぶ", BLOOD_COLOR);
             if (BodyMagicClient.changing) {
                 boolean cold = BodyMagicClient.cold;
                 status(g, mc, 0, "温度: " + (cold ? "冷" : "熱"), cold ? 0xA8C8FF : 0xFFA050);

@@ -1,18 +1,19 @@
 package com.sharkfin.bodymagic;
 
+import com.sharkfin.bodymagic.blood.Lineage;
 import com.sharkfin.bodymagic.shadow.ShadowArt;
+import com.sharkfin.bodymagic.shadow.ShadowStyle;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/** 今使っている魔法(血か影)。切り替えの石で変えて、Vキーはその魔法の技になる */
+/** 能力の魔法(血か影)。ワールドに初めて入った時に1つだけ決まる。Vキーはその魔法の技になる */
 public final class Magic {
     public static final int BLOOD = 0, SHADOW = 1;
 
@@ -45,13 +46,29 @@ public final class Magic {
             if (!(event.getEntity() instanceof ServerPlayer p)) return;
             sync(p);
             p.sendSystemMessage(Component.literal("体の魔法: Hキーで手引きを開けます").withStyle(style -> style.withColor(0xB490F0)));
-            // 最初の1回だけ、切り替えの石を渡す
             CompoundTag kept = p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
-            if (kept.getBoolean("bodymagic_stone")) return;
-            kept.putBoolean("bodymagic_stone", true);
-            p.getPersistentData().put(Player.PERSISTED_NBT_TAG, kept);
-            ItemStack stone = new ItemStack(BodyMagic.STONE.get());
-            if (!p.getInventory().add(stone)) p.drop(stone, false);
+            if (!kept.getBoolean("bodymagic_born")) born(p);
         });
+    }
+
+    /** 生まれ持った能力を1つだけ決める。血と影は半々で、その中の型も同じ確率 */
+    private static void born(ServerPlayer p) {
+        boolean shadow = p.getRandom().nextBoolean();
+        if (shadow != (get(p) == SHADOW)) toggle(p);
+        String name;
+        if (shadow) {
+            int style = p.getRandom().nextInt(ShadowStyle.values().length);
+            ShadowArt.chooseStyle(p, style);
+            name = "影魔法・" + ShadowStyle.of(style).label;
+        } else {
+            boolean changing = p.getRandom().nextBoolean();
+            Lineage.choose(p, changing);
+            name = changing ? "血魔法・変血(温度)" : "血魔法・硬血(刃)";
+        }
+        CompoundTag kept = p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
+        kept.putBoolean("bodymagic_born", true);
+        p.getPersistentData().put(Player.PERSISTED_NBT_TAG, kept);
+        p.sendSystemMessage(Component.literal("あなたの生まれ持った能力: " + name)
+                .withStyle(style -> style.withColor(shadow ? 0xB490F0 : 0xFF6070)));
     }
 }

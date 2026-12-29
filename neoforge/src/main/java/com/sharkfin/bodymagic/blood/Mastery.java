@@ -65,6 +65,15 @@ public final class Mastery {
         return unlocked(p, b) ? b : Blade.SWORD;
     }
 
+    /** 解放済みの刃を順番に切り替える */
+    public static void cycle(ServerPlayer p) {
+        int i = selected(p).ordinal();
+        do {
+            i = (i + 1) % Blade.values().length;
+        } while (!unlocked(p, Blade.values()[i]));
+        choose(p, i);
+    }
+
     /** 次に作る刃を選ぶ。解放していない刃は選べない */
     public static void choose(ServerPlayer p, int index) {
         if (index < 0 || index >= Blade.values().length) return;
@@ -96,7 +105,7 @@ public final class Mastery {
         data(p).putInt(key, data(p).getInt(key) + amount);
         for (Blade b : locked) {
             if (unlocked(p, b)) {
-                p.sendSystemMessage(Component.literal(b.label + "が作れるようになった!(Bキーで選ぶ)")
+                p.sendSystemMessage(Component.literal(b.label + "が作れるようになった!(しゃがみ+Vで選ぶ)")
                         .withStyle(ChatFormatting.RED));
                 p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1, 0.7F);
             }

@@ -47,6 +47,18 @@ public final class Net {
         }
     }
 
+    /** サーバー→クライアント。能力を選ぶ画面を開く */
+    public record OpenMenu(int unused) implements CustomPacketPayload {
+        public static final Type<OpenMenu> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "open_menu"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, OpenMenu> CODEC =
+                StreamCodec.composite(ByteBufCodecs.VAR_INT, OpenMenu::unused, OpenMenu::new);
+
+        @Override
+        public Type<OpenMenu> type() {
+            return TYPE;
+        }
+    }
+
     /** サーバー→クライアント。手を噛んで武器を作り始めた人 */
     public record Forging(int entityId, int blade) implements CustomPacketPayload {
         public static final Type<Forging> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "forging"));
@@ -203,11 +215,17 @@ public final class Net {
         registrar.playToServer(Weapon.TYPE, Weapon.CODEC, (payload, context) -> {
             if (!(context.player() instanceof ServerPlayer p)) return;
             if (Magic.get(p) == Magic.SHADOW) ShadowArt.bind(p);
-            else if (Lineage.changing(p)) Thermal.shoot(p);
+            // しゃがみながら: 能力の中で、次に作る刃や熱と冷を選ぶ
+            else if (p.isShiftKeyDown()) {
+                if (!p.isAlive() || p.isSpectator()) return;
+                if (Lineage.changing(p)) Lineage.flip(p);
+                else Mastery.cycle(p);
+            } else if (Lineage.changing(p)) Thermal.shoot(p);
             else BloodForge.toggle(p);
         });
         registrar.playToServer(Choose.TYPE, Choose.CODEC, (payload, context) -> {
-            if (!(context.player() instanceof ServerPlayer p) || !p.isAlive() || p.isSpectator()) return;
+            // 能力の書き換えはクリエイティブだけ
+            if (!(context.player() instanceof ServerPlayer p) || !p.isAlive() || !p.isCreative()) return;
             int value = payload.value();
             switch (payload.what()) {
                 case Choose.MAGIC -> {
@@ -238,6 +256,7 @@ public final class Net {
             else if (payload.id() == 1) ShadowArt.spear(p);
             else ShadowArt.absorb(p, payload.arg());
         });
+        registrar.playToClient(OpenMenu.TYPE, OpenMenu.CODEC, (payload, context) -> BodyMagicClient.openMenu());
         registrar.playToClient(Kind.TYPE, Kind.CODEC,
                 (payload, context) -> BodyMagicClient.kind(payload.lineage(), payload.cold()));
         registrar.playToClient(Aura.TYPE, Aura.CODEC,

@@ -37,8 +37,6 @@ public final class BodyMagicClient {
     /** Rはエピックファイトの戦闘モード切り替えなので、Vにする */
     static final KeyMapping WEAPON = new KeyMapping("key.bodymagic.weapon", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_V, "key.category.bodymagic.blood");
-    static final KeyMapping SELECT = new KeyMapping("key.bodymagic.select", InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_B, "key.category.bodymagic.blood");
     static final KeyMapping TRAP = new KeyMapping("key.bodymagic.trap", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_Z, "key.category.bodymagic.blood");
     static final KeyMapping DETONATE = new KeyMapping("key.bodymagic.detonate", InputConstants.Type.KEYSYM,
@@ -49,6 +47,10 @@ public final class BodyMagicClient {
             GLFW.GLFW_KEY_C, "key.category.bodymagic.blood");
     static final KeyMapping SPEAR = new KeyMapping("key.bodymagic.spear", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_N, "key.category.bodymagic.blood");
+
+    public static void openMenu() {
+        Minecraft.getInstance().setScreen(new MenuScreen());
+    }
 
     /** 影を纏っている人と、その終わりの時刻 */
     static final Map<Integer, Long> AURAS = new HashMap<>();
@@ -181,7 +183,6 @@ public final class BodyMagicClient {
                 event.registerEntityRenderer(ShadowRegistry.CLONE.get(), ShadowCloneRenderer::new));
         bus.addListener((RegisterKeyMappingsEvent event) -> {
             event.register(WEAPON);
-            event.register(SELECT);
             event.register(TRAP);
             event.register(DETONATE);
             event.register(GUIDE);
@@ -227,7 +228,6 @@ public final class BodyMagicClient {
         while (STORE.consumeClick()) PacketDistributor.sendToServer(new Net.Power(0, 0));
         while (SPEAR.consumeClick()) PacketDistributor.sendToServer(new Net.Power(1, 0));
         while (WEAPON.consumeClick()) PacketDistributor.sendToServer(new Net.Weapon(0));
-        while (SELECT.consumeClick()) mc.setScreen(new MenuScreen());
         while (TRAP.consumeClick()) PacketDistributor.sendToServer(new Net.Art(0));
         while (DETONATE.consumeClick()) PacketDistributor.sendToServer(new Net.Art(1));
         // 戦闘モードの体の動きには噛む動きがないので、作る間だけ通常モードで見せる

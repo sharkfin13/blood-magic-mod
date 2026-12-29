@@ -213,8 +213,10 @@ public class Shoot {
             if (u == 91) shot(mc, "g_" + n + "_fire");
             if (u == 92) shot(mc, "g_" + n + "_muzzle");
             if (u == 93) shot(mc, "g_" + n + "_fire2");
-            // 1発目は目の高さ(頭)、3発目は少し下を向いて(体)、減り方を比べる
+            // 1発目だけ目の高さを狙って頭に当てる(体に当てた時の減り方と比べる)
+            if (u == 87) command(mc, "tp @s 0 -60 0 0 0");
             if (u == 95) report(mc, "g_" + n + "_head");
+            if (u == 97) command(mc, "tp @s 0 -60 0 0 5");
             // 右クリックで覗く(ライフルだけ覗ける)と、横に動きながら撃った時の弾の出る位置
             if (u == 96) mc.options.keyUse.setDown(true);
             if (u == 104) shot(mc, "g_" + n + "_aim");
@@ -222,8 +224,6 @@ public class Shoot {
             if (u == 108) mc.options.keyRight.setDown(true);
             if (u == 117) shot(mc, "g_" + n + "_move");
             if (u == 119) mc.options.keyRight.setDown(false);
-            if (u == 121) command(mc, "tp @s 0 -60 0 0 6");
-            if (u == 124) KeyMapping.click(mc.options.keyAttack.getKey());
             if (u == 130) {
                 report(mc, "g_" + n);
                 mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);

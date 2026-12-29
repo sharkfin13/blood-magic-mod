@@ -76,10 +76,22 @@ public class Shoot {
         if (t == 7130) shot(mc, "open");
         if (t == 7130) cloneYaw(mc, "open");
         if (t == 7135) command(mc, "kill @e[type=husk]");
-        if (t == 7140) command(mc, "tp @s 30 -60 0 0 10");
+        if (t == 7140) {
+            command(mc, "kill @e[type=slime]");
+            command(mc, "tp @s 30 -60 0 0 10");
+        }
         if (t == 7146) key(mc, "key.bodymagic.trap");
         if (t == 7166) command(mc, "tp @s ~ ~ ~ facing entity @e[type=bodymagic:shadow_clone,limit=1,sort=nearest] feet");
-        if (t == 7172) KeyMapping.click(mc.options.keyUse.getKey());
+        // 照準は撮影だと外れやすいので、右クリックと同じ通信を直接送る
+        if (t == 7172) {
+            for (var e : mc.level.entitiesForRendering()) {
+                if (e instanceof com.sharkfin.bodymagic.shadow.ShadowCloneEntity) {
+                    net.neoforged.neoforge.network.PacketDistributor.sendToServer(new Net.Power(2, e.getId()));
+                    System.out.println("[shoot] clone absorb " + e.position() + " from " + mc.player.position());
+                    break;
+                }
+            }
+        }
         if (t == 7178) System.out.println("[shoot] clone aura=" + mc.player.getActiveEffects().stream()
                 .map(e -> e.getDescriptionId()).toList());
         if (t == 7180) {

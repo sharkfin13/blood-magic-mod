@@ -184,8 +184,8 @@ public class Shoot {
         }
         if (t == 13540) com.sharkfin.bodymagic.client.BodyMagicClient.openMenu();
         // 銃4種: 切り替え → 作る → 構え → 撃つ → 三人称と横
-        if (t >= 13560 && t < 14680) {
-            int i = (t - 13560) / 280, u = (t - 13560) % 280;
+        if (t >= 13560 && t < 15000) {
+            int i = (t - 13560) / 360, u = (t - 13560) % 360;
             String n = new String[]{"pistol", "rifle", "shotgun", "dual"}[i];
             if (u == 0) {
                 command(mc, "kill @e[type=!player]");
@@ -231,8 +231,10 @@ public class Shoot {
                 mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
             }
             if (u == 140) shot(mc, "g_" + n + "_front");
-            if (u == 142) command(mc, "summon minecraft:armor_stand 3.5 -59.0 1.8 {Invisible:1b,Marker:1b,NoGravity:1b,Rotation:[90f,3f]}");
-            if (u == 150) {
+            // 右側の真横から(画面の表示と自分の手は隠す)
+            if (u == 142) command(mc, "summon minecraft:armor_stand -2.0 -58.9 1.2 {Invisible:1b,Marker:1b,NoGravity:1b,Rotation:[-90f,0f]}");
+            if (u == 150 || u == 222) {
+                mc.options.hideGui = true;
                 mc.options.setCameraType(CameraType.FIRST_PERSON);
                 for (var e : mc.level.entitiesForRendering()) {
                     if (e instanceof net.minecraft.world.entity.decoration.ArmorStand) mc.setCameraEntity(e);
@@ -248,12 +250,20 @@ public class Shoot {
             if (u == 166) weapon(mc);
             if (u == 186) shot(mc, "g_" + n + "_side_swirl");
             if (u == 199) shot(mc, "g_" + n + "_side_part");
-            if (u == 210) {
+            // 斜め前から
+            if (u == 215) {
+                mc.setCameraEntity(mc.player);
+                command(mc, "kill @e[type=minecraft:armor_stand]");
+            }
+            if (u == 217) command(mc, "summon minecraft:armor_stand -1.4 -58.7 2.7 {Invisible:1b,Marker:1b,NoGravity:1b,Rotation:[-135f,6f]}");
+            if (u == 230) shot(mc, "g_" + n + "_quarter");
+            if (u == 232) {
+                mc.options.hideGui = false;
                 mc.setCameraEntity(mc.player);
                 command(mc, "kill @e[type=minecraft:armor_stand]");
             }
             // 最後の1発を撃って崩れる所。一人称と、前から
-            if (u == 214 || u == 252) {
+            if (u == 234 || u == 320) {
                 var server = mc.getSingleplayerServer();
                 server.execute(() -> {
                     var player = server.getPlayerList().getPlayers().get(0);
@@ -262,19 +272,20 @@ public class Shoot {
                     }
                 });
             }
-            if (u == 218 || u == 256) KeyMapping.click(mc.options.keyAttack.getKey());
-            if (u == 222) shot(mc, "g_" + n + "_break_a");
-            if (u == 226) shot(mc, "g_" + n + "_break_b");
-            if (u == 230) shot(mc, "g_" + n + "_break_c");
-            if (u == 232) command(mc, "clear @s");
-            if (u == 233) command(mc, "bloodmagic gauge 100");
-            if (u == 235) weapon(mc);
-            if (u == 250) mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
-            if (u == 260) shot(mc, "g_" + n + "_break_front_a");
-            if (u == 265) shot(mc, "g_" + n + "_break_front_b");
-            if (u == 275) mc.options.setCameraType(CameraType.FIRST_PERSON);
+            if (u == 238 || u == 326) KeyMapping.click(mc.options.keyAttack.getKey());
+            if (u == 242) shot(mc, "g_" + n + "_break_a");
+            if (u == 246) shot(mc, "g_" + n + "_break_b");
+            if (u == 250) shot(mc, "g_" + n + "_break_c");
+            if (u == 252) command(mc, "clear @s");
+            if (u == 253) command(mc, "bloodmagic gauge 100");
+            if (u == 255) weapon(mc);
+            // 組み上がる(46tick)のを待ってから撃つ
+            if (u == 315) mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            if (u == 330) shot(mc, "g_" + n + "_break_front_a");
+            if (u == 336) shot(mc, "g_" + n + "_break_front_b");
+            if (u == 350) mc.options.setCameraType(CameraType.FIRST_PERSON);
         }
-        if (t == 14680) mc.stop();
+        if (t == 15000) mc.stop();
         // 影の4つの型: クリエで型を選び、Vでオン、時間が経っても続き、光で解除されるのを見る
         if (t == 11005) {
             command(mc, "time set midnight");

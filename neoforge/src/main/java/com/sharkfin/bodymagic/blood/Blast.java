@@ -257,13 +257,6 @@ public final class Blast {
             }
         } else {
             c.shapes.splat(c.level, c.pos, 0.6 + c.power * 0.45, 0.7);
-            for (int i = 0; i < 2 + c.power * 2; i++) {
-                double a = i * 2.4;
-                double r = i == 0 ? 0 : 0.2 + (i % 3) * 0.18;
-                Vec3 base = c.pos.add(Math.cos(a) * r, 0, Math.sin(a) * r);
-                c.shapes.seg(c.level, base, base.add(0, (0.12 + 0.04 * (i % 3)) * beat, 0), (0.16 + 0.02 * c.power) * beat,
-                        BloodRegistry.HOT.get());
-            }
         }
         c.shapes.end();
         return false;

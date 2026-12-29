@@ -237,6 +237,12 @@ public final class BloodForge {
         if (t >= 14 && t < FORGE_TICKS) {
             double size = Math.min(1, (t - 14) / 12.0) * (t > 40 ? (FORGE_TICKS - t) / 6.0 : 1);
             floor.splat(level, feet.add(0, -0.065, 0), 1.9 * size, 0.6);
+            for (int i = 0; i < 7; i++) {
+                double a = i * 2.4;
+                double r = 0.55 + (i % 3) * 0.25;
+                double s = t >= 15 + i * 2 ? (0.3 + (i % 2) * 0.2) * Math.min(1, size + 0.2) : 0.001;
+                floor.splat(level, feet.add(Math.cos(a) * r, -0.06 + i * 0.001, Math.sin(a) * r), s, a);
+            }
         }
         if (t == BloodMotion.START) sound(p, SoundEvents.HONEY_BLOCK_SLIDE, 1.2F, 0.7F);
         // 渦からこぼれた分は下へ垂れる

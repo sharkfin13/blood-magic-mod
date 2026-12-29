@@ -59,31 +59,30 @@ for name, colors in [('blood_fluid', ((30, 0, 4), (108, 0, 10), (220, 66, 66))),
         json.dump({'loader': 'neoforge:obj', 'model': 'bodymagic:models/item/blood_tube.obj', 'flip_v': True,
                    'textures': {'blood': tex, 'particle': tex}}, f)
 
-# 血だまり: なめらかな一枚の液面。筋や粒は描かない
-def smooth(a, b, x):
-    t = min(1.0, max(0.0, (x - a) / (b - a)))
-    return t * t * (3 - 2 * t)
-
-S = 256
-splat = Image.new('RGBA', (S, S))
-for px in range(S):
-    for py in range(S):
-        x, y = (px + 0.5) / S * 2 - 1, (py + 0.5) / S * 2 - 1
-        a, d = math.atan2(y, x), math.hypot(x, y)
-        edge = 0.84 * (1 + 0.07 * math.sin(2 * a + 0.6) + 0.045 * math.sin(3 * a + 2.1) + 0.025 * math.sin(5 * a + 4.0))
-        if d >= edge:
-            continue
-        k = d / edge
-        color = mix((74, 0, 8), (112, 4, 14), smooth(0.2, 0.9, k))
-        # ふちは少しだけ暗く締める
-        color = mix(color[:3], (62, 0, 6), smooth(0.9, 1.0, k))
-        # 光の映り込み: 左上の細い弧と、右下の弱い弧
-        for centre, width, at, power in ((-2.25, 0.75, 0.70, 0.55), (0.8, 0.45, 0.76, 0.2)):
-            da = math.atan2(math.sin(a - centre), math.cos(a - centre))
-            line = max(0.0, 1 - abs(k - at) / 0.07) * max(0.0, 1 - abs(da) / width)
-            if line > 0:
-                color = mix(color[:3], (214, 72, 82), smooth(0, 1, line) * power)
-        splat.putpixel((px, py), color)
+# 血だまり: gen.pyと同じ形を256ドットで
+rng = random.Random(7)
+blobs = [(16, 16, 8.5)]
+for _ in range(11):
+    a = rng.random() * TAU
+    blobs.append((16 + math.cos(a) * 8, 16 + math.sin(a) * 8, 1.5 + rng.random() * 2.5))
+for _ in range(9):
+    a = rng.random() * TAU
+    far = 12 + rng.random() * 2.5
+    blobs.append((16 + math.cos(a) * far, 16 + math.sin(a) * far, 0.7 + rng.random()))
+    if rng.random() < 0.6:
+        for i in range(16, int(far * 2)):
+            blobs.append((16 + math.cos(a) * i / 2, 16 + math.sin(a) * i / 2, 0.55))
+splat = Image.new('RGBA', (256, 256))
+for px in range(256):
+    for py in range(256):
+        x, y = (px + 0.5) / 8, (py + 0.5) / 8
+        depth = max(r - math.hypot(x - cx, y - cy) for cx, cy, r in blobs)
+        if depth > 0:
+            color = mix((132, 3, 12), (78, 0, 8), depth / 5)
+            shine = 1 - math.hypot(x - 12, y - 11) / 2.6
+            if shine > 0:
+                color = mix(color[:3], (235, 110, 110), shine * 0.8)
+            splat.putpixel((px, py), color)
 splat.save(f'{OUT}/textures/item/blood_splat.png')
 
 # 水滴の粒: 丸いしずく形

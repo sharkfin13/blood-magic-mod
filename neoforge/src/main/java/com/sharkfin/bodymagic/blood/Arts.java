@@ -146,6 +146,10 @@ public final class Arts {
         Trap trap = new Trap(p, at.add(0, 0.02, 0));
         trap.shapes.begin();
         trap.shapes.splat(level, trap.pos, 1.6, 0.4);
+        for (int i = 0; i < 5; i++) {
+            double a = i * 2.4;
+            trap.shapes.splat(level, trap.pos.add(Math.cos(a) * 0.7, 0.001 + i * 0.001, Math.sin(a) * 0.7), 0.45, a);
+        }
         trap.shapes.end();
         TRAPS.add(trap);
         drops(level, p.position().add(0, 0.9, 0), 8, 0.15);

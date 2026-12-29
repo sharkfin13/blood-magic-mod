@@ -298,10 +298,6 @@ public final class Thermal {
                 double height = 0.2 + (i % 3) * 0.14;
                 Vec3 tip = base.add(Math.cos(a) * 0.1, height, Math.sin(a) * 0.1);
                 o.shapes.seg(o.level, base, tip, 0.24, BloodRegistry.ICE.get());
-            } else {
-                double k = ((o.age + i * 7) % 16) / 16.0;
-                Vec3 at = base.add(0, k * 0.4, 0);
-                o.shapes.seg(o.level, at, at.add(0, 0.05 + 0.08 * (1 - k), 0), 0.17 * (1 - k) + 0.02, tone(false));
             }
         }
         o.shapes.end();

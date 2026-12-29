@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.sharkfin.bodymagic.Net;
 import com.sharkfin.bodymagic.blood.Blade;
 import com.sharkfin.bodymagic.blood.BloodRegistry;
+import com.sharkfin.bodymagic.blood.Gun;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -28,16 +30,89 @@ public final class GunTracer {
 
     private static final List<Shot> SHOTS = new ArrayList<>();
 
+    /** 飛んでいるロケット。撃ち出した場所は、最初に描く時の銃口 */
+    private static final class Rocket {
+        int shooter;
+        long start;
+        Vec3 from;
+        Vec3 to;
+    }
+
+    private static final List<Rocket> ROCKETS = new ArrayList<>();
+
+    private static void rockets(RenderLevelStageEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) {
+            ROCKETS.clear();
+            return;
+        }
+        if (ROCKETS.isEmpty()) return;
+        float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        long now = mc.level.getGameTime();
+        Vec3 camera = event.getCamera().getPosition();
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        PoseStack poses = event.getPoseStack();
+        ItemStack bright = new ItemStack(BloodRegistry.EDGE.get());
+        ItemStack dark = new ItemStack(BloodRegistry.FLUID.get());
+        for (var it = ROCKETS.iterator(); it.hasNext(); ) {
+            Rocket r = it.next();
+            Entity shooter = mc.level.getEntity(r.shooter);
+            if (r.from == null) {
+                if (shooter == null) continue;
+                r.from = muzzle(event, shooter, Blade.ROCKET, false, partial);
+            }
+            Vec3 way = r.to.subtract(r.from);
+            double total = way.length();
+            double gone = (now - r.start + partial) * Gun.ROCKET_SPEED;
+            if (now < r.start || gone > total + 2) {
+                it.remove();
+                continue;
+            }
+            Vec3 dir = way.normalize();
+            Vec3 head = r.from.add(dir.scale(Math.min(gone, total)));
+            seg(poses, buffers, bright, head.subtract(dir.scale(0.45)).subtract(camera), head.subtract(camera), 0.3);
+            seg(poses, buffers, dark, head.subtract(dir.scale(0.8)).subtract(camera),
+                    head.subtract(dir.scale(0.45)).subtract(camera), 0.18);
+            // 後ろに煙を引く
+            if (!mc.isPaused() && mc.level.random.nextInt(3) == 0) {
+                Vec3 at = head.subtract(dir.scale(0.9));
+                mc.level.addParticle(ParticleTypes.LARGE_SMOKE, at.x, at.y, at.z, 0, 0.01, 0);
+            }
+        }
+        buffers.endBatch();
+    }
+
     public static void add(Net.Shot data) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
-        SHOTS.add(new Shot(data, mc.level.getGameTime()));
+        if (data.gun() == Blade.ROCKET.ordinal()) {
+            if (data.ends().isEmpty()) {
+                // 爆発したので、その人の一番古い弾を消す
+                for (var it = ROCKETS.iterator(); it.hasNext(); ) {
+                    if (it.next().shooter == data.shooter()) {
+                        it.remove();
+                        break;
+                    }
+                }
+                return;
+            }
+            Rocket rocket = new Rocket();
+            rocket.shooter = data.shooter();
+            rocket.to = new Vec3(data.ends().get(0));
+            rocket.start = mc.level.getGameTime();
+            ROCKETS.add(rocket);
+        } else {
+            SHOTS.add(new Shot(data, mc.level.getGameTime()));
+        }
         GunFx.shot(data);
     }
 
     static void register() {
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent event) -> {
-            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) draw(event);
+            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
+                draw(event);
+                rockets(event);
+            }
         });
     }
 
@@ -49,6 +124,9 @@ public final class GunTracer {
         return switch (gun) {
             case RIFLE -> new Vec3(0.435, -0.33, -1.75);
             case SHOTGUN -> new Vec3(0.435, -0.313, -1.465);
+            case SNIPER -> new Vec3(0.435, -0.337, -1.99);
+            case MG -> new Vec3(0.435, -0.394, -1.58);
+            case ROCKET -> new Vec3(0.529, -0.414, -1.46);
             default -> new Vec3(0.466, -0.333, -1.054);
         };
     }
@@ -75,17 +153,22 @@ public final class GunTracer {
         // 腕の向き(mixin/HumanoidModelMixin)に合わせた、右からのずれ・高さ・前への長さ
         double side = switch (gun) {
             case DUAL -> left ? 0.04 : -0.04;
-            case GUN -> 0.31;
+            case GUN, ROCKET -> 0.31;
             default -> 0.16;
         };
         double height = switch (gun) {
             case RIFLE, SHOTGUN -> 1.22;
+            case SNIPER, MG -> 1.21;
+            case ROCKET -> 1.48;
             case DUAL -> left ? 1.23 : 1.36;
             default -> 1.43;
         };
         double length = switch (gun) {
             case RIFLE -> 1.7;
             case SHOTGUN -> 1.5;
+            case SNIPER -> 1.88;
+            case MG -> 1.6;
+            case ROCKET -> 1.31;
             default -> 0.9;
         };
         if (shooter instanceof LivingEntity living && living.isCrouching()) height -= 0.27;
@@ -114,6 +197,8 @@ public final class GunTracer {
                 case RIFLE -> 0.11;
                 case SHOTGUN -> 0.04;
                 case DUAL -> 0.055;
+                case SNIPER -> 0.15;
+                case MG -> 0.045;
                 default -> 0.07;
             };
             Vec3 first = null;

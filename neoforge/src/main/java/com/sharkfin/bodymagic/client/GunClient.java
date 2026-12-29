@@ -31,11 +31,11 @@ public final class GunClient {
     /** 跳ね上がった分のうち、まだ戻していない角度 */
     private static float lifted;
 
-    /** ライフルを持って右クリックを押している間、一人称ならスコープを覗く */
+    /** ライフルかスナイパーを持って右クリックを押している間、一人称ならスコープを覗く */
     public static boolean aiming() {
         Minecraft mc = Minecraft.getInstance();
         return mc.player != null && mc.screen == null && mc.options.keyUse.isDown()
-                && mc.options.getCameraType().isFirstPerson() && Gun.held(mc.player) == Blade.RIFLE;
+                && mc.options.getCameraType().isFirstPerson() && (Gun.held(mc.player) == Blade.RIFLE || Gun.held(mc.player) == Blade.SNIPER);
     }
 
     /** 覗いている間の画面。丸の外は黒く、中に照準の線 */
@@ -72,6 +72,9 @@ public final class GunClient {
             case RIFLE -> 2.2F;
             case SHOTGUN -> 2.8F;
             case DUAL -> 0.7F;
+            case SNIPER -> 3.2F;
+            case MG -> 0.35F;
+            case ROCKET -> 2.6F;
             default -> 1F;
         };
     }
@@ -93,7 +96,7 @@ public final class GunClient {
         GunTracer.register();
         GunFx.register(bus);
         NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeFov event) -> {
-            if (event.usedConfiguredFov() && aiming()) event.setFOV(event.getFOV() * 0.25);
+            if (event.usedConfiguredFov() && aiming()) event.setFOV(event.getFOV() * (Gun.held(Minecraft.getInstance().player) == Blade.SNIPER ? 0.12 : 0.25));
         });
         // 覗いている間は、狙いやすいように視点をゆっくり動かす
         NeoForge.EVENT_BUS.addListener((CalculatePlayerTurnEvent event) -> {
@@ -115,6 +118,11 @@ public final class GunClient {
         });
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
             LocalPlayer player = Minecraft.getInstance().player;
+            Minecraft mc = Minecraft.getInstance();
+            // マシンガンは押している間撃ち続ける
+            if (player != null && mc.screen == null && mc.options.keyAttack.isDown() && Gun.held(player) == Blade.MG) {
+                shoot(player);
+            }
             if (player == null || lifted < 0.01F) return;
             // 跳ねた分を少しずつ戻す
             float back = lifted * 0.3F;
@@ -147,7 +155,8 @@ public final class GunClient {
         float age = player.level().getGameTime() - shotAt + partial;
         float side = arm == HumanoidArm.RIGHT ? 1 : -1;
         // 散弾銃の先台とライフルの引き手を引く間は、銃を手前に寄せて傾ける
-        float pull = shotGun == Blade.SHOTGUN ? bump(age, 3, 13) : shotGun == Blade.RIFLE ? bump(age, 5, 17) : 0;
+        float pull = shotGun == Blade.SHOTGUN ? bump(age, 3, 13) : shotGun == Blade.RIFLE ? bump(age, 5, 17)
+                : shotGun == Blade.SNIPER ? bump(age, 8, 26) : 0;
         if (pull > 0) {
             pose.translate(0.56F * side - 0.04F * side * pull, -0.52F - 0.03F * pull, -0.72F + 0.13F * pull);
             pose.mulPose(Axis.ZP.rotationDegrees(22F * side * pull));

@@ -1,6 +1,9 @@
 package com.sharkfin.bodymagic.blood;
 
 import com.sharkfin.bodymagic.Net;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -37,6 +40,10 @@ public final class Gun {
             case RIFLE -> new Kind(1, 12, 20, 64, 0, 3, 1.6);
             case SHOTGUN -> new Kind(8, 2, 18, 16, 0.09, 1, 1.4);
             case DUAL -> new Kind(1, 3, 3, 32, 0.015, 1, 1.0);
+            case SNIPER -> new Kind(1, 28, 32, 128, 0, 2, 1.8);
+            case MG -> new Kind(1, 2.5F, 2, 40, 0.045, 1, 1.5);
+            // ロケットは弾が飛んでいって爆発する(威力は爆発のもの)
+            case ROCKET -> new Kind(1, 22, 30, 60, 0, 1, 1.3);
             default -> new Kind(1, 5, 6, 40, 0, 1, 1.0);
         };
     }
@@ -65,7 +72,8 @@ public final class Gun {
         Kind k = kind(gun);
         long now = p.level().getGameTime();
         if (NEXT.getOrDefault(p.getUUID(), 0L) > now) return;
-        NEXT.put(p.getUUID(), now + k.delay);
+        // 連射は通信の揺れで弾が抜けないように、1tick分の余裕を持たせる
+        NEXT.put(p.getUUID(), now + (gun == Blade.MG ? k.delay - 1 : k.delay));
         boolean left = false;
         if (gun == Blade.DUAL) {
             left = !LEFT.getOrDefault(p.getUUID(), true);
@@ -83,7 +91,8 @@ public final class Gun {
         List<Vec3> ends = new ArrayList<>();
         Map<LivingEntity, Float> damage = new HashMap<>();
         boolean headshot = false;
-        for (int i = 0; i < k.pellets; i++) {
+        if (gun == Blade.ROCKET) ends.add(launch(p, eye, look, k));
+        for (int i = 0; gun != Blade.ROCKET && i < k.pellets; i++) {
             Vec3 dir = look.add(random.nextGaussian() * k.spread * 0.6, random.nextGaussian() * k.spread * 0.6,
                     random.nextGaussian() * k.spread * 0.6).normalize();
             Vec3 end = eye.add(dir.scale(k.range));
@@ -119,6 +128,22 @@ public final class Gun {
             p.playNotifySound(SoundEvents.ARROW_HIT_PLAYER, SoundSource.PLAYERS, 0.8F, 1.4F);
         }
         switch (gun) {
+            case SNIPER -> {
+                Arts.sound(level, muzzle, SoundEvents.GENERIC_EXPLODE.value(), 0.9F, 1.8F);
+                Arts.sound(level, muzzle, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST_FAR, 2.0F, 0.5F);
+                Arts.sound(level, muzzle, SoundEvents.TRIDENT_THUNDER.value(), 0.5F, 1.6F);
+            }
+            case MG -> {
+                Arts.sound(level, muzzle, SoundEvents.FIREWORK_ROCKET_BLAST, 0.7F, 1.5F);
+                Arts.sound(level, muzzle, SoundEvents.CROSSBOW_SHOOT, 0.4F, 1.6F);
+            }
+            case ROCKET -> {
+                Arts.sound(level, muzzle, SoundEvents.FIREWORK_ROCKET_LAUNCH, 2.0F, 0.5F);
+                Arts.sound(level, muzzle, SoundEvents.BLAZE_SHOOT, 1.2F, 0.6F);
+                // 後ろに噴き出す煙
+                Vec3 back = eye.subtract(look.scale(1.2)).add(right.scale(0.3));
+                level.sendParticles(ParticleTypes.LARGE_SMOKE, back.x, back.y - 0.2, back.z, 24, 0.25, 0.2, 0.25, 0.05);
+            }
             case RIFLE -> {
                 Arts.sound(level, muzzle, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 1.6F, 0.7F);
                 Arts.sound(level, muzzle, SoundEvents.CROSSBOW_SHOOT, 1.4F, 0.5F);
@@ -159,15 +184,101 @@ public final class Gun {
         }
     }
 
+    /** 飛んでいるロケット。サーバーで当たりを調べる */
+    private static final class Flying {
+        ServerPlayer owner;
+        ServerLevel level;
+        Vec3 pos;
+        Vec3 dir;
+        double left;
+    }
+
+    private static final List<Flying> ROCKETS = new ArrayList<>();
+    /** 1tickに進む距離。画面側(client/GunTracer)と同じ */
+    public static final double ROCKET_SPEED = 1.6;
+
+    /** ロケットを撃ち出して、今の時点で当たりそうな場所を返す(画面の弾はそこへ向かう) */
+    private static Vec3 launch(ServerPlayer p, Vec3 eye, Vec3 look, Kind k) {
+        Flying r = new Flying();
+        r.owner = p;
+        r.level = p.serverLevel();
+        r.pos = eye;
+        r.dir = look;
+        r.left = k.range;
+        ROCKETS.add(r);
+        Vec3 end = eye.add(look.scale(k.range));
+        Vec3 hit = impact(r, end);
+        return hit == null ? end : hit;
+    }
+
+    /** 今の位置から to までに当たる場所。なければnull */
+    private static Vec3 impact(Flying r, Vec3 to) {
+        BlockHitResult wall = r.level.clip(new ClipContext(r.pos, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, r.owner));
+        Vec3 best = wall.getType() == HitResult.Type.MISS ? null : wall.getLocation();
+        for (LivingEntity e : r.level.getEntitiesOfClass(LivingEntity.class,
+                new AABB(r.pos, to).inflate(1), e -> Arts.canHit(r.owner, e))) {
+            var hit = e.getBoundingBox().inflate(0.3).clip(r.pos, to);
+            if (hit.isPresent() && (best == null || r.pos.distanceToSqr(hit.get()) < r.pos.distanceToSqr(best))) {
+                best = hit.get();
+            }
+        }
+        return best;
+    }
+
+    private static void fly() {
+        for (var it = ROCKETS.iterator(); it.hasNext(); ) {
+            Flying r = it.next();
+            if (r.owner.isRemoved() || r.owner.level() != r.level) {
+                it.remove();
+                continue;
+            }
+            double step = Math.min(ROCKET_SPEED, r.left);
+            Vec3 to = r.pos.add(r.dir.scale(step));
+            Vec3 hit = impact(r, to);
+            r.pos = hit != null ? hit : to;
+            r.left -= step;
+            if (hit == null && r.left > 0) continue;
+            it.remove();
+            explode(r);
+        }
+    }
+
+    /** 煙の多い普通の爆発。地形は壊れない */
+    private static void explode(Flying r) {
+        ServerLevel level = r.level;
+        Vec3 c = r.pos.subtract(r.dir.scale(0.2));
+        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, c.x, c.y, c.z, 1, 0, 0, 0, 0);
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y, c.z, 110, 0.9, 0.7, 0.9, 0.1);
+        level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, c.x, c.y, c.z, 14, 1.0, 0.5, 1.0, 0.02);
+        Arts.sound(level, c, SoundEvents.GENERIC_EXPLODE.value(), 2.5F, 0.8F);
+        double radius = 3.5;
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(c, c).inflate(radius + 2),
+                e -> Arts.canHit(r.owner, e) && e.position().add(0, e.getBbHeight() * 0.5, 0).distanceTo(c) < radius + e.getBbWidth())) {
+            Arts.hurt(r.owner, e, kind(Blade.ROCKET).damage);
+            Arts.mark(r.owner, e);
+            Vec3 away = e.position().subtract(c).multiply(1, 0, 1);
+            if (away.lengthSqr() > 0.001) {
+                away = away.normalize().scale(0.8);
+                e.push(away.x, 0.45, away.z);
+                e.hurtMarked = true;
+            }
+        }
+        // 画面の弾を消す
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(r.owner,
+                new Net.Shot(r.owner.getId(), Blade.ROCKET.ordinal(), false, false, List.of()));
+    }
+
     /** 目の高さの少し下から上に当たったら頭。小さい相手は頭の幅も小さくする */
     private static boolean isHead(LivingEntity e, Vec3 at) {
         return at.y >= e.getEyeY() - Math.min(0.25, e.getBbHeight() * 0.15);
     }
 
     public static void register() {
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> fly());
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent event) -> {
             NEXT.clear();
             LEFT.clear();
+            ROCKETS.clear();
         });
     }
 }

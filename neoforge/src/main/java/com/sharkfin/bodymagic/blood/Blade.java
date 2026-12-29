@@ -18,7 +18,10 @@ public enum Blade {
     GUN("blood_gun", "血の拳銃", 20, 0, 0, 0, 1, -2.4F, 16),
     RIFLE("blood_rifle", "血のライフル", 30, 0, 0, 0, 1, -2.4F, 8),
     SHOTGUN("blood_shotgun", "血の散弾銃", 30, 0, 0, 0, 1, -2.4F, 8),
-    DUAL("blood_dual", "血の二丁拳銃", 30, 0, 0, 0, 1, -2.4F, 16);
+    DUAL("blood_dual", "血の二丁拳銃", 30, 0, 0, 0, 1, -2.4F, 16),
+    SNIPER("blood_sniper", "血のスナイパー", 40, 0, 0, 0, 1, -2.4F, 5),
+    MG("blood_mg", "血のマシンガン", 40, 0, 0, 0, 1, -2.4F, 60),
+    ROCKET("blood_rocket", "血のロケットランチャー", 50, 0, 0, 0, 1, -2.4F, 4);
 
     public final String id;
     public final String label;

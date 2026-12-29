@@ -232,6 +232,7 @@ public class Shoot {
             }
             if (u == 140) shot(mc, "g_" + n + "_front");
             // 右側の真横から(画面の表示と自分の手は隠す)
+            if (u == 141) command(mc, "tp @s 0 -60 0 0 0");
             if (u == 142) command(mc, "summon minecraft:armor_stand -2.0 -58.9 1.2 {Invisible:1b,Marker:1b,NoGravity:1b,Rotation:[-90f,0f]}");
             if (u == 150 || u == 222) {
                 mc.options.hideGui = true;

@@ -552,13 +552,41 @@ def shotgun():
     gun_grip()
 
 
+def sliced(cut):
+    """cut より先を切り落とす。切り口がふさがるように、面は消さずに切り口へ寄せる。
+    丸ごと先にある立体(照星や銃口など)は消す"""
+    parent = list(range(len(faces)))
+
+    def root(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    seen = {}
+    for i, face_ in enumerate(faces):  # 角を共有している面は同じ立体
+        for v in face_:
+            key = tuple(round(c, 4) for c in verts[v - 1])
+            if key in seen:
+                parent[root(i)] = root(seen[key])
+            else:
+                seen[key] = i
+    nearest = {}
+    for i, face_ in enumerate(faces):
+        r = root(i)
+        nearest[r] = min(nearest.get(r, 1e9), min(verts[v - 1][1] * 16 for v in face_))
+    keep = [i for i in range(len(faces)) if nearest[root(i)] < cut - 0.3]
+    faces[:], mats[:] = [faces[i] for i in keep], [mats[i] for i in keep]
+    for v in verts:
+        v[1] = min(v[1], cut / 16)
+
+
 def write(name, shape, trail, cut=None, overrides=None):
     for part in (verts, uvs, normals, faces, mats):
         part.clear()
     shape()
-    if cut is not None:  # 銃を組み上げる途中の形: 銃身の方向(y)が cut より手前の面だけ
-        keep = [i for i, c in enumerate(faces) if max(verts[v - 1][1] * 16 for v in c) <= cut]
-        faces[:], mats[:] = [faces[i] for i in keep], [mats[i] for i in keep]
+    if cut is not None:  # 銃を組み上げる途中の形: 銃身の方向(y)の cut の所で切り落とす
+        sliced(cut)
     with open(f'{OUT}/models/item/{name}.obj', 'w') as f:
         f.write(f'mtllib {name}.mtl\no blade\n')
         for v in verts:

@@ -15,7 +15,8 @@
 |---|---|
 | J/BodyMagic.java | 登録の入口。新しい仕組みはここで register する |
 | J/Net.java | 画面側とサーバーの通信。キーごとの振り分けもここ |
-| J/Magic.java, MagicStone.java | 血と影の切り替え |
+| J/Magic.java | 血と影。初めて入った時に能力を1つだけ決める(born) |
+| J/MagicStone.java | クリエ専用の石。能力を選ぶ画面を開く |
 | J/blood/Lineage.java | 血の系統(硬血・変血)と熱・冷の切り替え |
 | J/blood/Thermal.java | 変血の温度型(飛ばす・血だまり・一気に変える・温度差) |
 | J/blood/Blade.java | 硬血の刃の一覧と数字 |
@@ -36,7 +37,7 @@
 | J/client/BodyMagicClient.java | キー登録、サーバーから届く値、ゲージ |
 | J/client/MagicHud.java | 画面の技の一覧 |
 | J/client/GuideScreen.java | Hの手引き |
-| J/client/MenuScreen.java | Bの切り替え画面(魔法・系統・刃・温度・影の型)。選んだ物は Net.Choose で送る |
+| J/client/MenuScreen.java | クリエ専用の能力選び画面。選んだ物は Net.Choose で送る(サーバーでもクリエだけ受け付ける) |
 | J/client/ForgeAnim.java, FirstPersonBlood.java, mixin/ | 噛んで作る時の腕と血の見え方 |
 | J/client/ShadowClimb.java, ShadowAura.java, ShadowCloneRenderer.java | 壁と天井の移動 / 纏う / 分身の描画 |
 | J/client/Updater.java, UpdateScreen.java | 起動時の更新 |
@@ -44,7 +45,7 @@
 | neoforge/shoot/Shoot.java | 撮影テスト(配るjarには入らない) |
 
 ## キー
-V 武器 / 熱血・冷血を飛ばす / 縛る ・ B 切り替えの画面
+V 武器 / 熱血・冷血を飛ばす / 縛る ・ しゃがみ+V 次の刃 / 熱と冷
 Z 罠 / 血だまり / 分身 ・ X 起爆 / 一気に温度変更 / 潜り ・ H 手引き ・ C しまう ・ N 槍
 (R と G はエピックファイトが使うので使わない)
 
@@ -60,6 +61,8 @@ Z 罠 / 血だまり / 分身 ・ X 起爆 / 一気に温度変更 / 潜り ・ 
 - 型ごとの数字は ShadowStyle.java
 
 ## 決まり事
+- 能力は1人1つ(硬血の刃 / 変血の温度 / 影の型4つのどれか)。全部は使えない。銃などは作ったら抽選に足す
+- キーは最低限にする。切り替えの画面はクリエ専用
 - ゲーム内の文字に白は使わない(血 0xFF6070、影 0xB490F0)
 - 頼まれていない所は変えない
 - 見た目は撮影して確認する
@@ -67,7 +70,7 @@ Z 罠 / 血だまり / 分身 ・ X 起爆 / 一気に温度変更 / 潜り ・ 
 ## 直す時のはまりどころ
 - push_files: 2000文字未満のファイルは中身を直接書く。大きいファイルは sha256 指定、1回64KBまで、順番に送る
 - 説明だけの変更はコミット名に [skip ci] を付ける
-- Shoot は今、t=61 で飛ばして確認したい所だけ撮っている(5000: 変血、6000: 分身の向き、7000: 壁と纏い、8000: 回り込み、9000: 切り替え画面)。全部撮り直す時はその1行を消す
+- Shoot は今、t=61 で飛ばして確認したい所だけ撮っている(5000: 変血、6000: 分身の向き、7000: 壁と纏い、8000: 回り込み、9000: 切り替え画面、10000: 生まれ持った能力)。全部撮り直す時はその1行を消す
 - 分身の回り込みは shadow/ShadowClone の plan(A*で道探し)と follow(道を進む)。まっすぐ行けるかは direct
 - 纏いの黒い体は、スキンの絵の差し替え(client/ShadowSkin と mixin/AbstractClientPlayerMixin)
 - GeckoLib の描画は生き物以外の向きを回さない(ShadowCloneRenderer で回している)

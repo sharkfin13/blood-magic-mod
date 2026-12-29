@@ -14,7 +14,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Bキーで開く切り替えの画面。魔法、血の系統と刃と温度、影の型をクリックで選ぶ */
+/** クリエイティブ専用の石で開く画面。魔法、血の系統と刃と温度、影の型をクリックで選ぶ */
 public final class MenuScreen extends Screen {
     private static final int BLOOD = 0xFF6070;
     private static final int SHADOW = 0xB490F0;
@@ -28,21 +28,12 @@ public final class MenuScreen extends Screen {
     private final List<Spot> spots = new ArrayList<>();
 
     MenuScreen() {
-        super(Component.literal("切り替え"));
+        super(Component.literal("能力を選ぶ(クリエ専用)"));
     }
 
     @Override
     public boolean isPauseScreen() {
         return false;
-    }
-
-    @Override
-    public boolean keyPressed(int key, int scan, int modifiers) {
-        if (BodyMagicClient.SELECT.matches(key, scan)) {
-            onClose();
-            return true;
-        }
-        return super.keyPressed(key, scan, modifiers);
     }
 
     @Override
@@ -69,7 +60,7 @@ public final class MenuScreen extends Screen {
         g.fill(left, top, left + 360, top + 224, 0xE8100C16);
         g.renderOutline(left, top, 360, 224, shadow ? 0xFF5C3496 : 0xFF8A1020);
         g.drawCenteredString(font, title, width / 2, top + 7, TEXT);
-        g.drawCenteredString(font, "クリックで選ぶ / B か Esc で閉じる", width / 2, top + 211, DIM);
+        g.drawCenteredString(font, "クリックで選ぶ / Esc で閉じる", width / 2, top + 211, DIM);
 
         tab(g, left + 8, top + 20, "血魔法", !shadow, BLOOD, Net.Choose.MAGIC, Magic.BLOOD, mouseX, mouseY);
         tab(g, right, top + 20, "影魔法", shadow, SHADOW, Net.Choose.MAGIC, Magic.SHADOW, mouseX, mouseY);

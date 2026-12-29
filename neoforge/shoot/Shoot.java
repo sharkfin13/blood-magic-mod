@@ -46,7 +46,8 @@ public class Shoot {
             int left = menu.width / 2 - 180;
             int top = Math.max(4, menu.height / 2 - 112);
             // {x, y} はパネルの左上からの位置
-            int[][] clicks = t == 9030 ? new int[][]{{90, 132}}
+            int[][] clicks = t > 10000 ? new int[][]{{90, 29}, {90, 53}}
+                    : t == 9030 ? new int[][]{{90, 132}}
                     : t == 9040 ? new int[][]{{267, 53}, {267, 96}}
                     : new int[][]{{267, 29}, {180, 102}};
             guide++;
@@ -73,7 +74,32 @@ public class Shoot {
         if (mc.player == null || mc.level == null || mc.screen != null) return;
         t++;
         // 今回は壁と纏いの確認だけ撮る
-        if (t == 61) t = 9000;
+        if (t == 61) t = 10000;
+        if (t == 10005) {
+            report(mc, "born");
+            command(mc, "time set day");
+            command(mc, "gamerule doMobSpawning false");
+            command(mc, "gamemode creative");
+            command(mc, "item replace entity @s weapon.mainhand with bodymagic:magic_stone");
+        }
+        if (t == 10015) shot(mc, "born_hud");
+        if (t == 10020) KeyMapping.click(mc.options.keyUse.getKey());
+        if (t == 10040) {
+            command(mc, "gamemode survival");
+            command(mc, "bloodmagic mastery 40 6 60");
+        }
+        if (t == 10055) shot(mc, "own_hud");
+        if (t == 10060) mc.options.keyShift.setDown(true);
+        if (t == 10070) key(mc, "key.bodymagic.weapon");
+        if (t == 10080) shot(mc, "own_cycle");
+        if (t == 10084) {
+            mc.options.keyShift.setDown(false);
+            report(mc, "cycle");
+        }
+        if (t == 10090) KeyMapping.click(mc.options.keyUse.getKey());
+        if (t == 10098) shot(mc, "stone_survival");
+        if (t == 10100) key(mc, "key.bodymagic.guide");
+        if (t == 10120) mc.stop();
         if (t == 9005) {
             command(mc, "time set day");
             command(mc, "gamerule doMobSpawning false");

@@ -192,7 +192,7 @@ public final class Thermal {
         List<Heat> targets = HEATS.values().stream().filter(h -> h.owner == p && h.cold != cold && h.victim.isAlive()
                 && h.victim.level() == p.level() && h.victim.distanceToSqr(p) < 24 * 24).toList();
         if (targets.isEmpty()) {
-            say(p, cold ? "冷やせる熱い血がない(Bで熱に)" : "熱せる冷たい血がない(Bで冷に)");
+            say(p, cold ? "冷やせる熱い血がない(しゃがみ+Vで熱に)" : "熱せる冷たい血がない(しゃがみ+Vで冷に)");
             return;
         }
         if (!Arts.enough(p, FLIP_COST)) return;

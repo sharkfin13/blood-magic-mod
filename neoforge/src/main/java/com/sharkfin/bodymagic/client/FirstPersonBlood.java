@@ -60,7 +60,8 @@ public final class FirstPersonBlood {
         // 形は三人称(BloodForge)と同じで、大きさと太さだけ大きくする
         Blade blade = Blade.values()[ForgeAnim.blade(player.getId())];
         // 銃は三人称(BloodForge)と同じ、前の少し内向きへ
-        Vec3 dir = blade.isGun() ? new Vec3(-0.45, 0.12, -0.9).normalize() : DIR;
+        Vec3 dir = !blade.isGun() ? DIR
+                : (blade == Blade.DUAL ? new Vec3(-0.45, 0.12, -0.9) : new Vec3(-0.8, 0.12, -0.6)).normalize();
         BloodMotion.Frame frame = new BloodMotion.Frame(GRIP, dir, new Vec3(1, 0.6, 0).normalize(),
                 blade.isGun() ? new Vec3(0, 1, 0) : new Vec3(0, 0, -1), BIG, BIG);
         BloodMotion.draw(frame, t, c::seg);

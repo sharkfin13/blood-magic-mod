@@ -158,9 +158,9 @@ public final class Gun {
             double angle = i * Math.PI * 0.4 + 0.5;
             Vec3 out = a.scale(Math.cos(angle)).add(b.scale(Math.sin(angle)));
             t.shapes.seg(t.level, at, at.add(out.scale(size * (i % 2 == 0 ? 1 : 0.6))).add(forward.scale(size * 0.5)),
-                    size * 0.28, BloodRegistry.EDGE.get());
+                    size * 0.2, BloodRegistry.EDGE.get());
         }
-        t.shapes.seg(t.level, at, at.add(forward.scale(size * 1.6)), size * 0.45, BloodRegistry.EDGE.get());
+        t.shapes.seg(t.level, at, at.add(forward.scale(size * 1.6)), size * 0.3, BloodRegistry.EDGE.get());
     }
 
     public static void register() {
@@ -178,7 +178,7 @@ public final class Gun {
                         t.width, BloodRegistry.EDGE.get());
             }
             if (t.age <= 2 && !t.ends.isEmpty()) {
-                flash(t, t.from, t.ends.get(0).subtract(t.from).normalize(), t.ends.size() > 1 ? 0.45 : 0.22 + t.width);
+                flash(t, t.from, t.ends.get(0).subtract(t.from).normalize(), t.ends.size() > 1 ? 0.16 : 0.06 + t.width * 0.6);
             }
             if (t.age >= 2) {
                 for (Vec3 hit : t.hits) flash(t, hit, t.from.subtract(hit).normalize(), 0.12 + t.width);

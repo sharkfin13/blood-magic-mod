@@ -292,7 +292,9 @@ public final class BloodForge {
         // 渦は刃の通り道に巻く。handは実際に武器を握る位置
         // 刃は上へ、銃は前(少し内向き)へ伸びる
         boolean gun = f.blade.isGun();
-        Vec3 dir = gun ? forward.scale(0.9).add(right.scale(-0.45)).add(up.scale(0.12)).normalize()
+        // 1丁の銃は横向き気味にして形が見えるようにする。二丁は並ぶので前向き
+        boolean single = f.blade != Blade.DUAL;
+        Vec3 dir = gun ? forward.scale(single ? 0.6 : 0.9).add(right.scale(single ? -0.8 : -0.45)).add(up.scale(0.12)).normalize()
                 : up.add(forward.scale(0.3)).normalize();
         BloodMotion.Frame frame = new BloodMotion.Frame(hand, dir, right.add(up.scale(0.6)).normalize(),
                 gun ? up : forward, 1.0, 1.0);

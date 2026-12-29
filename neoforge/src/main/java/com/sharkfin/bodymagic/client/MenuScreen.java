@@ -66,50 +66,68 @@ public final class MenuScreen extends Screen {
         tab(g, right, top + 20, "影魔法", shadow, SHADOW, Net.Choose.MAGIC, Magic.SHADOW, mouseX, mouseY);
 
         if (shadow) {
-            // 左が型の並び。外影2つ、内影2つ
-            g.drawString(font, "外影(影を体の外へ)  共通技: 影の槍(N)", left + 8, top + 45, SHADOW);
-            g.drawString(font, "内影(影を自分に)  共通技: 影にしまう(C)", left + 8, top + 123, SHADOW);
+            // 左の列が外影、右の列が内影
+            g.drawString(font, "外影(影を体の外へ)", left + 8, top + 45, SHADOW);
+            g.drawString(font, "共通技: 影の槍(N)", left + 8, top + 56, DIM);
+            g.drawString(font, "内影(影を自分に)", right, top + 45, SHADOW);
+            g.drawString(font, "共通技: 影にしまう(C)", right, top + 56, DIM);
+            int outer = 0, inner = 0;
             for (ShadowStyle style : ShadowStyle.values()) {
-                int y = top + 56 + style.ordinal() * 30 + (style.inner ? 18 : 0);
-                card(g, left + 8, y, 344, 27, style == BodyMagicClient.style, SHADOW,
+                int x = style.inner ? right : left + 8;
+                int y = top + 68 + (style.inner ? inner++ : outer++) * 36;
+                card(g, x, y, 170, 32, style == BodyMagicClient.style, SHADOW,
                         Net.Choose.STYLE, style.ordinal(), mouseX, mouseY);
-                g.drawString(font, style.label, left + 16, y + 10, style == BodyMagicClient.style ? SHADOW : TEXT);
-                g.drawString(font, style.summary, left + 62, y + 10, TEXT);
+                g.drawString(font, style.label, x + 8, y + 5, style == BodyMagicClient.style ? SHADOW : TEXT);
+                g.drawString(font, style.summary.substring(3), x + 8, y + 19, DIM);
             }
             return;
         }
 
         boolean changing = BodyMagicClient.changing;
+        int kind = BodyMagicClient.kind;
         tab(g, left + 8, top + 44, "硬血(血を固めて武器に)", !changing, BLOOD, Net.Choose.LINEAGE, 0, mouseX, mouseY);
         tab(g, right, top + 44, "変血(血の性質を変える)", changing, BLOOD, Net.Choose.LINEAGE, 1, mouseX, mouseY);
+        tab(g, left + 8, top + 66, changing ? "温度型" : "刃型", kind < 2, BLOOD, Net.Choose.LINEAGE, changing ? 1 : 0, mouseX, mouseY);
+        tab(g, right, top + 66, changing ? "爆型" : "銃型", kind >= 2, BLOOD, Net.Choose.LINEAGE, changing ? 3 : 2, mouseX, mouseY);
 
+        if (kind == 2) {
+            g.drawString(font, "V: 手を噛んで銃を作る / 左クリック: 血の弾を撃つ", left + 8, top + 94, TEXT);
+            g.drawString(font, "Z: 血の罠 / X: 撃ち込んだ血を起爆", left + 8, top + 108, TEXT);
+            return;
+        }
+        if (kind == 3) {
+            g.drawString(font, "V: 爆血を飛ばして付ける / Z: 爆血だまりを仕掛ける", left + 8, top + 94, TEXT);
+            g.drawString(font, "X: 付けた血を全部起爆する", left + 8, top + 108, TEXT);
+            return;
+        }
         if (changing) {
-            g.drawString(font, "温度", left + 8, top + 69, BLOOD);
+            g.drawString(font, "温度", left + 8, top + 91, BLOOD);
             boolean cold = BodyMagicClient.cold;
-            card(g, left + 8, top + 80, 170, 32, !cold, 0xFFA050, Net.Choose.COLD, 0, mouseX, mouseY);
-            g.drawString(font, "熱", left + 16, top + 85, 0xFFA050);
-            g.drawString(font, "沸かしてやけどさせる", left + 16, top + 98, TEXT);
-            card(g, right, top + 80, 170, 32, cold, 0xA8C8FF, Net.Choose.COLD, 1, mouseX, mouseY);
-            g.drawString(font, "冷", right + 8, top + 85, 0xA8C8FF);
-            g.drawString(font, "固めて鈍らせる", right + 8, top + 98, TEXT);
+            card(g, left + 8, top + 102, 170, 32, !cold, 0xFFA050, Net.Choose.COLD, 0, mouseX, mouseY);
+            g.drawString(font, "熱", left + 16, top + 107, 0xFFA050);
+            g.drawString(font, "沸かしてやけどさせる", left + 16, top + 120, TEXT);
+            card(g, right, top + 102, 170, 32, cold, 0xA8C8FF, Net.Choose.COLD, 1, mouseX, mouseY);
+            g.drawString(font, "冷", right + 8, top + 107, 0xA8C8FF);
+            g.drawString(font, "固めて鈍らせる", right + 8, top + 120, TEXT);
             return;
         }
 
-        g.drawString(font, "次に作る刃", left + 8, top + 69, BLOOD);
+        g.drawString(font, "次に作る刃", left + 8, top + 91, BLOOD);
         var a = BodyMagicClient.arsenal;
         for (Blade b : Blade.values()) {
+            if (b == Blade.GUN) continue;
             int x = b.ordinal() % 2 == 0 ? left + 8 : right;
-            int y = top + 80 + b.ordinal() / 2 * 36;
+            int y = top + 102 + b.ordinal() / 2 * 34;
             boolean open = (a.unlocked() & 1 << b.ordinal()) != 0;
             boolean now = open && a.selected() == b.ordinal();
-            card(g, x, y, 170, 32, now, BLOOD, open ? Net.Choose.BLADE : -1, b.ordinal(), mouseX, mouseY);
+            card(g, x, y, 170, 31, now, BLOOD, open ? Net.Choose.BLADE : -1, b.ordinal(), mouseX, mouseY);
             g.drawString(font, b.label, x + 8, y + 5, now ? BLOOD : open ? TEXT : DIM);
             String cost = open ? "血" + b.cost : "未解放";
             g.drawString(font, cost, x + 162 - font.width(cost), y + 5, DIM);
             String detail = open ? "攻撃力" + b.damage + "  " + b.uses + "回で砕ける"
                     : "当て" + Math.min(a.hits(), b.hits) + "/" + b.hits + " 倒し" + Math.min(a.kills(), b.kills) + "/" + b.kills
                     + " 血" + Math.min(a.blood(), b.blood) + "/" + b.blood;
-            g.drawString(font, detail, x + 8, y + 19, DIM);
+            g.drawString(font, detail, x + 8, y + 18, DIM);
         }
     }
 

@@ -68,6 +68,8 @@ final class MagicHud {
                         diving || dark && s.free() >= 100, SHADOW_COLOR);
                 case BEAST -> line(g, mc, 1, BodyMagicClient.WEAPON, wearing ? "纏い解除" : "纏う",
                         wearing || s.free() >= ShadowStyle.AURA_COST, SHADOW_COLOR);
+                case EATER -> line(g, mc, 1, BodyMagicClient.WEAPON, s.cooldown() > 0 ? "口を閉じる" : "影の口",
+                        s.cooldown() > 0 || s.free() >= ShadowStyle.MAW_COST, SHADOW_COLOR);
             }
             // 系統の共通技
             if (style.inner) line(g, mc, 2, BodyMagicClient.STORE, "しまう", true, SHADOW_COLOR);
@@ -79,9 +81,18 @@ final class MagicHud {
             var a = BodyMagicClient.arsenal;
             Blade blade = Blade.values()[Math.floorMod(a.selected(), Blade.values().length)];
             int blood = BodyMagicClient.blood;
-            status(g, mc, -20, "選ぶ しゃがみ+" + key(BodyMagicClient.WEAPON) + "  ", BLOOD_COLOR);
+            int kind = BodyMagicClient.kind;
+            // 選び直せるのは刃と温度だけ
+            if (kind < 2) status(g, mc, -20, "選ぶ しゃがみ+" + key(BodyMagicClient.WEAPON) + "  ", BLOOD_COLOR);
             status(g, mc, -10, (BodyMagicClient.changing ? "変血" : "硬血") + "   ", BLOOD_COLOR);
-            if (BodyMagicClient.changing) {
+            if (kind == 3) {
+                status(g, mc, 0, "爆", 0xFFA050);
+                line(g, mc, 1, BodyMagicClient.WEAPON, "爆血を飛ばす", creative || blood >= 8, BLOOD_COLOR);
+                line(g, mc, 2, BodyMagicClient.TRAP, "爆血だまり", creative || blood >= 15, BLOOD_COLOR);
+                line(g, mc, 3, BodyMagicClient.DETONATE, "起爆", creative || blood >= 5, BLOOD_COLOR);
+                return;
+            }
+            if (kind == 1) {
                 boolean cold = BodyMagicClient.cold;
                 status(g, mc, 0, "温度: " + (cold ? "冷" : "熱"), cold ? 0xA8C8FF : 0xFFA050);
                 line(g, mc, 1, BodyMagicClient.WEAPON, cold ? "冷血を飛ばす" : "熱血を飛ばす", creative || blood >= 8, BLOOD_COLOR);
@@ -89,8 +100,8 @@ final class MagicHud {
                 line(g, mc, 3, BodyMagicClient.DETONATE, cold ? "一気に冷やす" : "一気に熱する", creative || blood >= 10, BLOOD_COLOR);
                 return;
             }
-            status(g, mc, 0, "次: " + blade.label, BLOOD_COLOR);
-            line(g, mc, 1, BodyMagicClient.WEAPON, "刃", creative || blood >= blade.cost, BLOOD_COLOR);
+            status(g, mc, 0, kind == 2 ? "銃(左クリックで撃つ)" : "次: " + blade.label, BLOOD_COLOR);
+            line(g, mc, 1, BodyMagicClient.WEAPON, kind == 2 ? "銃" : "刃", creative || blood >= blade.cost, BLOOD_COLOR);
             line(g, mc, 2, BodyMagicClient.TRAP, "罠", creative || blood >= 15, BLOOD_COLOR);
             line(g, mc, 3, BodyMagicClient.DETONATE, "起爆", creative || blood >= 10, BLOOD_COLOR);
         }

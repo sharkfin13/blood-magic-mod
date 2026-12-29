@@ -57,6 +57,8 @@ public final class GuideScreen extends Screen {
                 case ASSASSIN -> new String[]{"V: 影に潜る。もう一度で出る(暗い所で影が全部の時)", "壁と天井も進める。潜ったまま殴ると4倍",
                         "足元が明るくなると解除される"};
                 case BEAST -> new String[]{"V: 影を纏う。もう一度で解除", "力と速さが大きく上がる", "強い光のそばに行くと解ける"};
+                case EATER -> new String[]{"V: 影の口を開く。もう一度で閉じる", "近くの敵に食いつき、弱った敵は飲み込む。矢も喰う",
+                        "強い光を浴びると口が閉じる"};
             };
             String[] common = own.inner
                     ? new String[]{"内影の共通技", "C: 手の武器を影にしまう(3つまで)。素手で取り出す"}
@@ -67,6 +69,17 @@ public final class GuideScreen extends Screen {
             return;
         }
 
+        if (BodyMagicClient.kind >= 2) {
+            boolean gun = BodyMagicClient.kind == 2;
+            g.drawString(font, gun ? "血魔法・硬血(銃)" : "血魔法・変血(爆)", x, y, BLOOD);
+            String[] lines = gun
+                    ? new String[]{"V: 手を噛んで銃を作る / しまう", "左クリック: 血の弾を撃つ(16発で砕ける)",
+                    "Z: 地面に血の罠を仕掛ける", "X: 撃ち込んだ血を起爆する", "血は時間で回復。少ないと貧血"}
+                    : new String[]{"V: 爆血を飛ばして、敵や地面に付ける", "付けただけでは爆発しない", "Z: 地面に大きい爆血だまりを仕掛ける",
+                    "X: 付けた血を全部起爆する(地形は壊れない)", "血は時間で回復。少ないと貧血"};
+            for (int i = 0; i < lines.length; i++) g.drawString(font, lines[i], x, y + 13 + i * 11, TEXT);
+            return;
+        }
         if (BodyMagicClient.changing) {
             g.drawString(font, "血魔法・変血(血の性質を変える)", x, y, BLOOD);
             String[] change = {
@@ -97,6 +110,7 @@ public final class GuideScreen extends Screen {
         g.drawString(font, "刃の解放(当てた回数・倒した数・使った血の3つ全部)", x, row, BLOOD);
         Blade[] all = Blade.values();
         for (int i = 0; i < all.length; i++) {
+            if (all[i] == Blade.GUN) continue;
             Blade b = all[i];
             int ly = row + 14 + i * 14;
             boolean open = (a.unlocked() & 1 << i) != 0;

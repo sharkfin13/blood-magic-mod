@@ -6,9 +6,10 @@ public enum ShadowStyle {
     BIND(false, "縛り型", "V: 縛る。締め上げて傷つける"),
     NINJA(false, "分身型", "V: 分身を出し入れ。暗い所では2体"),
     ASSASSIN(true, "潜り型", "V: 影に潜る。不意打ちが4倍"),
-    BEAST(true, "纏い型", "V: 影を纏って力と速さを上げる");
+    BEAST(true, "纏い型", "V: 影を纏って力と速さを上げる"),
+    EATER(false, "喰い型", "V: 影の口が敵と矢を喰う");
 
-    public static final int BIND_COST = 20, CLONE_COST = 35, AURA_COST = 50;
+    public static final int BIND_COST = 20, CLONE_COST = 35, AURA_COST = 50, MAW_COST = 50;
 
     public final boolean inner;
     public final String label;

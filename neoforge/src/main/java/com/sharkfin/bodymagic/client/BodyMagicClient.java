@@ -62,10 +62,13 @@ public final class BodyMagicClient {
 
     /** 血の系統と温度 */
     static boolean changing;
+    /** 0: 刃、1: 温度、2: 銃、3: 爆 */
+    static int kind;
     static boolean cold;
 
     public static void kind(int lineage, int temperature) {
-        changing = lineage == 1;
+        kind = lineage;
+        changing = lineage % 2 == 1;
         cold = temperature == 1;
     }
 
@@ -203,6 +206,7 @@ public final class BodyMagicClient {
             if (mc.player != null && hidden(mc.player.getId())) event.setCanceled(true);
         });
         ShadowClimb.register();
+        GunClient.register(bus);
         ShadowAura.register();
         Updater.register();
     }
@@ -233,7 +237,8 @@ public final class BodyMagicClient {
         // 戦闘モードの体の動きには噛む動きがないので、作る間だけ通常モードで見せる
         LocalPlayerPatch patch = EpicFightCapabilities.getEntityPatch(mc.player, LocalPlayerPatch.class);
         if (patch == null) return;
-        boolean forging = ForgeAnim.time(mc.player.getId()) >= 0;
+        // 銃を持つ間も、撃てて構えが見えるように通常モードにする
+        boolean forging = ForgeAnim.time(mc.player.getId()) >= 0 || GunClient.holding(mc.player);
         if (forging && patch.isEpicFightMode()) {
             restore = true;
             patch.toVanillaMode(true);

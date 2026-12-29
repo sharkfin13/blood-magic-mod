@@ -19,10 +19,11 @@ jobs:
           gradle-version: 8.14.3
       - name: Make the models and textures
         run: |
-          pip install pillow
+          pip install pillow numpy scipy soundfile
           mkdir -p neoforge/src/main/resources/assets/bodymagic/textures/particle
           python tools/blade_nf.py
           python tools/blood_nf.py
+          python tools/sound_nf.py
       - name: Build
         working-directory: neoforge
         run: |

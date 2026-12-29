@@ -62,6 +62,7 @@ Z 血だまり / 分身(硬血はZを使わない) ・ X 起爆 / 一気に温�
 - 銃(しゃがみ+Vで選ぶ。数字は Gun.kind と Blade.java): 拳銃=血20・5ダメージ・16発 / ライフル=血30・12・8発・3人貫く / 散弾銃=血30・2×8粒・8発 / 二丁=血30・3・左右16発ずつ
 - 銃だけヘッドショットあり(Gun.HEAD=2倍、目の高さの少し下から上が頭)
 - 銃は7種類(拳銃・ライフル・散弾銃・二丁・スナイパー・マシンガン・ロケット)。ロケットの飛行と爆発は blood/Gun.java、飛ぶ弾の絵は client/GunTracer
+- 銃の音は素材を使わず tools/sound_nf.py がビルド時に作る(登録は blood/BloodSounds)。刃の音はマイクラの音のまま
 - 撃った後の銃の動き(形の _k1 _k2 を bodymagic:slide で切り替え)と撃ち切った時に崩れる演出は client/GunFx.java。三人称の構えは mixin/HumanoidModelMixin(角度は blade_nf.py の三人称の向き、GunTracer の銃口と対)
 - 銃の形は tools/blade_nf.py の pistol, rifle, shotgun。_a _b は組み上がる途中の形(BloodRegistry.gunPart)。握りの位置はモデルの(4, 0.5)で固定
 - 銃の反動と左クリックは client/GunClient.java。二丁の腕は mixin/HumanoidModelMixin.java。当たった所には何も出さない。弾の跡と銃口の光は client/GunTracer.java が各自の画面で銃口から描く(一人称の銃口の位置は銃の形と表示位置を変えたら直す)。ライフルは右クリックで覗く

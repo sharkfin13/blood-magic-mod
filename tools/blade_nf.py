@@ -733,8 +733,8 @@ def gun_display(scale, first, third, pitch=0, yaw=0):
 # 名前, 形, 大きさ, 一人称の位置, 三人称の位置, 三人称で戻す上向き・外向きの角度, 組み上がる途中の区切り
 # (拳銃は小さくて手に埋もれるので、前と上へ出す。角度は mixin/HumanoidModelMixin の腕の向きと合わせる)
 for name, shape, scale, first, third, pitch, yaw, cuts in [
-        ('blood_gun', pistol, 0.62, [-1.5, 2.5, -1], [0, 1.3, -3.3], 0, 0, (4.0, 11.0)),
-        ('blood_dual', pistol, 0.6, [-1.5, 2.5, -1], [2.35, 1.3, -2.6], 0, 31.5, None),
+        ('blood_gun', pistol, 0.62, [-1.5, 2.5, -1], [0, 0.3, -2.0], 0, 0, (4.0, 11.0)),
+        ('blood_dual', pistol, 0.6, [-1.5, 2.5, -1], [2.35, 0.3, -1.4], 0, 31.5, None),
         ('blood_rifle', rifle, 0.58, [-2.0, 2.6, -3.5], [0, 3.0, -1.3], 28, 0, (6.0, 17.0)),
         ('blood_shotgun', shotgun, 0.62, [-2.0, 2.6, -3.0], [0, 3.0, -1.3], 28, 0, (5.0, 14.0))]:
     DISPLAY = gun_display(scale, first, third, pitch, yaw)

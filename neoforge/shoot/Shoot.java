@@ -53,7 +53,30 @@ public class Shoot {
         if (mc.player == null || mc.level == null || mc.screen != null) return;
         t++;
         // 今回は壁と纏いの確認だけ撮る
-        if (t == 61) t = 7000;
+        if (t == 61) t = 8000;
+        if (t == 8005) {
+            command(mc, "time set midnight");
+            command(mc, "gamerule doDaylightCycle false");
+            command(mc, "gamerule doMobSpawning false");
+            command(mc, "kill @e[type=!player]");
+            command(mc, "effect give @s minecraft:night_vision infinite 0 true");
+            command(mc, "tp @s 0 -60 0 0 30");
+            mc.options.fov().set(100);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        }
+        if (t == 8020) KeyMapping.click(mc.options.keyUse.getKey());
+        if (t == 8030) {
+            command(mc, "fill -4 -60 4 4 -58 4 minecraft:stone_bricks");
+            command(mc, "summon minecraft:husk 0 -60 7 {Silent:1b,NoAI:1b,Health:200f,attributes:[{id:\"minecraft:generic.max_health\",base:200}]}");
+        }
+        if (t == 8040) key(mc, "key.bodymagic.trap");
+        if (t == 8045) command(mc, "tp @s 0 -60 -2 0 55");
+        if (t >= 8050 && t <= 8140 && t % 6 == 0) {
+            shot(mc, "path_" + t);
+            cloneYaw(mc, "path_" + t);
+        }
+        if (t == 8140) report(mc, "path");
+        if (t == 8160) mc.stop();
         if (t == 7005) {
             command(mc, "time set midnight");
             command(mc, "gamerule doDaylightCycle false");

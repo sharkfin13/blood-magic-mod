@@ -1,5 +1,6 @@
 package com.sharkfin.bodymagic.shadow;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -13,7 +14,14 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.UUID;
 
@@ -42,6 +50,12 @@ final class ShadowClone {
     private Vec3 from;
     private Vec3 to;
     private double height;
+    /** 回り込む道。今向かっている点が path の stepAt 番目 */
+    private List<Vec3> path = List.of();
+    private int stepAt;
+    private int planned = -100;
+    /** 壁の向こうにいるが、道がある敵 */
+    private Mob hidden;
 
     ShadowClone(ServerPlayer owner, int life, float power) {
         this.life = life;
@@ -102,7 +116,7 @@ final class ShadowClone {
             case OVER -> time == 8 ? 5 : 0;
             default -> 0;
         };
-        if (damage == 0) return;
+        if (damage == 0 || !sees(target)) return;
         // 続けて当たるように、直前の無敵時間を消す
         target.invulnerableTime = 0;
         if (!target.hurt(level.damageSources().mobProjectile(body, owner), damage * power)) return;
@@ -110,15 +124,117 @@ final class ShadowClone {
         sound(damage >= 4 ? SoundEvents.PLAYER_ATTACK_KNOCKBACK : SoundEvents.PLAYER_ATTACK_STRONG, 1.0F, 0.8F);
     }
 
+    /** 見えている一番近い敵。いなければ、壁を回り込んで行ける敵 */
     private Mob nearest(ServerPlayer owner) {
         Mob nearest = null;
+        List<Mob> unseen = new ArrayList<>();
         for (Mob mob : level.getEntitiesOfClass(Mob.class, new AABB(pos, pos).inflate(12, 4, 12))) {
-            if (!mob.isAlive() || !(mob instanceof Enemy) && mob.getTarget() != owner) continue;
-            // 壁の向こうの敵は狙わない(壁に向かって走らないように)
-            if (!sees(mob)) continue;
-            if (nearest == null || mob.position().distanceToSqr(pos) < nearest.position().distanceToSqr(pos)) nearest = mob;
+            if (!hostile(mob, owner)) continue;
+            if (!sees(mob)) unseen.add(mob);
+            else if (nearest == null || mob.position().distanceToSqr(pos) < nearest.position().distanceToSqr(pos)) nearest = mob;
         }
-        return nearest;
+        if (nearest != null) {
+            hidden = null;
+            return nearest;
+        }
+        if (hidden != null && hidden.isAlive() && hidden.position().distanceToSqr(pos) < 400) return hidden;
+        hidden = null;
+        // 道探しは重いので、少し間をあけて近い順に3体まで
+        if (age % 10 != 0) return null;
+        unseen.sort(Comparator.comparingDouble(mob -> mob.position().distanceToSqr(pos)));
+        for (Mob mob : unseen.subList(0, Math.min(3, unseen.size()))) {
+            if (plan(mob)) return hidden = mob;
+        }
+        return null;
+    }
+
+    private boolean hostile(Mob mob, ServerPlayer owner) {
+        return mob.isAlive() && (mob instanceof Enemy || mob.getTarget() == owner);
+    }
+
+    /** 見えていて、まっすぐ歩いて行ける */
+    private boolean direct(Mob mob) {
+        if (!sees(mob)) return false;
+        Vec3 d = mob.position().subtract(pos);
+        double far = d.horizontalDistance() - mob.getBbWidth() / 2 - 0.6;
+        Vec3 dir = new Vec3(d.x, 0, d.z).normalize();
+        Vec3 at = pos;
+        for (double walked = 0.4; walked < far; walked += 0.4) {
+            at = ground(new Vec3(pos.x + dir.x * walked, at.y, pos.z + dir.z * walked));
+            if (at == null) return false;
+        }
+        return true;
+    }
+
+    private record Node(BlockPos cell, Vec3 at, Node parent, double cost, double total) {
+    }
+
+    /** ブロックのマスを調べて、敵の近くまでの道を作る(A*)。見つからなければ false */
+    private boolean plan(Mob target) {
+        planned = age;
+        path = List.of();
+        stepAt = 0;
+        Vec3 goal = target.position();
+        BlockPos first = BlockPos.containing(pos.x, pos.y + 0.3, pos.z);
+        PriorityQueue<Node> queue = new PriorityQueue<>(Comparator.comparingDouble(Node::total));
+        Map<BlockPos, Double> best = new HashMap<>();
+        queue.add(new Node(first, pos, null, 0, pos.distanceTo(goal)));
+        best.put(first, 0.0);
+        for (int looked = 0; looked < 900 && !queue.isEmpty(); looked++) {
+            Node node = queue.poll();
+            if (node.cost > best.get(node.cell)) continue;
+            Vec3 d = goal.subtract(node.at);
+            if (d.horizontalDistance() < 1.8 && Math.abs(d.y) < 1.6) {
+                List<Vec3> found = new ArrayList<>();
+                for (Node n = node; n.parent != null; n = n.parent) found.add(n.at);
+                Collections.reverse(found);
+                path = found;
+                return !found.isEmpty();
+            }
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    if (dx == 0 && dz == 0) continue;
+                    Vec3 next = cellGround(node, dx, dz);
+                    if (next == null) continue;
+                    // 斜めは、角に引っかからないように両隣も空いている時だけ
+                    if (dx != 0 && dz != 0 && (cellGround(node, dx, 0) == null || cellGround(node, 0, dz) == null)) continue;
+                    BlockPos cell = BlockPos.containing(next.x, next.y + 0.3, next.z);
+                    double cost = node.cost + (dx != 0 && dz != 0 ? 1.414 : 1) + Math.abs(next.y - node.at.y);
+                    if (Math.abs(cell.getX() - first.getX()) > 24 || Math.abs(cell.getZ() - first.getZ()) > 24) continue;
+                    if (cost >= best.getOrDefault(cell, Double.MAX_VALUE)) continue;
+                    best.put(cell, cost);
+                    queue.add(new Node(cell, next, node, cost, cost + next.distanceTo(goal)));
+                }
+            }
+        }
+        return false;
+    }
+
+    private Vec3 cellGround(Node node, int dx, int dz) {
+        return ground(new Vec3(node.cell.getX() + dx + 0.5, node.at.y, node.cell.getZ() + dz + 0.5));
+    }
+
+    /** 作った道を1歩進む。道がなければ false */
+    private boolean follow(Mob target) {
+        // 敵が動くので、ときどき作り直す
+        if ((stepAt >= path.size() || age - planned >= 20) && (age - planned < 5 || !plan(target))) return false;
+        double left = RUN;
+        while (left > 0.001 && stepAt < path.size()) {
+            Vec3 goal = path.get(stepAt);
+            Vec3 d = new Vec3(goal.x - pos.x, 0, goal.z - pos.z);
+            double far = d.length();
+            if (far <= left) {
+                pos = goal;
+                stepAt++;
+                left -= far;
+                continue;
+            }
+            Vec3 at = ground(pos.add(d.scale(left / far)));
+            pos = at != null ? at : goal;
+            yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
+            left = 0;
+        }
+        return true;
     }
 
     private boolean sees(Mob mob) {
@@ -131,11 +247,14 @@ final class ShadowClone {
     private void act(Mob target) {
         time++;
         if (move == DASH) {
-            if (target == null || flat(target) < 3.8) next(target);
-            else {
+            boolean straight = target != null && direct(target);
+            if (target == null || straight && flat(target) < 3.8) next(target);
+            else if (straight) {
                 face(target);
                 // どこへも進めない時は、足踏みしないで構えて待つ
                 if (!run()) start(READY, 20, pos, 0);
+            } else if (!follow(target)) {
+                start(READY, 10, pos, 0);
             }
             return;
         }
@@ -168,6 +287,11 @@ final class ShadowClone {
         }
         face(target);
         double far = flat(target);
+        // まっすぐ行けない時は、回り込んで走る
+        if (!direct(target)) {
+            start(DASH, life, pos, 0);
+            return;
+        }
         Vec3 toward = forward();
         Vec3 there = target.position();
         if (far > 7) {

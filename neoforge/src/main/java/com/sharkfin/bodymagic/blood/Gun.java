@@ -1,9 +1,11 @@
 package com.sharkfin.bodymagic.blood;
 
 import com.sharkfin.bodymagic.Net;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -51,6 +53,8 @@ public final class Gun {
         return p.getMainHandItem().isEmpty() && Blade.of(p.getOffhandItem()) == Blade.DUAL ? Blade.DUAL : null;
     }
 
+    /** 頭に当たった時の威力の倍率。銃だけにある */
+    private static final float HEAD = 2;
     private static final Map<UUID, Long> NEXT = new HashMap<>();
     /** 二丁拳銃は右と左を交互に撃つ */
     private static final Map<UUID, Boolean> LEFT = new HashMap<>();
@@ -78,6 +82,7 @@ public final class Gun {
         Vec3 muzzle = eye.add(look.scale(k.muzzle)).add(right.scale(left ? -0.25 : 0.25)).add(0, -0.25, 0);
         List<Vec3> ends = new ArrayList<>();
         Map<LivingEntity, Float> damage = new HashMap<>();
+        boolean headshot = false;
         for (int i = 0; i < k.pellets; i++) {
             Vec3 dir = look.add(random.nextGaussian() * k.spread * 0.6, random.nextGaussian() * k.spread * 0.6,
                     random.nextGaussian() * k.spread * 0.6).normalize();
@@ -96,7 +101,9 @@ public final class Gun {
             found.sort(Comparator.comparingDouble(Hit::distance));
             int through = Math.min(k.pierce, found.size());
             for (int n = 0; n < through; n++) {
-                damage.merge(found.get(n).e, k.damage, Float::sum);
+                boolean head = isHead(found.get(n).e, found.get(n).at);
+                headshot |= head;
+                damage.merge(found.get(n).e, head ? k.damage * HEAD : k.damage, Float::sum);
             }
             // 貫ききれなかった所で弾は止まる
             if (through >= k.pierce && through > 0) end = found.get(through - 1).at;
@@ -106,6 +113,11 @@ public final class Gun {
             Arts.hurt(p, victim, amount);
             Arts.mark(p, victim);
         });
+        if (headshot) {
+            // 撃った人にだけ知らせる
+            p.displayClientMessage(Component.literal("ヘッドショット").withColor(0xFF6070), true);
+            p.playNotifySound(SoundEvents.ARROW_HIT_PLAYER, SoundSource.PLAYERS, 0.8F, 1.4F);
+        }
         // 弾の跡は、見る人それぞれの画面で銃口から描く(銃とずれないように)
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new Net.Shot(p.getId(), gun.ordinal(), left,
                 ends.stream().map(Vec3::toVector3f).toList()));
@@ -128,6 +140,11 @@ public final class Gun {
         // 弾の数だけ脆くなって、撃ち切ると砕ける
         EquipmentSlot slot = left ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND;
         p.getItemBySlot(slot).hurtAndBreak(1, p, slot);
+    }
+
+    /** 目の高さの少し下から上に当たったら頭。小さい相手は頭の幅も小さくする */
+    private static boolean isHead(LivingEntity e, Vec3 at) {
+        return at.y >= e.getEyeY() - Math.min(0.25, e.getBbHeight() * 0.15);
     }
 
     public static void register() {

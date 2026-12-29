@@ -217,7 +217,7 @@ public class Shoot {
                 mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
             }
             if (u == 140) shot(mc, "g_" + n + "_front");
-            if (u == 142) command(mc, "summon minecraft:armor_stand 3 -60.2 1.2 {Invisible:1b,Marker:1b,NoGravity:1b,Rotation:[90f,5f]}");
+            if (u == 142) command(mc, "summon minecraft:armor_stand 3.5 -59.0 1.8 {Invisible:1b,Marker:1b,NoGravity:1b,Rotation:[90f,3f]}");
             if (u == 150) {
                 mc.options.setCameraType(CameraType.FIRST_PERSON);
                 for (var e : mc.level.entitiesForRendering()) {

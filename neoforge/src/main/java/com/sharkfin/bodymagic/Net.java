@@ -9,6 +9,7 @@ import com.sharkfin.bodymagic.blood.Mastery;
 import com.sharkfin.bodymagic.blood.Thermal;
 import com.sharkfin.bodymagic.client.BodyMagicClient;
 import com.sharkfin.bodymagic.client.ForgeAnim;
+import com.sharkfin.bodymagic.client.GunTracer;
 import com.sharkfin.bodymagic.shadow.ShadowArt;
 import com.sharkfin.bodymagic.shadow.ShadowStore;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -20,6 +21,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import org.joml.Vector3f;
 
 import java.util.List;
 
@@ -32,6 +34,19 @@ public final class Net {
 
         @Override
         public Type<Weapon> type() {
+            return TYPE;
+        }
+    }
+
+    /** サーバー→クライアント。撃たれた弾の行き先 */
+    public record Shot(int shooter, int gun, boolean left, List<Vector3f> ends) implements CustomPacketPayload {
+        public static final Type<Shot> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "shot"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Shot> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Shot::shooter, ByteBufCodecs.VAR_INT, Shot::gun, ByteBufCodecs.BOOL, Shot::left,
+                ByteBufCodecs.VECTOR3F.apply(ByteBufCodecs.list()), Shot::ends, Shot::new);
+
+        @Override
+        public Type<Shot> type() {
             return TYPE;
         }
     }
@@ -267,14 +282,14 @@ public final class Net {
             } else if (Lineage.kind(p) == 1) {
                 if (payload.id() == 0) Thermal.pool(p);
                 else Thermal.flip(p);
-            } else if (payload.id() == 0) Arts.trap(p);
-            else Arts.detonate(p);
+            } else if (payload.id() == 1) Arts.detonate(p);
         });
         registrar.playToServer(Power.TYPE, Power.CODEC, (payload, context) -> {
             if (!(context.player() instanceof ServerPlayer p) || Magic.get(p) != Magic.SHADOW) return;
             if (payload.id() == 0) ShadowStore.use(p);
             else if (payload.id() == 1) ShadowArt.spear(p);
         });
+        registrar.playToClient(Shot.TYPE, Shot.CODEC, (payload, context) -> GunTracer.add(payload));
         registrar.playToClient(OpenMenu.TYPE, OpenMenu.CODEC, (payload, context) -> BodyMagicClient.openMenu());
         registrar.playToClient(Kind.TYPE, Kind.CODEC,
                 (payload, context) -> BodyMagicClient.kind(payload.lineage(), payload.cold()));

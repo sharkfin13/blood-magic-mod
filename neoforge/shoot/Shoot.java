@@ -46,7 +46,7 @@ public class Shoot {
             int left = menu.width / 2 - 180;
             int top = Math.max(4, menu.height / 2 - 112);
             // {x, y} はパネルの左上からの位置
-            int[][] clicks = t > 10000 ? new int[][]{{90, 29}, {90, 53}}
+            int[][] clicks = t >= 13000 ? new int[0][] : t > 10000 ? new int[][]{{90, 29}, {90, 53}}
                     : t == 9030 ? new int[][]{{90, 132}}
                     : t == 9040 ? new int[][]{{267, 53}, {267, 96}}
                     : new int[][]{{267, 29}, {180, 102}};
@@ -74,7 +74,89 @@ public class Shoot {
         if (mc.player == null || mc.level == null || mc.screen != null) return;
         t++;
         // 今回は壁と纏いの確認だけ撮る
-        if (t == 61) t = 11000;
+        if (t == 61) t = 13000;
+        // 新しい型: 銃・爆・喰い
+        if (t == 13005) {
+            command(mc, "time set day");
+            command(mc, "gamerule doDaylightCycle false");
+            command(mc, "gamerule doMobSpawning false");
+            command(mc, "kill @e[type=!player]");
+            command(mc, "gamemode creative");
+            command(mc, "tp @s 0 -60 0 0 8");
+            send(new Net.Choose(0, 0));
+            send(new Net.Choose(1, 2));
+            mc.options.fov().set(60);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        }
+        if (t == 13012) {
+            command(mc, "gamemode survival");
+            command(mc, "clear @s");
+            command(mc, "bloodmagic gauge 100");
+        }
+        if (t == 13020) weapon(mc);
+        if (t == 13045) shot(mc, "gun_forging");
+        if (t == 13090) shot(mc, "gun_back");
+        if (t == 13091) mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+        if (t == 13100) shot(mc, "gun_front");
+        if (t == 13101) mc.options.setCameraType(CameraType.FIRST_PERSON);
+        if (t == 13110) shot(mc, "gun_first");
+        if (t == 13112) command(mc, "summon minecraft:husk 0 -60 7 {Silent:1b,NoAI:1b,Health:100f,attributes:[{id:\"minecraft:generic.max_health\",base:100}]}");
+        if (t == 13130) command(mc, "tp @s 0 -60 0 facing 0 -59 7");
+        if (t == 13140 || t == 13150 || t == 13160) KeyMapping.click(mc.options.keyAttack.getKey());
+        if (t == 13141) shot(mc, "gun_fire");
+        if (t == 13170) report(mc, "gun");
+        if (t == 13175) key(mc, "key.bodymagic.detonate");
+        if (t == 13180) shot(mc, "gun_burst");
+        if (t == 13195) report(mc, "gun_burst");
+        if (t == 13196) com.sharkfin.bodymagic.client.BodyMagicClient.openMenu();
+        if (t == 13200) {
+            command(mc, "kill @e[type=!player]");
+            command(mc, "clear @s");
+            command(mc, "gamemode creative");
+            send(new Net.Choose(1, 3));
+            command(mc, "tp @s 0 -60 0 0 14");
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        }
+        if (t == 13215) command(mc, "summon minecraft:husk 1 -60 6 {Silent:1b,NoAI:1b,Health:100f,attributes:[{id:\"minecraft:generic.max_health\",base:100}]}");
+        if (t == 13230) command(mc, "tp @s 0 -60 0 facing 1 -59 6");
+        if (t == 13240 || t == 13260) weapon(mc);
+        if (t == 13243) shot(mc, "blast_fly");
+        if (t == 13275) key(mc, "key.bodymagic.trap");
+        if (t == 13295) shot(mc, "blast_set");
+        if (t == 13296) report(mc, "blast_before");
+        if (t == 13300) key(mc, "key.bodymagic.detonate");
+        if (t == 13303) shot(mc, "blast_boom");
+        if (t == 13315) report(mc, "blast_after");
+        if (t == 13330) {
+            command(mc, "kill @e[type=!player]");
+            command(mc, "time set midnight");
+            command(mc, "effect give @s minecraft:night_vision infinite 0 true");
+            command(mc, "tp @s 0 -60 0 0 25");
+            send(new Net.Choose(0, 1));
+            send(new Net.Choose(4, 4));
+            mc.options.fov().set(70);
+        }
+        if (t == 13350) weapon(mc);
+        if (t == 13370) shot(mc, "maw_idle");
+        if (t == 13372) command(mc, "summon minecraft:husk 2 -60 5 {Silent:1b,NoAI:1b,Health:100f,attributes:[{id:\"minecraft:generic.max_health\",base:100}]}");
+        if (t > 13376 && t <= 13412 && t % 3 == 0) shot(mc, "maw_bite_" + t);
+        if (t == 13413) report(mc, "maw_bite");
+        if (t == 13415) {
+            command(mc, "kill @e[type=!player]");
+            command(mc, "summon minecraft:husk -2 -60 4 {Silent:1b,NoAI:1b,Health:6f}");
+        }
+        if (t == 13480) report(mc, "maw_swallow");
+        if (t == 13482) command(mc, "summon minecraft:arrow 0 -58.8 8 {Motion:[0.0d,0.05d,-0.8d]}");
+        if (t == 13500) report(mc, "maw_arrow");
+        if (t == 13502) command(mc, "setblock 1 -60 0 minecraft:glowstone");
+        if (t == 13520) shot(mc, "maw_light");
+        if (t == 13525) com.sharkfin.bodymagic.client.BodyMagicClient.openMenu();
+        if (t == 13530) {
+            command(mc, "setblock 1 -60 0 minecraft:air");
+            send(new Net.Choose(0, 0));
+        }
+        if (t == 13540) com.sharkfin.bodymagic.client.BodyMagicClient.openMenu();
+        if (t == 13550) mc.stop();
         // 影の4つの型: クリエで型を選び、Vでオン、時間が経っても続き、光で解除されるのを見る
         if (t == 11005) {
             command(mc, "time set midnight");
@@ -711,6 +793,10 @@ public class Shoot {
     private static void attributes(Minecraft mc) {
         command(mc, "attribute @s minecraft:generic.movement_speed get");
         command(mc, "attribute @s minecraft:generic.attack_speed get");
+    }
+
+    private static void send(net.minecraft.network.protocol.common.custom.CustomPacketPayload payload) {
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(payload);
     }
 
     private static void weapon(Minecraft mc) {

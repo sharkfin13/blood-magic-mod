@@ -62,6 +62,12 @@ public final class GunFx {
         return false;
     }
 
+    /** 先台や引き手を引いている度合い(0〜1)。三人称の腕の動きに使う */
+    public static float pull(int shooter) {
+        Last l = LAST.get(key(shooter, false));
+        return l == null || l.broke || l.gun != Blade.SHOTGUN && l.gun != Blade.RIFLE ? 0 : slide(l.gun, age(l));
+    }
+
     private static float age(Last last) {
         Minecraft mc = Minecraft.getInstance();
         return mc.level.getGameTime() - last.at + mc.getTimer().getGameTimeDeltaPartialTick(false);
@@ -207,21 +213,24 @@ public final class GunFx {
         ItemStack bright = new ItemStack(BloodRegistry.EDGE.get());
         ItemStack dark = new ItemStack(BloodRegistry.FLUID.get());
         Vec3 across = back.cross(new Vec3(0, 1, 0)).normalize();
-        // 太さ・間隔・落ち始めをばらばらにして、先に雫の玉がある血の筋にする
-        for (int i = 0; i < 7; i++) {
+        // 太さ・間隔・落ち始めをばらばらにした、下へ行くほど太い血の筋
+        for (int i = 0; i < 8; i++) {
             double one = random(i, 1);
             double two = random(i, 2);
-            double along = (i + 0.8 * one) / 7.0;
-            double dt = t - 4 - along * 6 - two * 3;
+            double along = (i + 0.8 * one) / 8.0;
+            double dt = t - 2.5 - along * 6 - two * 2;
             if (dt <= 0) continue;
             Vec3 start = muzzle.add(back.scale(along)).add(across.scale((two - 0.5) * width * 3));
             // 上の端は遅れて落ちるので、筋が伸びてから離れる
             double top = gravity * Math.pow(Math.max(0, dt - 2 - 3 * one), 2);
             double bottom = gravity * dt * dt * (0.7 + 0.6 * one) + gravity * dt * 3;
-            double thick = width * (0.6 + 1.1 * two) * Math.max(0.3, 1 - dt / 14);
+            double thick = width * (0.45 + 0.6 * two) * Math.max(0.3, 1 - dt / 14);
             ItemStack blood = i % 3 == 0 ? bright : dark;
-            GunTracer.seg(pose, buffers, blood, start.add(0, -top, 0), start.add(0, -bottom, 0), thick * 0.55);
-            GunTracer.seg(pose, buffers, blood, start.add(0, -bottom + thick * 2.4, 0), start.add(0, -bottom - thick, 0), thick * 1.5);
+            double length = Math.max(0, bottom - top);
+            for (int n = 0; n < 3; n++) {
+                GunTracer.seg(pose, buffers, blood, start.add(0, -top - length * n / 3.0, 0),
+                        start.add(0, -top - length * (n + 1) / 3.0, 0), thick * (0.35 + 0.33 * n));
+            }
         }
     }
 

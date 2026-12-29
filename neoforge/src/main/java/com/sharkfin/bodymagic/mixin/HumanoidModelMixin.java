@@ -3,6 +3,7 @@ package com.sharkfin.bodymagic.mixin;
 import com.sharkfin.bodymagic.blood.Blade;
 import com.sharkfin.bodymagic.blood.Gun;
 import com.sharkfin.bodymagic.client.ForgeAnim;
+import com.sharkfin.bodymagic.client.GunFx;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
@@ -83,6 +84,10 @@ public class HumanoidModelMixin {
                 off.xRot = forward + 0.3F;
                 off.yRot = head.yRot + 0.62F * side;
                 off.zRot = 0;
+                // 先台や引き手を引く間は、支える手が手前へ動く
+                float pull = GunFx.pull(player.getId());
+                off.xRot += 0.4F * pull;
+                off.yRot -= 0.25F * side * pull;
             }
             // 拳銃は片手をまっすぐ伸ばし、反対の腕は後ろへ流す
             default -> {

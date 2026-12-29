@@ -26,7 +26,7 @@ import java.util.UUID;
 /** 硬血の銃型: 固めた血の銃で、血の弾を撃つ。当たった血は起爆できる */
 public final class Gun {
     /** 銃ごとの数字。弾の数、1発の威力、次に撃てるまで、届く距離、ばらつき、貫く人数、銃口の遠さ、弾の太さ */
-    private record Kind(int pellets, float damage, int wait, double range, double spread, int pierce, double muzzle,
+    private record Kind(int pellets, float damage, int delay, double range, double spread, int pierce, double muzzle,
                         double width) {
     }
 
@@ -41,7 +41,7 @@ public final class Gun {
 
     /** 次に撃てるまでのtick。画面側の反動も同じ間隔にする */
     public static int wait(Blade gun) {
-        return kind(gun).wait;
+        return kind(gun).delay;
     }
 
     /** 手に持っている銃。二丁拳銃は右が砕けても左で撃てる。なければnull */
@@ -79,7 +79,7 @@ public final class Gun {
         Kind k = kind(gun);
         long now = p.level().getGameTime();
         if (NEXT.getOrDefault(p.getUUID(), 0L) > now) return;
-        NEXT.put(p.getUUID(), now + k.wait);
+        NEXT.put(p.getUUID(), now + k.delay);
         boolean left = false;
         if (gun == Blade.DUAL) {
             left = !LEFT.getOrDefault(p.getUUID(), true);

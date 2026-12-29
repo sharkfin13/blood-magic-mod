@@ -100,7 +100,7 @@ final class MagicHud {
                 line(g, mc, 3, BodyMagicClient.DETONATE, cold ? "一気に冷やす" : "一気に熱する", creative || blood >= 10, BLOOD_COLOR);
                 return;
             }
-            status(g, mc, 0, kind == 2 ? "銃(左クリックで撃つ)" : "次: " + blade.label, BLOOD_COLOR);
+            status(g, mc, 0, kind == 2 ? "左クリックで撃つ  " : "次: " + blade.label, BLOOD_COLOR);
             line(g, mc, 1, BodyMagicClient.WEAPON, kind == 2 ? "銃" : "刃", creative || blood >= blade.cost, BLOOD_COLOR);
             line(g, mc, 2, BodyMagicClient.TRAP, "罠", creative || blood >= 15, BLOOD_COLOR);
             line(g, mc, 3, BodyMagicClient.DETONATE, "起爆", creative || blood >= 10, BLOOD_COLOR);

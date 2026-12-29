@@ -98,10 +98,22 @@ public class Shoot {
         if (t == 13090) shot(mc, "gun_back");
         if (t == 13091) mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
         if (t == 13100) shot(mc, "gun_front");
+        if (t == 13111) command(mc, "summon minecraft:armor_stand 3 -60.2 1.2 {Invisible:1b,Marker:1b,NoGravity:1b,Rotation:[90f,5f]}");
+        if (t == 13118) {
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+            for (var e : mc.level.entitiesForRendering()) {
+                if (e instanceof net.minecraft.world.entity.decoration.ArmorStand) mc.setCameraEntity(e);
+            }
+        }
+        if (t == 13124) shot(mc, "gun_side");
+        if (t == 13125) {
+            mc.setCameraEntity(mc.player);
+            command(mc, "kill @e[type=minecraft:armor_stand]");
+        }
         if (t == 13101) mc.options.setCameraType(CameraType.FIRST_PERSON);
         if (t == 13110) shot(mc, "gun_first");
-        if (t == 13112) command(mc, "summon minecraft:husk 0 -60 7 {Silent:1b,NoAI:1b,Health:100f,attributes:[{id:\"minecraft:generic.max_health\",base:100}]}");
-        if (t == 13130) command(mc, "tp @s 0 -60 0 facing 0 -59 7");
+        if (t == 13126) command(mc, "summon minecraft:husk 0 -60 7 {Silent:1b,NoAI:1b,Health:100f,attributes:[{id:\"minecraft:generic.max_health\",base:100}]}");
+        if (t == 13130) command(mc, "tp @s 0 -60 0 0 5");
         if (t == 13140 || t == 13150 || t == 13160) KeyMapping.click(mc.options.keyAttack.getKey());
         if (t == 13141) shot(mc, "gun_fire");
         if (t == 13170) report(mc, "gun");
@@ -118,9 +130,10 @@ public class Shoot {
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
         }
         if (t == 13215) command(mc, "summon minecraft:husk 1 -60 6 {Silent:1b,NoAI:1b,Health:100f,attributes:[{id:\"minecraft:generic.max_health\",base:100}]}");
-        if (t == 13230) command(mc, "tp @s 0 -60 0 facing 1 -59 6");
+        if (t == 13230) command(mc, "tp @s 0 -60 0 -9.5 6");
         if (t == 13240 || t == 13260) weapon(mc);
         if (t == 13243) shot(mc, "blast_fly");
+        if (t == 13268) command(mc, "tp @s 0 -60 0 0 18");
         if (t == 13275) key(mc, "key.bodymagic.trap");
         if (t == 13295) shot(mc, "blast_set");
         if (t == 13296) report(mc, "blast_before");
@@ -147,7 +160,12 @@ public class Shoot {
         }
         if (t == 13480) report(mc, "maw_swallow");
         if (t == 13482) command(mc, "summon minecraft:arrow 0 -58.8 8 {Motion:[0.0d,0.05d,-0.8d]}");
-        if (t == 13500) report(mc, "maw_arrow");
+        if (t == 13500) {
+            report(mc, "maw_arrow");
+            int arrows = 0;
+            for (var e : mc.level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.projectile.Arrow) arrows++;
+            System.out.println("[shoot] arrows left=" + arrows);
+        }
         if (t == 13502) command(mc, "setblock 1 -60 0 minecraft:glowstone");
         if (t == 13520) shot(mc, "maw_light");
         if (t == 13525) com.sharkfin.bodymagic.client.BodyMagicClient.openMenu();

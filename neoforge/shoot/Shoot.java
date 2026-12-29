@@ -76,8 +76,12 @@ public class Shoot {
         if (t == 7130) shot(mc, "open");
         if (t == 7130) cloneYaw(mc, "open");
         if (t == 7135) command(mc, "kill @e[type=husk]");
-        if (t == 7160) command(mc, "tp @s ~ ~ ~ facing entity @e[type=bodymagic:shadow_clone,limit=1] eyes");
-        if (t == 7168) KeyMapping.click(mc.options.keyUse.getKey());
+        if (t == 7140) command(mc, "tp @s 30 -60 0 0 10");
+        if (t == 7146) key(mc, "key.bodymagic.trap");
+        if (t == 7166) command(mc, "tp @s ~ ~ ~ facing entity @e[type=bodymagic:shadow_clone,limit=1,sort=nearest] feet");
+        if (t == 7172) KeyMapping.click(mc.options.keyUse.getKey());
+        if (t == 7178) System.out.println("[shoot] clone aura=" + mc.player.getActiveEffects().stream()
+                .map(e -> e.getDescriptionId()).toList());
         if (t == 7180) {
             command(mc, "tp @s ~ ~ ~ 0 5");
             mc.options.fov().set(45);
@@ -96,7 +100,10 @@ public class Shoot {
         if (t == 7240) shot(mc, "aura_ef_front");
         if (t == 7241) mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
         if (t == 7250) shot(mc, "aura_ef_back");
-        if (t == 7270) mc.options.setCameraType(CameraType.FIRST_PERSON);
+        if (t == 7270) {
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+            command(mc, "item replace entity @s weapon.mainhand with minecraft:air");
+        }
         if (t == 7280) shot(mc, "aura_first");
         if (t == 7285) mc.stop();
         if (t == 6005) {

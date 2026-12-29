@@ -160,7 +160,7 @@ public final class BloodForge {
     }
 
     /** 地面に血を飛び散らせる */
-    private static void splash(ServerPlayer p, Vec3 pos, int count, double spread, double size) {
+    static void splash(ServerPlayer p, Vec3 pos, int count, double spread, double size) {
         ServerLevel level = p.serverLevel();
         var random = level.getRandom();
         Splash splash = new Splash(level.getGameTime() + 80);

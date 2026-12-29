@@ -30,7 +30,9 @@ public final class GunTracer {
 
     public static void add(Net.Shot data) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level != null) SHOTS.add(new Shot(data, mc.level.getGameTime()));
+        if (mc.level == null) return;
+        SHOTS.add(new Shot(data, mc.level.getGameTime()));
+        GunFx.shot(data);
     }
 
     static void register() {
@@ -43,7 +45,7 @@ public final class GunTracer {
      * 一人称で手に持った銃の、銃口の位置(目から見て右, 上, 奥はマイナス)。
      * 手の位置(0.56, -0.52, -0.72) + 表示の位置/16 + 0.55 * モデルの銃口。tools/blade_nf.py を変えたら直す
      */
-    private static Vec3 firstPerson(Blade gun) {
+    static Vec3 firstPerson(Blade gun) {
         return switch (gun) {
             case RIFLE -> new Vec3(0.435, -0.33, -1.75);
             case SHOTGUN -> new Vec3(0.435, -0.313, -1.465);
@@ -51,7 +53,7 @@ public final class GunTracer {
         };
     }
 
-    private static Vec3 muzzle(RenderLevelStageEvent event, Entity shooter, Blade gun, boolean left, float partial) {
+    static Vec3 muzzle(RenderLevelStageEvent event, Entity shooter, Blade gun, boolean left, float partial) {
         Minecraft mc = Minecraft.getInstance();
         Camera camera = event.getCamera();
         if (shooter == mc.player && mc.getCameraEntity() == shooter && mc.options.getCameraType().isFirstPerson()) {
@@ -70,14 +72,24 @@ public final class GunTracer {
         Vec3 look = shooter.getViewVector(partial);
         float yaw = shooter.getViewYRot(partial) * ((float) Math.PI / 180F);
         Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw));
-        double side = gun == Blade.DUAL ? (left ? -0.36 : 0.36) : 0.1;
+        // 腕の向き(mixin/HumanoidModelMixin)に合わせた、右からのずれ・高さ・前への長さ
+        double side = switch (gun) {
+            case DUAL -> left ? 0.04 : -0.04;
+            case GUN -> 0.31;
+            default -> 0.16;
+        };
+        double height = switch (gun) {
+            case RIFLE, SHOTGUN -> 1.2;
+            case DUAL -> left ? 1.32 : 1.45;
+            default -> 1.45;
+        };
         double length = switch (gun) {
-            case RIFLE -> 1.55;
+            case RIFLE -> 1.5;
             case SHOTGUN -> 1.3;
-            case DUAL -> 1.05;
+            case DUAL -> 0.95;
             default -> 0.95;
         };
-        double height = shooter instanceof LivingEntity living && living.isCrouching() ? 1.15 : 1.42;
+        if (shooter instanceof LivingEntity living && living.isCrouching()) height -= 0.27;
         return shooter.getPosition(partial).add(0, height, 0).add(right.scale(side)).add(look.scale(length));
     }
 
@@ -136,7 +148,7 @@ public final class GunTracer {
     }
 
     /** aからbまで(カメラから見た位置)の血の筋 */
-    private static void seg(PoseStack poses, MultiBufferSource buffers, ItemStack blood, Vec3 a, Vec3 b, double width) {
+    static void seg(PoseStack poses, MultiBufferSource buffers, ItemStack blood, Vec3 a, Vec3 b, double width) {
         Minecraft mc = Minecraft.getInstance();
         Vec3 d = b.subtract(a);
         double length = d.length();

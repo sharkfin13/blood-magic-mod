@@ -39,10 +39,11 @@ public final class Net {
     }
 
     /** サーバー→クライアント。撃たれた弾の行き先 */
-    public record Shot(int shooter, int gun, boolean left, List<Vector3f> ends) implements CustomPacketPayload {
+    public record Shot(int shooter, int gun, boolean left, boolean broke, List<Vector3f> ends) implements CustomPacketPayload {
         public static final Type<Shot> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "shot"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Shot> CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Shot::shooter, ByteBufCodecs.VAR_INT, Shot::gun, ByteBufCodecs.BOOL, Shot::left,
+                ByteBufCodecs.BOOL, Shot::broke,
                 ByteBufCodecs.VECTOR3F.apply(ByteBufCodecs.list()), Shot::ends, Shot::new);
 
         @Override

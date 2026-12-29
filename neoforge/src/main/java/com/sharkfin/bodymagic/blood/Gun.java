@@ -115,12 +115,9 @@ public final class Gun {
         });
         if (headshot) {
             // 撃った人にだけ知らせる
-            p.displayClientMessage(Component.literal("ヘッドショット").withColor(0xFF6070), true);
+            p.displayClientMessage(Component.literal("ヘッドショット").withStyle(style -> style.withColor(0xFF6070)), true);
             p.playNotifySound(SoundEvents.ARROW_HIT_PLAYER, SoundSource.PLAYERS, 0.8F, 1.4F);
         }
-        // 弾の跡は、見る人それぞれの画面で銃口から描く(銃とずれないように)
-        PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new Net.Shot(p.getId(), gun.ordinal(), left,
-                ends.stream().map(Vec3::toVector3f).toList()));
         switch (gun) {
             case RIFLE -> {
                 Arts.sound(level, muzzle, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 1.6F, 0.7F);
@@ -137,9 +134,29 @@ public final class Gun {
                 Arts.sound(level, muzzle, SoundEvents.CROSSBOW_SHOOT, 0.9F, 0.9F);
             }
         }
-        // 弾の数だけ脆くなって、撃ち切ると砕ける
+        // 弾の数だけ脆くなって、撃ち切ると血に戻って崩れる
         EquipmentSlot slot = left ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND;
-        p.getItemBySlot(slot).hurtAndBreak(1, p, slot);
+        ItemStack stack = p.getItemBySlot(slot);
+        boolean broke = false;
+        if (!p.hasInfiniteMaterials()) {
+            if (stack.getDamageValue() + 1 >= stack.getMaxDamage()) {
+                // 普通の壊れ方だと欠片の粒が飛ぶので、自分で消して崩れる演出を出す
+                stack.shrink(1);
+                broke = true;
+            } else {
+                stack.setDamageValue(stack.getDamageValue() + 1);
+            }
+        }
+        // 弾の跡や銃の動きは、見る人それぞれの画面で描く(銃とずれないように)
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new Net.Shot(p.getId(), gun.ordinal(), left, broke,
+                ends.stream().map(Vec3::toVector3f).toList()));
+        if (broke) {
+            Vec3 flat = look.multiply(1, 0, 1);
+            BloodForge.splash(p, p.position().add(flat.lengthSqr() < 0.001 ? Vec3.ZERO : flat.normalize().scale(0.6)), 5, 0.35, 0.55);
+            Arts.sound(level, muzzle, SoundEvents.GLASS_BREAK, 0.9F, 0.7F);
+            Arts.sound(level, muzzle, SoundEvents.SLIME_BLOCK_BREAK, 1.3F, 0.7F);
+            p.displayClientMessage(Component.literal("銃が血に戻った").withStyle(style -> style.withColor(0xFF6070)), true);
+        }
     }
 
     /** 目の高さの少し下から上に当たったら頭。小さい相手は頭の幅も小さくする */

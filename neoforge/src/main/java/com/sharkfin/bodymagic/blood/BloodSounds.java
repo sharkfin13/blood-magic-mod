@@ -73,6 +73,10 @@ public final class BloodSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> HAIR_BLOCK = add("hair_block");
     public static final DeferredHolder<SoundEvent, SoundEvent> HAIR_SNAP = add("hair_snap");
     public static final DeferredHolder<SoundEvent, SoundEvent> HAIR_SWITCH = add("hair_switch");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_CLAP = add("voice_clap");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_SNAP = add("voice_snap");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_ECHO = add("voice_echo");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_SHOUT = add("voice_shout");
 
     private static DeferredHolder<SoundEvent, SoundEvent> add(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(

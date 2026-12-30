@@ -1,6 +1,8 @@
 # 体の魔法MOD コードの地図
 
-髪魔法(Magic.HAIR)は J/hair/HairArt.java に全部ある(縛る V・鞭 しゃがみ+V・針 Z・盾 X、髪ゲージ、火に弱い)。見た目は BloodRegistry の hair_*(tools/blood_nf.py)、音は sound_nf.py の hair_*、画面は BodyMagicClient.hairGauge と MagicHud。次は音・目・水魔法を1つずつ作る予定。
+髪魔法(Magic.HAIR)は J/hair/HairArt.java に全部ある(縛る V・鞭 しゃがみ+V・針 Z・盾 X、髪ゲージ、火に弱い)。見た目は BloodRegistry の hair_*(tools/blood_nf.py)、音は sound_nf.py の hair_*、画面は BodyMagicClient.hairGauge と MagicHud。
+
+音魔法(Magic.VOICE)は J/voice/VoiceArt.java(手拍子 V・大声 しゃがみ+V・指鳴らし Z・舌打ち X、喉ゲージと手のしびれ)。次は目・水魔法を1つずつ作る予定。
 
 コードを直す前にまずこれを読む。直したら、ここの該当する行も一緒に直す。
 

@@ -149,6 +149,32 @@ public final class BodyMagicClient {
         g.drawCenteredString(mc.font, String.valueOf(hair), x + 4, top - 11, 0xD8A860);
     }
 
+    /** 喉の残りと状態(1: 声がかれた、2: 手がしびれた) */
+    static int throat = 100;
+    static int voiceState;
+
+    public static void voice(int value, int flags) {
+        throat = value;
+        voiceState = flags;
+    }
+
+    /** 音魔法の時のゲージ。青緑の目盛りが喉の残り */
+    private static void throatGauge(GuiGraphics g, Minecraft mc) {
+        if (mc.player.isSpectator()) return;
+        int x = g.guiWidth() / 2 - 91 - 44;
+        int bottom = g.guiHeight() - 3;
+        int top = bottom - 42;
+        boolean hoarse = (voiceState & 1) != 0;
+        g.fill(x - 1, top - 1, x + 9, bottom + 1, 0xFF000000);
+        g.fill(x, top, x + 8, bottom, 0xFF14282C);
+        int fill = Math.round((bottom - top) * throat / 100F);
+        for (int y = bottom - 1; y >= bottom - fill; y--) {
+            if ((bottom - y) % 3 != 0) g.fill(x, y, x + 8, y + 1, hoarse ? 0xFF7A8A8C : 0xFF46C8BC);
+        }
+        g.drawCenteredString(mc.font, String.valueOf(throat), x + 4, top - 11, hoarse ? 0x8A9A9C : 0x60E0D0);
+        if (hoarse) g.drawCenteredString(mc.font, "かれた声", x + 4, top - 22, 0xFF9060);
+    }
+
     /** 影魔法の時のゲージ。紫が使える分、薄い灰色が貸している分、赤い線がちぎれた分、黄色が明るくて使えない分 */
     private static void shadowGauge(GuiGraphics g, Minecraft mc) {
         if (mc.player.isSpectator()) return;
@@ -295,6 +321,7 @@ public final class BodyMagicClient {
         if (magic == Magic.SHADOW && shadow.held() >= 100) MagicHud.depth(g);
         if (magic == Magic.SHADOW) shadowGauge(g, mc);
         else if (magic == Magic.HAIR) hairGauge(g, mc);
+        else if (magic == Magic.VOICE) throatGauge(g, mc);
         else gauge(g, mc);
         MagicHud.draw(g, mc);
         MagicHud.banner(g, mc);

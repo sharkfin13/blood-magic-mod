@@ -1,0 +1,41 @@
+name: sfx
+on:
+  push:
+    branches: [sfx-work]
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the CC0 firearm library
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg p7zip-full
+          page=https://opengameart.org/content/the-free-firearm-sound-library
+          url=$(curl -sfL "$page" | grep -oE 'https?://[^"]+Prepared[^"]+\.7z' | head -n 1)
+          echo "url: $url"
+          test -n "$url"
+          curl -sfL -o /tmp/lib.7z "$url"
+          ls -l /tmp/lib.7z
+          7z x -y -o/tmp/lib /tmp/lib.7z > /dev/null
+      - name: Convert and save to the sfx-lib branch
+        run: |
+          mkdir -p /tmp/out
+          find /tmp/lib -type f -iname '*.wav' | sort | while read -r f; do
+            rel=${f#/tmp/lib/}
+            mkdir -p "/tmp/out/$(dirname "$rel")"
+            ffmpeg -v error -nostdin -i "$f" -ac 1 -ar 44100 -c:a libvorbis -q:a 5 "/tmp/out/${rel%.*}.ogg"
+          done
+          (cd /tmp/lib && find . -type f -printf '%s %p\n' | sort -k2) > /tmp/out/list.txt
+          du -sh /tmp/out
+          git config user.name ci
+          git config user.email ci@example.com
+          git checkout -f --orphan sfx-lib
+          git rm -rf --cached . -q
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -r /tmp/out/. .
+          git add -A
+          git commit -qm "CC0: The Free Firearm Sound Library (mono ogg)"
+          git push -f origin sfx-lib

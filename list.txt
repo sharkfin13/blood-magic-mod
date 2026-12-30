@@ -1,0 +1,81 @@
+6148 ./Prepared SFX Library/.DS_Store
+6148 ./Prepared SFX Library/1911/.DS_Store
+5726642 ./Prepared SFX Library/1911/A_34P.wav
+5489450 ./Prepared SFX Library/1911/A_42P.wav
+6148 ./Prepared SFX Library/1917/.DS_Store
+5669872 ./Prepared SFX Library/1917/B_16P.wav
+6646024 ./Prepared SFX Library/1917/B_24P.wav
+6148 ./Prepared SFX Library/AK-47/.DS_Store
+5729424 ./Prepared SFX Library/AK-47/C_27P.wav
+7188780 ./Prepared SFX Library/AK-47/C_28P.wav
+4993166 ./Prepared SFX Library/AK-47/C_29P.wav
+5059512 ./Prepared SFX Library/AK-47/C_31P.wav
+16936330 ./Prepared SFX Library/AK-47/C_34P.wav
+7082390 ./Prepared SFX Library/AK-47/C_36P.wav
+6148 ./Prepared SFX Library/AR-15/.DS_Store
+3739958 ./Prepared SFX Library/AR-15/D_24P.wav
+5889684 ./Prepared SFX Library/AR-15/D_32P.wav
+6148 ./Prepared SFX Library/Arisaka/.DS_Store
+4846058 ./Prepared SFX Library/Arisaka/E_18P.wav
+3862686 ./Prepared SFX Library/Arisaka/E_25P.wav
+6148 ./Prepared SFX Library/Bersa/.DS_Store
+4824608 ./Prepared SFX Library/Bersa/F_41P.wav
+4357762 ./Prepared SFX Library/Bersa/F_47P.wav
+6148 ./Prepared SFX Library/CD/.DS_Store
+4358492 ./Prepared SFX Library/CD/H_16P.wav
+3473324 ./Prepared SFX Library/CD/H_21P.wav
+6148 ./Prepared SFX Library/Carl Gustav M45/.DS_Store
+5109268 ./Prepared SFX Library/Carl Gustav M45/G_20P.wav
+5150622 ./Prepared SFX Library/Carl Gustav M45/G_22P.wav
+2688076 ./Prepared SFX Library/Carl Gustav M45/G_24P.wav
+5294180 ./Prepared SFX Library/Carl Gustav M45/G_31P.wav
+6773400 ./Prepared SFX Library/Carl Gustav M45/G_33P.wav
+5233972 ./Prepared SFX Library/Carl Gustav M45/G_35P.wav
+6148 ./Prepared SFX Library/Marlin 336/.DS_Store
+6427510 ./Prepared SFX Library/Marlin 336/I_17P.wav
+7031522 ./Prepared SFX Library/Marlin 336/I_22P.wav
+6148 ./Prepared SFX Library/Model 12/.DS_Store
+5910056 ./Prepared SFX Library/Model 12/K_17P.wav
+6141774 ./Prepared SFX Library/Model 12/K_22P.wav
+6148 ./Prepared SFX Library/Model 1894/.DS_Store
+4560614 ./Prepared SFX Library/Model 1894/L_17P.wav
+4051538 ./Prepared SFX Library/Model 1894/L_23P.wav
+6148 ./Prepared SFX Library/Mosin Nagant/.DS_Store
+9864044 ./Prepared SFX Library/Mosin Nagant/M_21P.wav
+8863514 ./Prepared SFX Library/Mosin Nagant/M_26P.wav
+6148 ./Prepared SFX Library/Mossberg/.DS_Store
+6606084 ./Prepared SFX Library/Mossberg/N_26P.wav
+4940968 ./Prepared SFX Library/Mossberg/N_30P.wav
+6148 ./Prepared SFX Library/Nova/.DS_Store
+3799488 ./Prepared SFX Library/Nova/O_17P.wav
+3931936 ./Prepared SFX Library/Nova/O_21P.wav
+6148 ./Prepared SFX Library/PPSh/.DS_Store
+9428556 ./Prepared SFX Library/PPSh/P_16P.wav
+17208014 ./Prepared SFX Library/PPSh/P_18P.wav
+3125496 ./Prepared SFX Library/PPSh/P_22P.wav
+10529940 ./Prepared SFX Library/PPSh/P_30P.wav
+5214642 ./Prepared SFX Library/PPSh/P_32P.wav
+3337548 ./Prepared SFX Library/PPSh/P_34P.wav
+8802 ./Prepared SFX Library/Prepared Master Sheet.csv
+6148 ./Prepared SFX Library/Ruger Mark III/.DS_Store
+4417884 ./Prepared SFX Library/Ruger Mark III/R_30P.wav
+4402428 ./Prepared SFX Library/Ruger Mark III/R_35P.wav
+6148 ./Prepared SFX Library/Ruger Single Six/.DS_Store
+4909674 ./Prepared SFX Library/Ruger Single Six/S_11P.wav
+5413954 ./Prepared SFX Library/Ruger Single Six/S_14P.wav
+6148 ./Prepared SFX Library/SKS/.DS_Store
+12482484 ./Prepared SFX Library/SKS/U_14P.wav
+10185038 ./Prepared SFX Library/SKS/U_19P.wav
+6148 ./Prepared SFX Library/Savage 10 .300 Blackout/.DS_Store
+4399758 ./Prepared SFX Library/Savage 10 .300 Blackout/T_17P.wav
+4153180 ./Prepared SFX Library/Savage 10 .300 Blackout/T_27P.wav
+6148 ./Prepared SFX Library/Smith & Wesson 642/.DS_Store
+5462498 ./Prepared SFX Library/Smith & Wesson 642/V_22P.wav
+6034334 ./Prepared SFX Library/Smith & Wesson 642/V_27P.wav
+6148 ./Prepared SFX Library/Tikka/.DS_Store
+5345648 ./Prepared SFX Library/Tikka/W_24P.wav
+5593406 ./Prepared SFX Library/Tikka/W_29P.wav
+6148 ./Prepared SFX Library/Walther PPQ/.DS_Store
+5461338 ./Prepared SFX Library/Walther PPQ/X_31P.wav
+9069762 ./Prepared SFX Library/Walther PPQ/X_39P.wav
+46 ./Prepared SFX Library/desktop.ini

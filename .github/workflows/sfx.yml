@@ -10,32 +10,33 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Download the CC0 firearm library
+      - name: Download the CC0 packs and save to the sfx-misc branch
         run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg p7zip-full
-          page=https://opengameart.org/content/the-free-firearm-sound-library
-          url=$(curl -sfL "$page" | grep -oE 'https?://[^"]+Prepared[^"]+\.7z' | head -n 1)
-          echo "url: $url"
-          test -n "$url"
-          curl -sfL -o /tmp/lib.7z "$url"
-          ls -l /tmp/lib.7z
-          7z x -y -o/tmp/lib /tmp/lib.7z > /dev/null
-      - name: Convert and save to the sfx-lib branch
-        run: |
+          get() {
+            url=$(curl -sfL "https://opengameart.org/$1" | grep -oE "https?://[^\"]+$2" | head -n 1)
+            echo "url: $url"
+            test -n "$url"
+            curl -sfL -o "/tmp/$2" "$url"
+            ls -l "/tmp/$2"
+            7z x -y -o"/tmp/lib/$3" "/tmp/$2" > /dev/null
+          }
+          get content/80-cc0-rpg-sfx 80-CC0-RPG-SFX.zip rpg
+          get content/40-cc0-water-splash-slime-sfx water-splash-slime-sfx.zip slime
+          get node/2547 independent_nu_ljudbank-wet_squish_slurp_impacts.7z squish
           mkdir -p /tmp/out
-          find /tmp/lib -type f -iname '*.wav' | sort | while read -r f; do
+          find /tmp/lib -type f \( -iname '*.wav' -o -iname '*.ogg' -o -iname '*.mp3' -o -iname '*.flac' \) | sort | while read -r f; do
             rel=${f#/tmp/lib/}
             mkdir -p "/tmp/out/$(dirname "$rel")"
             ffmpeg -v error -nostdin -i "$f" -ac 1 -ar 44100 -c:a libvorbis -q:a 5 "/tmp/out/${rel%.*}.ogg"
           done
           (cd /tmp/lib && find . -type f -printf '%s %p\n' | sort -k2) > /tmp/out/list.txt
-          du -sh /tmp/out
           git config user.name ci
           git config user.email ci@example.com
-          git checkout -f --orphan sfx-lib
+          git checkout -f --orphan sfx-misc
           git rm -rf --cached . -q
           find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
           cp -r /tmp/out/. .
           git add -A
-          git commit -qm "CC0: The Free Firearm Sound Library (mono ogg)"
-          git push -f origin sfx-lib
+          git commit -qm "CC0: rubberduck / independent.nu (mono ogg)"
+          git push -f origin sfx-misc

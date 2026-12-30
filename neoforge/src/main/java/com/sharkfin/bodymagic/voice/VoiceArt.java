@@ -274,52 +274,54 @@ public final class VoiceArt {
         if (b != null) b.clear();
     }
 
-    /** centerを中心に、axisを向いた輪。from〜toは一周を1とした範囲 */
+    /** centerを中心に、axisを向いた波打つ輪。gaps個の切れ目を入れて、固い輪ではなく音の波に見せる */
     private static void ring(BloodShapes s, ServerLevel level, Vec3 center, Vec3 axis, double radius, double width,
-                             double from, double to, int pieces) {
+                             int gaps, int pieces, double phase) {
         Vec3 x = axis.cross(new Vec3(0, 1, 0));
         x = x.lengthSqr() < 1.0E-6 ? new Vec3(1, 0, 0) : x.normalize();
         Vec3 y = x.cross(axis).normalize();
         Vec3 last = null;
         for (int i = 0; i <= pieces; i++) {
-            double a = Math.PI * 2 * (from + (to - from) * i / pieces);
-            Vec3 at = center.add(x.scale(Math.cos(a) * radius)).add(y.scale(Math.sin(a) * radius));
-            if (last != null) s.seg(level, last, at, width, BloodRegistry.WAVE.get());
+            double turn = i / (double) pieces;
+            double a = Math.PI * 2 * turn;
+            double r = radius * (1 + 0.07 * Math.sin(a * 14 + phase));
+            Vec3 at = center.add(x.scale(Math.cos(a) * r)).add(y.scale(Math.sin(a) * r));
+            // 切れ目の所は線を引かない
+            if (last != null && (turn * gaps) % 1 < 0.78) s.seg(level, last, at, width, BloodRegistry.WAVE.get());
             last = at;
         }
     }
 
     /** falseになったら消える */
     private static boolean draw(ServerLevel level, Wave w) {
-        int life = w.kind == 0 ? 9 : w.kind == 1 ? 10 : w.kind == 2 ? 7 : 16;
+        int life = w.kind == 0 ? 9 : w.kind == 1 ? 10 : w.kind == 2 ? 8 : 18;
         if (++w.age > life) return false;
         double k = w.age / (double) life;
         double thin = 1 - 0.7 * k;
+        double phase = w.age * 1.3;
         BloodShapes s = w.shapes;
         s.begin();
         if (w.kind == 0) {
-            // 前へ進みながら大きくなる輪を3つ
+            // 前へ進みながら大きくなる波を3つ
             for (int i = 0; i < 3; i++) {
-                double far = 1.0 + 5.5 * k - i * 0.9;
-                if (far < 0.8) continue;
-                ring(s, level, w.at.add(w.way.scale(far)), w.way, 0.25 + far * 0.3, 0.07 * thin, 0, 1, 20);
+                double far = 1.2 + 5.3 * k - i * 0.8;
+                if (far < 0.9) continue;
+                ring(s, level, w.at.add(w.way.scale(far)), w.way, 0.2 + far * 0.28, 0.035 * thin, 4, 40, phase + i);
             }
         } else if (w.kind == 1) {
-            // 足元と腰の高さに広がる輪と、縦の輪
-            double r = 0.8 + 5.2 * k;
-            ring(s, level, w.at, new Vec3(0, 1, 0), r, 0.16 * thin, 0, 1, 32);
-            ring(s, level, w.at.add(0, -0.85, 0), new Vec3(0, 1, 0), r * 0.82, 0.1 * thin, 0, 1, 28);
-            for (int i = 0; i < 4; i++) {
-                double a = i * Math.PI / 4;
-                ring(s, level, w.at, new Vec3(Math.cos(a), 0, Math.sin(a)), r * 0.9, 0.05 * thin, -0.02, 0.52, 14);
+            // 口元の高さから、まわりへ3段の波
+            for (int i = 0; i < 3; i++) {
+                double r = 0.8 + 5.4 * k - i * 0.7;
+                if (r < 0.6) continue;
+                ring(s, level, w.at.add(0, 0.45 - i * 0.55, 0), new Vec3(0, 1, 0), r, 0.06 * thin, 8, 64, phase + i * 2);
             }
         } else if (w.kind == 2) {
-            ring(s, level, w.at, w.way, 0.15 + 0.9 * k, 0.07 * thin, 0, 1, 16);
-            ring(s, level, w.at, w.way, 0.08 + 0.5 * k, 0.05 * thin, 0, 1, 12);
+            ring(s, level, w.at, w.way, 0.25 + 1.0 * k, 0.04 * thin, 3, 24, phase);
+            ring(s, level, w.at, w.way, 0.12 + 0.55 * k, 0.03 * thin, 3, 20, -phase);
         } else {
-            for (int i = 0; i < 2; i++) {
-                double r = 1 + 11 * k - i * 1.8;
-                if (r > 0.5) ring(s, level, w.at, new Vec3(0, 1, 0), r, 0.09 * thin, 0, 1, 40);
+            for (int i = 0; i < 3; i++) {
+                double r = 1.2 + 10 * k - i * 1.5;
+                if (r > 0.5) ring(s, level, w.at.add(0, 0.1, 0), new Vec3(0, 1, 0), r, 0.06 * thin, 12, 72, phase);
             }
         }
         s.end();

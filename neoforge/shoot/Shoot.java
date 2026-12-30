@@ -74,7 +74,7 @@ public class Shoot {
         if (mc.player == null || mc.level == null || mc.screen != null) return;
         t++;
         // 今回は壁と纏いの確認だけ撮る
-        if (t == 61) t = 14000;
+        if (t == 61) t = 14700;
         hair(mc);
         // 新しい型: 銃・爆・喰い
         if (t == 13005) {
@@ -893,6 +893,7 @@ public class Shoot {
 
     /** 髪魔法: 縛る・針・盾・鞭 */
     private static void hair(Minecraft mc) {
+        int t = Shoot.t - 700;
         if (t == 14005) {
             command(mc, "time set day");
             command(mc, "gamerule doDaylightCycle false");
@@ -925,8 +926,14 @@ public class Shoot {
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             weapon(mc);
         }
+        if (t == 14080) command(mc, "summon minecraft:armor_stand 8 -60.3 3 {Invisible:1b,Marker:1b,NoGravity:1b,Rotation:[90f,8f]}");
+        if (t == 14086) watch(mc);
         if (t == 14090) key(mc, "key.bodymagic.trap");
-        if (t == 14092) shot(mc, "hair_needle");
+        if (t == 14092 || t == 14094) shot(mc, "hair_needle_" + t);
+        if (t == 14098) {
+            mc.setCameraEntity(mc.player);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        }
         if (t == 14110) {
             report(mc, "hair_needle");
             key(mc, "key.bodymagic.detonate");

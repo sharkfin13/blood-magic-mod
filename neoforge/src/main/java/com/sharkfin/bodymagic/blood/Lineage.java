@@ -3,7 +3,6 @@ package com.sharkfin.bodymagic.blood;
 import com.sharkfin.bodymagic.Net;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -44,7 +43,7 @@ public final class Lineage {
         Mastery.data(p).putBoolean("changing", next % 2 == 1);
         Mastery.data(p).putBoolean("second", next >= 2);
         say(p, new String[]{"硬血・刃に切り替えた", "変血・温度に切り替えた", "硬血・銃に切り替えた", "変血・爆に切り替えた"}[next]);
-        p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.HONEY_BLOCK_SLIDE, SoundSource.PLAYERS, 1, 0.6F);
+        p.level().playSound(null, p.getX(), p.getY(), p.getZ(), BloodSounds.BLOOD_SWITCH.get(), SoundSource.PLAYERS, 1, 1.0F);
         sync(p);
     }
 
@@ -58,7 +57,7 @@ public final class Lineage {
         Mastery.data(p).putBoolean("cold", next);
         say(p, next ? "温度: 冷(固めて鈍らせる)" : "温度: 熱(沸かしてやけどさせる)");
         p.level().playSound(null, p.getX(), p.getY(), p.getZ(),
-                next ? SoundEvents.PLAYER_HURT_FREEZE : SoundEvents.LAVA_POP, SoundSource.PLAYERS, 1, 1);
+                next ? BloodSounds.SWITCH_COLD.get() : BloodSounds.SWITCH_HEAT.get(), SoundSource.PLAYERS, 1, 1);
         sync(p);
     }
 }

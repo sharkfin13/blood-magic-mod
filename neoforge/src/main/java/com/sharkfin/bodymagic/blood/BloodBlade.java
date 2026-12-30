@@ -2,7 +2,6 @@ package com.sharkfin.bodymagic.blood;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
@@ -45,7 +44,7 @@ public class BloodBlade extends SwordItem {
             var level = p.serverLevel();
             var hand = p.position().add(0, p.getBbHeight() * 0.6, 0).add(p.getLookAngle().scale(0.6));
             level.sendParticles(BloodRegistry.DROP.get(), hand.x, hand.y, hand.z, 40, 0.35, 0.35, 0.35, 0);
-            level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.2F, 0.7F);
+            level.playSound(null, p.getX(), p.getY(), p.getZ(), BloodSounds.BLADE_BREAK.get(), SoundSource.PLAYERS, 1.2F, 1.0F);
             p.displayClientMessage(Component.literal(blade.label + "が砕けた").withStyle(style -> style.withColor(0xFF6070)), true);
         }
         return amount;

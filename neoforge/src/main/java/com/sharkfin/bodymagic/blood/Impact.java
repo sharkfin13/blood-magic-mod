@@ -2,7 +2,6 @@ package com.sharkfin.bodymagic.blood;
 
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -76,8 +75,7 @@ public final class Impact {
     }
 
     private static void sound(ServerLevel level, Vec3 center) {
-        level.playSound(null, center.x, center.y, center.z, SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 0.8F, 0.6F);
-        level.playSound(null, center.x, center.y, center.z, SoundEvents.SLIME_BLOCK_BREAK, SoundSource.PLAYERS, 0.9F, 0.6F);
+        level.playSound(null, center.x, center.y, center.z, BloodSounds.BLOOD_HIT.get(), SoundSource.PLAYERS, 0.8F, 1.0F);
     }
 
     public static void register() {

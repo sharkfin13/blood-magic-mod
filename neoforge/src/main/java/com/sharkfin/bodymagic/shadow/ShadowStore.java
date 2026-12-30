@@ -1,5 +1,6 @@
 package com.sharkfin.bodymagic.shadow;
 
+import com.sharkfin.bodymagic.blood.BloodSounds;
 import com.sharkfin.bodymagic.BodyMagic;
 import com.sharkfin.bodymagic.Net;
 import com.sharkfin.bodymagic.blood.Blade;
@@ -8,7 +9,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
@@ -63,7 +63,7 @@ public final class ShadowStore {
         save(p, items);
         sync(p, items);
         ShadowShards.burst(p.serverLevel(), p.position().add(0, 0.9, 0), 12);
-        p.serverLevel().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.SCULK_BLOCK_PLACE, SoundSource.PLAYERS, 1.2F, 1.3F);
+        p.serverLevel().playSound(null, p.getX(), p.getY(), p.getZ(), BloodSounds.SHADOW_STORE.get(), SoundSource.PLAYERS, 1.2F, 1.0F);
     }
 
     static int style(ServerPlayer p) {

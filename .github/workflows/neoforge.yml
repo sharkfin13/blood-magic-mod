@@ -15,6 +15,11 @@ jobs:
         with:
           ref: sfx-lib
           path: sfxlib
+      - name: Get the CC0 effect samples
+        uses: actions/checkout@v4
+        with:
+          ref: sfx-misc
+          path: sfxmisc
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

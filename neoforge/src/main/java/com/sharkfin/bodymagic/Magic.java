@@ -1,12 +1,12 @@
 package com.sharkfin.bodymagic;
 
+import com.sharkfin.bodymagic.blood.BloodSounds;
 import com.sharkfin.bodymagic.blood.Lineage;
 import com.sharkfin.bodymagic.shadow.ShadowArt;
 import com.sharkfin.bodymagic.shadow.ShadowStyle;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.NeoForge;
@@ -33,7 +33,7 @@ public final class Magic {
         p.displayClientMessage(Component.literal(next == SHADOW ? "影魔法に切り替えた" : "血魔法に切り替えた")
                 .withStyle(style -> style.withColor(next == SHADOW ? 0xB490F0 : 0xFF6070)), true);
         p.level().playSound(null, p.getX(), p.getY(), p.getZ(),
-                next == SHADOW ? SoundEvents.SCULK_CLICKING : SoundEvents.HONEY_BLOCK_SLIDE, SoundSource.PLAYERS, 1, 0.8F);
+                next == SHADOW ? BloodSounds.SHADOW_CHANGE.get() : BloodSounds.BLOOD_SWITCH.get(), SoundSource.PLAYERS, 1, 1.0F);
         sync(p);
     }
 

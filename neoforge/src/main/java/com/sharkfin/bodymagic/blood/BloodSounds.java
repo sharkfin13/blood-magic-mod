@@ -30,6 +30,41 @@ public final class BloodSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> FORGE_HARDEN = add("forge_harden");
     public static final DeferredHolder<SoundEvent, SoundEvent> GUN_BREAK = add("gun_break");
     public static final DeferredHolder<SoundEvent, SoundEvent> HEADSHOT = add("headshot");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLADE_BITE = add("blade_bite");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLADE_FLOW = add("blade_flow");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLADE_GATHER = add("blade_gather");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLADE_ERUPT = add("blade_erupt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLADE_HARDEN = add("blade_harden");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLADE_FINISH = add("blade_finish");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLADE_BREAK = add("blade_break");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLOOD_HIT = add("blood_hit");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLOOD_BURST = add("blood_burst");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLOOD_SPLASH = add("blood_splash");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLOOD_SHOOT = add("blood_shoot");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLOOD_PLACE = add("blood_place");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLOOD_EXPLODE = add("blood_explode");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLOOD_SWITCH = add("blood_switch");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BOTTLE_FILL = add("bottle_fill");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HEAT_SHOOT = add("heat_shoot");
+    public static final DeferredHolder<SoundEvent, SoundEvent> COLD_SHOOT = add("cold_shoot");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BOIL = add("boil");
+    public static final DeferredHolder<SoundEvent, SoundEvent> FROST_SHATTER = add("frost_shatter");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWITCH_COLD = add("switch_cold");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWITCH_HEAT = add("switch_heat");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHADOW_RISE = add("shadow_rise");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHADOW_STAB = add("shadow_stab");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHADOW_GROWL = add("shadow_growl");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHADOW_BITE = add("shadow_bite");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHADOW_SWALLOW = add("shadow_swallow");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHADOW_HIT = add("shadow_hit");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHADOW_SMASH = add("shadow_smash");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHADOW_STEP = add("shadow_step");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHADOW_SWING = add("shadow_swing");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHADOW_BREAK = add("shadow_break");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHADOW_BIND = add("shadow_bind");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHADOW_BLOOM = add("shadow_bloom");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHADOW_CHANGE = add("shadow_change");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHADOW_STORE = add("shadow_store");
 
     private static DeferredHolder<SoundEvent, SoundEvent> add(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(

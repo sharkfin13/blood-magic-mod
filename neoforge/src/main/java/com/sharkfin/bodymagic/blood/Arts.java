@@ -5,7 +5,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
@@ -122,8 +121,7 @@ public final class Arts {
             Vec3 center = m.victim.position().add(0, m.victim.getBbHeight() * 0.55, 0);
             BURSTS.add(new Burst(m.victim, m.stacks));
             drops(level, center, 10 + m.stacks * 6, 0.35);
-            sound(level, center, SoundEvents.PLAYER_ATTACK_CRIT, 1.2F, 0.5F);
-            sound(level, center, SoundEvents.SLIME_BLOCK_BREAK, 1.2F, 0.6F);
+            sound(level, center, BloodSounds.BLOOD_BURST.get(), 1.2F, 1.0F);
             hurt(p, m.victim, 4.0F * m.stacks);
         }
     }
@@ -183,7 +181,7 @@ public final class Arts {
             ItemStack filled = new ItemStack(BodyMagic.BOTTLE.get());
             if (!inv.add(filled)) p.drop(filled, false);
             p.displayClientMessage(Component.literal("血を瓶にためた").withStyle(style -> style.withColor(0xFF6070)), true);
-            sound(p.serverLevel(), p.position(), SoundEvents.BOTTLE_FILL, 1, 0.7F);
+            sound(p.serverLevel(), p.position(), BloodSounds.BOTTLE_FILL.get(), 1, 1.0F);
             return;
         }
     }

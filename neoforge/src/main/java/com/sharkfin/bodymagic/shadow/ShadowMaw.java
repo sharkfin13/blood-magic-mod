@@ -1,10 +1,10 @@
 package com.sharkfin.bodymagic.shadow;
 
+import com.sharkfin.bodymagic.blood.BloodSounds;
 import com.sharkfin.bodymagic.blood.BloodShapes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -65,7 +65,7 @@ final class ShadowMaw {
             pos = ground(level, p, pos);
             if (prey != null && pos.distanceToSqr(ground(level, p, prey.position())) < 0.8) {
                 bite = 0;
-                sound(level, SoundEvents.WARDEN_TENDRIL_CLICKS, 1.6F, 0.5F);
+                sound(level, BloodSounds.SHADOW_GROWL.get(), 1.6F, 1.0F);
             }
         } else if (++bite == STRIKE) {
             strike(p, level, dark);
@@ -94,8 +94,7 @@ final class ShadowMaw {
     }
 
     private void strike(ServerPlayer p, ServerLevel level, boolean dark) {
-        sound(level, SoundEvents.EVOKER_FANGS_ATTACK, 1.6F, 0.5F);
-        sound(level, SoundEvents.SCULK_SHRIEKER_BREAK, 1.2F, 0.6F);
+        sound(level, BloodSounds.SHADOW_BITE.get(), 1.6F, 1.0F);
         ShadowShards.burst(level, pos.add(0, 0.6, 0), 20);
         if (prey == null || prey.position().distanceToSqr(pos) > 2.5) return;
         boolean whole = prey.getHealth() <= SWALLOW && prey.canChangeDimensions(level, level);
@@ -107,7 +106,7 @@ final class ShadowMaw {
             // 倒れる姿を残さず、影の中に消える
             ShadowShards.burst(level, prey.position().add(0, 0.5, 0), 30);
             prey.discard();
-            sound(level, SoundEvents.GENERIC_EAT, 1.8F, 0.4F);
+            sound(level, BloodSounds.SHADOW_SWALLOW.get(), 1.8F, 1.0F);
         }
     }
 
@@ -116,7 +115,7 @@ final class ShadowMaw {
         for (Projectile shot : level.getEntitiesOfClass(Projectile.class, p.getBoundingBox().inflate(3.5))) {
             if (shot.getOwner() == p || shot.getDeltaMovement().lengthSqr() < 0.09) continue;
             ShadowShards.burst(level, shot.position(), 12);
-            level.playSound(null, shot.getX(), shot.getY(), shot.getZ(), SoundEvents.GENERIC_EAT, SoundSource.PLAYERS, 1.4F, 0.5F);
+            level.playSound(null, shot.getX(), shot.getY(), shot.getZ(), BloodSounds.SHADOW_SWALLOW.get(), SoundSource.PLAYERS, 1.4F, 1.0F);
             shot.discard();
         }
     }

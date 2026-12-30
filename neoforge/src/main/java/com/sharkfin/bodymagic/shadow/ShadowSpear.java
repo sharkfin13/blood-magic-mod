@@ -1,9 +1,9 @@
 package com.sharkfin.bodymagic.shadow;
 
+import com.sharkfin.bodymagic.blood.BloodSounds;
 import com.sharkfin.bodymagic.blood.BloodShapes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -77,7 +77,7 @@ final class ShadowSpear {
     static int cast(ServerPlayer owner, LivingEntity aimed, Vec3 center, boolean dark) {
         ShadowSpear spear = new ShadowSpear(owner, aimed, center, dark);
         LIVE.add(spear);
-        spear.sound(owner.position(), SoundEvents.SCULK_BLOCK_SPREAD, 1.6F, 0.6F);
+        spear.sound(owner.position(), BloodSounds.SHADOW_RISE.get(), 1.6F, 1.0F);
         return spear.life;
     }
 
@@ -125,8 +125,7 @@ final class ShadowSpear {
     }
 
     private void strike() {
-        sound(center, SoundEvents.SCULK_SHRIEKER_BREAK, 1.6F, 0.6F);
-        sound(center, SoundEvents.TRIDENT_HIT, 1.2F, 0.6F);
+        sound(center, BloodSounds.SHADOW_STAB.get(), 1.6F, 1.0F);
         AABB area = new AABB(center, center).inflate(1.8, 2.0, 1.8);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, area)) {
             if (e == owner || !e.isAlive()) continue;

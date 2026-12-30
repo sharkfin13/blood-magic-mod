@@ -69,6 +69,21 @@ public final class GuideScreen extends Screen {
             return;
         }
 
+        if (BodyMagicClient.magic == Magic.HAIR) {
+            int color = 0xD8A860;
+            g.drawString(font, "髪魔法(髪の量が使える分。大技はない)", x, y, color);
+            String[] lines = {
+                    "V: 狙った相手を髪で縛る。もう一度で解く(解けば髪は戻る)",
+                    "縛れるのは6秒。過ぎると髪が切れて戻らない",
+                    "しゃがみ+V: 髪の鞭で前を払う",
+                    "Z: 髪の針を5本飛ばす",
+                    "X: 髪を編んだ盾を出す / 戻す。正面の攻撃を防ぐと髪が減る",
+                    "減った髪は時間で伸びる(盾を出している間は伸びない)",
+                    "弱点は火。燃えると髪が焼けて、縛りも切れる"};
+            for (int i = 0; i < lines.length; i++) g.drawString(font, lines[i], x, y + 15 + i * 12, TEXT);
+            return;
+        }
+
         if (BodyMagicClient.kind >= 2) {
             boolean gun = BodyMagicClient.kind == 2;
             g.drawString(font, gun ? "血魔法・硬血(銃)" : "血魔法・変血(爆)", x, y, BLOOD);

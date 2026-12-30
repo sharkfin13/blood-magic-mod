@@ -58,12 +58,21 @@ public final class MenuScreen extends Screen {
         int right = left + 182;
         boolean shadow = BodyMagicClient.magic == Magic.SHADOW;
         g.fill(left, top, left + 360, top + 224, 0xE8100C16);
-        g.renderOutline(left, top, 360, 224, shadow ? 0xFF5C3496 : 0xFF8A1020);
+        boolean hair = BodyMagicClient.magic == Magic.HAIR;
+        g.renderOutline(left, top, 360, 224, shadow ? 0xFF5C3496 : hair ? 0xFF8A6030 : 0xFF8A1020);
         g.drawCenteredString(font, title, width / 2, top + 7, TEXT);
         g.drawCenteredString(font, "クリックで選ぶ / Esc で閉じる", width / 2, top + 211, DIM);
 
-        tab(g, left + 8, top + 20, "血魔法", !shadow, BLOOD, Net.Choose.MAGIC, Magic.BLOOD, mouseX, mouseY);
-        tab(g, right, top + 20, "影魔法", shadow, SHADOW, Net.Choose.MAGIC, Magic.SHADOW, mouseX, mouseY);
+        small(g, left + 8, top + 20, "血魔法", !shadow && !hair, BLOOD, Magic.BLOOD, mouseX, mouseY);
+        small(g, left + 124, top + 20, "影魔法", shadow, SHADOW, Magic.SHADOW, mouseX, mouseY);
+        small(g, left + 240, top + 20, "髪魔法", hair, 0xD8A860, Magic.HAIR, mouseX, mouseY);
+
+        if (hair) {
+            g.drawString(font, "V: 縛る / しゃがみ+V: 鞭", left + 8, top + 52, TEXT);
+            g.drawString(font, "Z: 髪の針 / X: 髪の盾", left + 8, top + 66, TEXT);
+            g.drawString(font, "髪は使うと減り、時間で伸びる。火に弱い", left + 8, top + 84, DIM);
+            return;
+        }
 
         if (shadow) {
             // 左の列が外影、右の列が内影
@@ -131,7 +140,13 @@ public final class MenuScreen extends Screen {
         }
     }
 
-    /** 横に2つ並ぶ、魔法と系統の切り替え */
+    /** 横に3つ並ぶ、魔法の切り替え */
+    private void small(GuiGraphics g, int x, int y, String text, boolean now, int color, int magic, int mx, int my) {
+        card(g, x, y, 112, 18, now, color, Net.Choose.MAGIC, magic, mx, my);
+        g.drawCenteredString(font, text, x + 56, y + 5, now ? color : DIM);
+    }
+
+    /** 横に2つ並ぶ、系統の切り替え */
     private void tab(GuiGraphics g, int x, int y, String text, boolean now, int color, int what, int value, int mx, int my) {
         card(g, x, y, 170, 18, now, color, what, value, mx, my);
         g.drawCenteredString(font, text, x + 85, y + 5, now ? color : DIM);

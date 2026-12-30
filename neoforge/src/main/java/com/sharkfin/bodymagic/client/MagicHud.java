@@ -18,6 +18,7 @@ import net.minecraft.world.phys.Vec3;
 final class MagicHud {
     private static final int BLOOD_COLOR = 0xFF6070;
     private static final int SHADOW_COLOR = 0xB490F0;
+    private static final int HAIR_COLOR = 0xD8A860;
     private static final int OFF_COLOR = 0x6A6672;
 
     /** 切り替えた時の文字を出し終わる時間(ミリ秒) */
@@ -77,6 +78,15 @@ final class MagicHud {
             stored(g, mc);
             if (wearing) g.drawCenteredString(mc.font, "影纏い中", g.guiWidth() / 2, g.guiHeight() - 59, SHADOW_COLOR);
             if (style == ShadowStyle.BIND) target(g, mc, dark, binds, s.free());
+        } else if (BodyMagicClient.magic == Magic.HAIR) {
+            int hair = BodyMagicClient.hair;
+            boolean bound = (BodyMagicClient.hairOut & 1) != 0;
+            boolean guard = (BodyMagicClient.hairOut & 2) != 0;
+            status(g, mc, -10, "鞭 しゃがみ+" + key(BodyMagicClient.WEAPON) + "  ", creative || hair >= 8 ? HAIR_COLOR : OFF_COLOR);
+            status(g, mc, 0, "髪魔法  ", HAIR_COLOR);
+            line(g, mc, 1, BodyMagicClient.WEAPON, bound ? "解く" : "縛る", creative || bound || hair >= 20, HAIR_COLOR);
+            line(g, mc, 2, BodyMagicClient.TRAP, "髪の針", creative || hair >= 6, HAIR_COLOR);
+            line(g, mc, 3, BodyMagicClient.DETONATE, guard ? "盾を戻す" : "髪の盾", creative || guard || hair >= 10, HAIR_COLOR);
         } else {
             var a = BodyMagicClient.arsenal;
             Blade blade = Blade.values()[Math.floorMod(a.selected(), Blade.values().length)];
@@ -180,17 +190,19 @@ final class MagicHud {
         long left = bannerUntil - System.currentTimeMillis();
         if (left <= 0) return;
         boolean shadow = bannerMagic == Magic.SHADOW;
+        boolean hair = bannerMagic == Magic.HAIR;
         int alpha = (int) Math.min(255, left / 2);
         if (alpha < 8) return;
         int cx = g.guiWidth() / 2;
         int y = g.guiHeight() / 4;
-        int line = shadow ? 0x9A70E0 : 0xD8283C;
+        int line = shadow ? 0x9A70E0 : hair ? 0xA87444 : 0xD8283C;
         int width = (int) Math.min(70, (1400 - left) / 3);
         g.fill(cx - width, y + 20, cx + width, y + 21, alpha << 24 | line);
         g.pose().pushPose();
         g.pose().translate(cx, y, 0);
         g.pose().scale(2, 2, 1);
-        g.drawCenteredString(mc.font, shadow ? "影魔法" : "血魔法", 0, 0, alpha << 24 | (shadow ? SHADOW_COLOR : BLOOD_COLOR));
+        g.drawCenteredString(mc.font, shadow ? "影魔法" : hair ? "髪魔法" : "血魔法", 0, 0,
+                alpha << 24 | (shadow ? SHADOW_COLOR : hair ? HAIR_COLOR : BLOOD_COLOR));
         g.pose().popPose();
     }
 

@@ -997,26 +997,34 @@ public class Shoot {
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
         }
         if (t == 15150) weapon(mc);
-        if (t == 15153) shot(mc, "voice_clap_back");
+        if (t == 15153 || t == 15156) shot(mc, "voice_clap_back_" + t);
         if (t == 15170) key(mc, "key.bodymagic.trap");
-        if (t == 15172) shot(mc, "voice_snap");
+        if (t == 15173 || t == 15175) shot(mc, "voice_snap_" + t);
         if (t == 15180) {
             report(mc, "voice_snap");
             KeyMapping.set(mc.options.keyShift.getKey(), true);
         }
         if (t == 15184) weapon(mc);
-        if (t == 15187 || t == 15190) shot(mc, "voice_shout_" + t);
+        if (t == 15188 || t == 15191) shot(mc, "voice_shout_" + t);
         if (t == 15200) {
             KeyMapping.set(mc.options.keyShift.getKey(), false);
             report(mc, "voice_shout");
         }
-        if (t == 15210) key(mc, "key.bodymagic.detonate");
-        if (t == 15217) shot(mc, "voice_echo");
-        if (t == 15240) {
-            report(mc, "voice_echo");
+        if (t == 15232) key(mc, "key.bodymagic.detonate");
+        if (t == 15237 || t == 15242) shot(mc, "voice_echo_" + t);
+        // 手拍子を続けて、手がしびれるか
+        if (t >= 15260 && t <= 15320 && (t - 15260) % 13 == 0) weapon(mc);
+        if (t == 15326) {
+            shot(mc, "voice_numb");
+            report(mc, "voice_numb");
+        }
+        // 舌打ちを続けて、声がかれるか
+        if (t >= 15340 && t <= 15520 && (t - 15340) % 24 == 0) key(mc, "key.bodymagic.detonate");
+        if (t == 15530) {
+            shot(mc, "voice_hoarse");
             com.sharkfin.bodymagic.client.BodyMagicClient.openMenu();
         }
-        if (t == 15242) mc.stop();
+        if (t == 15532) mc.stop();
     }
 
     private static void watch(Minecraft mc) {

@@ -59,20 +59,21 @@ public final class MenuScreen extends Screen {
         int right = left + 182;
         boolean shadow = BodyMagicClient.magic == Magic.SHADOW;
         g.fill(left, top, left + 360, top + 224, 0xE8100C16);
-        boolean hair = BodyMagicClient.magic == Magic.HAIR;
-        boolean voice = BodyMagicClient.magic == Magic.VOICE;
-        g.renderOutline(left, top, 360, 224, shadow ? 0xFF5C3496 : hair ? 0xFF8A6030 : voice ? 0xFF1C827C : 0xFF8A1020);
+        int magic = BodyMagicClient.magic;
+        int[] colors = {BLOOD, SHADOW, 0xD8A860, 0x60E0D0, 0xE8C040, 0x60A8FF};
+        int[] edges = {0xFF8A1020, 0xFF5C3496, 0xFF8A6030, 0xFF1C827C, 0xFF806010, 0xFF2050A0};
+        g.renderOutline(left, top, 360, 224, edges[magic]);
         g.drawCenteredString(font, title, width / 2, top + 7, TEXT);
         g.drawCenteredString(font, "クリックで選ぶ / Esc で閉じる", width / 2, top + 211, DIM);
 
-        small(g, left + 8, top + 20, "血魔法", !shadow && !hair && !voice, BLOOD, Magic.BLOOD, mouseX, mouseY);
-        small(g, left + 95, top + 20, "影魔法", shadow, SHADOW, Magic.SHADOW, mouseX, mouseY);
-        small(g, left + 182, top + 20, "髪魔法", hair, 0xD8A860, Magic.HAIR, mouseX, mouseY);
-        small(g, left + 269, top + 20, "音魔法", voice, 0x60E0D0, Magic.VOICE, mouseX, mouseY);
+        String[] names = {"血魔法", "影魔法", "髪魔法", "音魔法", "目魔法", "水魔法"};
+        for (int i = 0; i < names.length; i++) {
+            small(g, left + 8 + i * 58, top + 20, names[i], magic == i, colors[i], i, mouseX, mouseY);
+        }
 
-        if (voice || hair) {
-            Moves.Type[] types = Moves.of(BodyMagicClient.magic);
-            int color = hair ? 0xD8A860 : 0x60E0D0;
+        if (Moves.of(magic) != null) {
+            Moves.Type[] types = Moves.of(magic);
+            int color = colors[magic];
             int form = Math.floorMod(BodyMagicClient.form, 2);
             tab(g, left + 8, top + 44, types[0].name(), form == 0, color, Net.Choose.KIND, 0, mouseX, mouseY);
             tab(g, right, top + 44, types[1].name(), form == 1, color, Net.Choose.KIND, 1, mouseX, mouseY);
@@ -151,10 +152,10 @@ public final class MenuScreen extends Screen {
         }
     }
 
-    /** 横に4つ並ぶ、魔法の切り替え */
+    /** 横に6つ並ぶ、魔法の切り替え */
     private void small(GuiGraphics g, int x, int y, String text, boolean now, int color, int magic, int mx, int my) {
-        card(g, x, y, 83, 18, now, color, Net.Choose.MAGIC, magic, mx, my);
-        g.drawCenteredString(font, text, x + 41, y + 5, now ? color : DIM);
+        card(g, x, y, 55, 18, now, color, Net.Choose.MAGIC, magic, mx, my);
+        g.drawCenteredString(font, text, x + 27, y + 5, now ? color : DIM);
     }
 
     /** 横に2つ並ぶ、系統の切り替え */

@@ -2,6 +2,8 @@ package com.sharkfin.bodymagic.voice;
 
 import com.sharkfin.bodymagic.Magic;
 import com.sharkfin.bodymagic.Net;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.projectile.Projectile;
 import com.sharkfin.bodymagic.blood.Arts;
 import com.sharkfin.bodymagic.blood.BloodRegistry;
 import com.sharkfin.bodymagic.blood.BloodShapes;
@@ -42,7 +44,7 @@ import java.util.UUID;
  */
 public final class VoiceArt {
     public static final int MAX = 100;
-    public static final int SHOUT_COST = 35, ECHO_COST = 10;
+    public static final int SHOUT_COST = 35, ECHO_COST = 10, LULLABY_COST = 25, THROW_COST = 10;
     /** かれた声は、ここまで戻るまで出ない */
     public static final int HOARSE = 30;
     /** 手の疲れがこれに届くとしびれる */
@@ -57,6 +59,12 @@ public final class VoiceArt {
         int wait;
         int hand;
         int numb;
+        /** 声飛ばしで呼び寄せている場所と残り時間 */
+        Vec3 lure;
+        int lured;
+        /** 子守歌で眠たくしている相手と残り時間 */
+        final List<Mob> sleepy = new ArrayList<>();
+        int sleep;
 
         Body(ServerPlayer owner) {
             this.owner = owner;
@@ -65,6 +73,9 @@ public final class VoiceArt {
         void clear() {
             waves.forEach(w -> w.shapes.clear());
             waves.clear();
+            lured = 0;
+            sleepy.clear();
+            sleep = 0;
         }
     }
 
@@ -179,11 +190,89 @@ public final class VoiceArt {
                 == HitResult.Type.MISS;
     }
 
-    /** V: 手拍子。しゃがみながらは大声 */
-    public static void use(ServerPlayer p) {
+    /** slot は 0: V、1: しゃがみ+V、2: Z、3: X */
+    public static void act(ServerPlayer p, int slot) {
         Body b = body(p);
-        if (p.isShiftKeyDown()) shout(p, b);
-        else clap(p, b);
+        if (Magic.type(p, Magic.VOICE) == 0) {
+            if (slot == 0) clap(p, b);
+            else if (slot == 1) stomp(p, b);
+            else if (slot == 2) snap(p, b);
+            else kashiwade(p, b);
+        } else if (slot == 0) shout(p, b);
+        else if (slot == 1) lullaby(p, b);
+        else if (slot == 2) throwVoice(p, b);
+        else echo(p, b);
+    }
+
+    /** 足踏み: 地面に立っている敵を打ち上げる */
+    private static void stomp(ServerPlayer p, Body b) {
+        if (!ready(p, b)) return;
+        if (b.numb > 0) {
+            say(p, "体がしびれている");
+            return;
+        }
+        if (!p.onGround()) {
+            say(p, "地面に足が着いていない");
+            return;
+        }
+        b.wait = 30;
+        tire(p, b, 40);
+        b.waves.add(new Wave(4, p.position().add(0, 0.12, 0), p.getLookAngle()));
+        sound(p.serverLevel(), p.position(), BloodSounds.VOICE_CLAP.get(), 1.8F);
+        for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(5, 1.5, 5))) {
+            if (!Arts.canHit(p, e) || !e.onGround() || e.distanceTo(p) > 5.5) continue;
+            hurt(p, e, 4.0F);
+            e.setDeltaMovement(e.getDeltaMovement().x, 0.75, e.getDeltaMovement().z);
+            e.hurtMarked = true;
+        }
+    }
+
+    /** 柏手: 自分のものではない矢や弾を消す */
+    private static void kashiwade(ServerPlayer p, Body b) {
+        if (!ready(p, b) || !hands(p, b, true)) return;
+        b.wait = 20;
+        tire(p, b, 34);
+        p.swing(InteractionHand.MAIN_HAND, true);
+        p.swing(InteractionHand.OFF_HAND, true);
+        Vec3 middle = p.position().add(0, 1.0, 0);
+        b.waves.add(new Wave(5, middle, p.getLookAngle()));
+        sound(p.serverLevel(), p.getEyePosition(), BloodSounds.VOICE_CLAP.get(), 2.0F);
+        int gone = 0;
+        for (Projectile shot : p.level().getEntitiesOfClass(Projectile.class, p.getBoundingBox().inflate(9))) {
+            if (shot.getOwner() == p) continue;
+            b.waves.add(new Wave(2, shot.position(), p.getLookAngle()));
+            shot.discard();
+            gone++;
+        }
+        if (gone > 0) say(p, gone + "個打ち消した");
+    }
+
+    /** 子守歌: まわりの敵を眠たくする */
+    private static void lullaby(ServerPlayer p, Body b) {
+        if (!ready(p, b) || !throat(p, LULLABY_COST)) return;
+        b.wait = 60;
+        b.waves.add(new Wave(6, p.position().add(0, 1.2, 0), p.getLookAngle()));
+        sound(p.serverLevel(), p.getEyePosition(), BloodSounds.VOICE_ECHO.get(), 1.0F);
+        b.sleepy.clear();
+        b.sleep = 120;
+        for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(8))) {
+            if (!Arts.canHit(p, e) || e.distanceTo(p) > 8) continue;
+            e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 120, 3));
+            e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120, 1));
+            if (e instanceof Mob mob) b.sleepy.add(mob);
+        }
+    }
+
+    /** 声飛ばし: 見た所で声を鳴らす */
+    private static void throwVoice(ServerPlayer p, Body b) {
+        if (!ready(p, b) || !throat(p, THROW_COST)) return;
+        b.wait = 20;
+        Vec3 eye = p.getEyePosition();
+        HitResult hit = p.level().clip(new ClipContext(eye, eye.add(p.getLookAngle().scale(24)),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+        b.lure = hit.getLocation();
+        b.lured = 80;
+        sound(p.serverLevel(), b.lure, BloodSounds.VOICE_SHOUT.get(), 1.2F);
     }
 
     /** 前に衝撃の波を飛ばして押し返す */
@@ -223,9 +312,8 @@ public final class VoiceArt {
         }
     }
 
-    /** Z: 指鳴らし。離れた1人を一瞬止める */
-    public static void snap(ServerPlayer p) {
-        Body b = body(p);
+    /** 指鳴らし: 離れた1人を一瞬止める */
+    private static void snap(ServerPlayer p, Body b) {
         if (!ready(p, b) || !hands(p, b, false)) return;
         Vec3 eye = p.getEyePosition();
         Vec3 end = eye.add(p.getLookAngle().scale(16));
@@ -254,9 +342,8 @@ public final class VoiceArt {
         best.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 25, 6));
     }
 
-    /** X: 舌打ちの響きで、まわりの生き物を光らせて見つける。壁の向こうも分かる */
-    public static void echo(ServerPlayer p) {
-        Body b = body(p);
+    /** 舌打ちの響きで、まわりの生き物を光らせて見つける。壁の向こうも分かる */
+    private static void echo(ServerPlayer p, Body b) {
         if (!ready(p, b) || !throat(p, ECHO_COST)) return;
         b.wait = 20;
         b.waves.add(new Wave(3, p.position().add(0, 0.15, 0), p.getLookAngle()));
@@ -295,7 +382,7 @@ public final class VoiceArt {
 
     /** falseになったら消える */
     private static boolean draw(ServerLevel level, Wave w) {
-        int life = w.kind == 0 ? 9 : w.kind == 1 ? 10 : w.kind == 2 ? 8 : 18;
+        int life = new int[]{9, 10, 8, 18, 9, 8, 22}[w.kind];
         if (++w.age > life) return false;
         double k = w.age / (double) life;
         double thin = 1 - 0.7 * k;
@@ -319,6 +406,25 @@ public final class VoiceArt {
         } else if (w.kind == 2) {
             ring(s, level, w.at, w.way, 0.45 + 1.1 * k, 0.06 * thin, 3, 24, phase);
             ring(s, level, w.at, w.way, 0.25 + 0.65 * k, 0.045 * thin, 3, 20, -phase);
+        } else if (w.kind == 4) {
+            // 地面を走る波
+            for (int i = 0; i < 2; i++) {
+                double r = 0.6 + 5 * k - i * 0.8;
+                if (r > 0.3) ring(s, level, w.at, new Vec3(0, 1, 0), r, 0.13 * thin, 10, 56, phase + i);
+            }
+        } else if (w.kind == 5) {
+            // 一気に広がる、縦横の波
+            double r = 0.6 + 4.5 * k;
+            ring(s, level, w.at, new Vec3(0, 1, 0), r, 0.06 * thin, 6, 56, phase);
+            ring(s, level, w.at.add(0, 0.7, 0), new Vec3(0, 1, 0), r * 0.75, 0.05 * thin, 6, 48, -phase);
+            ring(s, level, w.at.add(0, -0.6, 0), new Vec3(0, 1, 0), r * 0.75, 0.05 * thin, 6, 48, -phase);
+        } else if (w.kind == 6) {
+            // ゆっくり広がって上下する、やわらかい波
+            for (int i = 0; i < 3; i++) {
+                double r = 0.8 + 7 * k - i * 1.2;
+                if (r > 0.4) ring(s, level, w.at.add(0, Math.sin(w.age * 0.5 + i * 2) * 0.35, 0), new Vec3(0, 1, 0), r,
+                        0.035 * thin, 5, 56, w.age * 0.5 + i);
+            }
         } else {
             for (int i = 0; i < 3; i++) {
                 double r = 1.2 + 10 * k - i * 1.5;
@@ -344,6 +450,18 @@ public final class VoiceArt {
             if (done) w.shapes.clear();
             return done;
         });
+        if (b.lured > 0 && b.lured-- % 10 == 0) {
+            b.waves.add(new Wave(2, b.lure.add(0, 0.9, 0), p.getLookAngle()));
+            for (Mob mob : p.serverLevel().getEntitiesOfClass(Mob.class, new net.minecraft.world.phys.AABB(b.lure, b.lure).inflate(12))) {
+                if (!Arts.canHit(p, mob)) continue;
+                mob.setTarget(null);
+                mob.getNavigation().moveTo(b.lure.x, b.lure.y, b.lure.z, 1.1);
+            }
+        }
+        if (b.sleep > 0 && b.sleep-- % 5 == 0) {
+            b.sleepy.removeIf(mob -> !mob.isAlive() || mob.isRemoved());
+            b.sleepy.forEach(mob -> mob.setTarget(null));
+        }
         if (p.tickCount % 20 == 0 && get(p) < MAX) set(p, get(p) + 1);
         if (Magic.get(p) == Magic.VOICE && p.tickCount % 5 == 0) {
             int flags = (hoarse(p) && !p.isCreative() ? 1 : 0) | (b.numb > 0 ? 2 : 0);

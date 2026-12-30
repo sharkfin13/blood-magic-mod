@@ -6,6 +6,12 @@ import com.sharkfin.bodymagic.blood.Arts;
 import com.sharkfin.bodymagic.blood.BloodRegistry;
 import com.sharkfin.bodymagic.blood.BloodShapes;
 import com.sharkfin.bodymagic.blood.BloodSounds;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -42,6 +48,7 @@ import java.util.UUID;
 public final class HairArt {
     public static final int MAX = 100;
     public static final int BIND_COST = 20, NEEDLE_COST = 6, WHIP_COST = 8, SHIELD_MIN = 10;
+    public static final int SWING_COST = 8, TRAP_COST = 15, BLADE_COST = 20, FIST_COST = 18;
     /** 縛っていられる時間。過ぎると髪が切れて戻らない */
     private static final int BIND_TICKS = 120;
     private static final double BIND_RANGE = 10;
@@ -57,6 +64,13 @@ public final class HairArt {
         final BloodShapes shieldShapes = new BloodShapes();
         final List<Needle> needles = new ArrayList<>();
         Whip whip;
+        /** 髪渡りで張っている髪と、落ちても痛くない残り時間 */
+        final BloodShapes rope = new BloodShapes();
+        Vec3 anchor;
+        int roped;
+        int soft;
+        final List<Trap> traps = new ArrayList<>();
+        Fist fist;
         /** 続けて出せないようにする待ち時間 */
         int wait;
 
@@ -73,6 +87,34 @@ public final class HairArt {
             needles.clear();
             if (whip != null) whip.shapes.clear();
             whip = null;
+            rope.clear();
+            roped = 0;
+            traps.forEach(t -> t.shapes.clear());
+            traps.clear();
+            if (fist != null) fist.shapes.clear();
+            fist = null;
+        }
+    }
+
+    private static final class Trap {
+        final BloodShapes shapes = new BloodShapes();
+        final Vec3 at;
+        LivingEntity caught;
+        int age;
+
+        Trap(Vec3 at) {
+            this.at = at;
+        }
+    }
+
+    private static final class Fist {
+        final BloodShapes shapes = new BloodShapes();
+        final Set<UUID> hit = new HashSet<>();
+        final Vec3 way;
+        int age;
+
+        Fist(Vec3 way) {
+            this.way = way;
         }
     }
 
@@ -155,14 +197,23 @@ public final class HairArt {
         victim.hurt(victim.damageSources().indirectMagic(owner, owner), damage);
     }
 
-    /** V: 縛る。縛っている時は解く。しゃがみながらは鞭 */
-    public static void use(ServerPlayer p) {
+    /** slot は 0: V、1: しゃがみ+V、2: Z、3: X */
+    public static void act(ServerPlayer p, int slot) {
         if (!p.isAlive() || p.isSpectator()) return;
         Head h = head(p);
-        if (p.isShiftKeyDown()) {
-            whip(p, h);
-            return;
-        }
+        if (Magic.type(p, Magic.HAIR) == 0) {
+            if (slot == 0) bind(p, h);
+            else if (slot == 1) whip(p, h);
+            else if (slot == 2) swing(p, h);
+            else trap(p, h);
+        } else if (slot == 0) blade(p);
+        else if (slot == 1) fist(p, h);
+        else if (slot == 2) needles(p, h);
+        else shield(p, h);
+    }
+
+    /** 縛る。縛っている時は解く */
+    private static void bind(ServerPlayer p, Head h) {
         if (h.bind != null) {
             // 自分で解いた髪は戻る
             if (!p.isCreative()) set(p, get(p) + BIND_COST);
@@ -178,14 +229,199 @@ public final class HairArt {
         }
         if (!pay(p, BIND_COST)) return;
         h.bind = new Bind(target);
-        p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
+        p.swing(InteractionHand.MAIN_HAND, true);
         sound(p.serverLevel(), target.position(), BloodSounds.HAIR_BIND.get(), 1.4F);
     }
 
-    /** Z: 髪の針を5本飛ばす */
-    public static void needles(ServerPlayer p) {
-        if (!p.isAlive() || p.isSpectator()) return;
-        Head h = head(p);
+    private static BlockHitResult looking(ServerPlayer p, double range) {
+        Vec3 eye = p.getEyePosition();
+        return p.level().clip(new ClipContext(eye, eye.add(p.getLookAngle().scale(range)),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+    }
+
+    /** 髪渡り: 見ている壁や木に髪を掛けて、体を引き寄せる */
+    private static void swing(ServerPlayer p, Head h) {
+        if (h.wait > 0) return;
+        BlockHitResult hit = looking(p, 24);
+        if (hit.getType() == HitResult.Type.MISS) {
+            say(p, "髪を掛ける所がない");
+            return;
+        }
+        if (!pay(p, SWING_COST)) return;
+        h.wait = 10;
+        h.anchor = hit.getLocation();
+        h.roped = 10;
+        h.soft = 80;
+        Vec3 to = h.anchor.subtract(p.position());
+        double speed = Math.min(2.0, 0.5 + to.length() * 0.09);
+        p.setDeltaMovement(to.normalize().scale(speed).add(0, 0.3, 0));
+        p.hurtMarked = true;
+        p.swing(InteractionHand.MAIN_HAND, true);
+        sound(p.serverLevel(), h.anchor, BloodSounds.HAIR_WHIP.get(), 1.0F);
+    }
+
+    /** 髪の罠: 見ている地面に張る */
+    private static void trap(ServerPlayer p, Head h) {
+        if (h.wait > 0) return;
+        BlockHitResult hit = looking(p, 10);
+        if (hit.getType() == HitResult.Type.MISS || hit.getDirection() != net.minecraft.core.Direction.UP) {
+            say(p, "罠は地面に張る");
+            return;
+        }
+        if (!pay(p, TRAP_COST)) return;
+        h.wait = 10;
+        if (h.traps.size() >= 3) h.traps.removeFirst().shapes.clear();
+        h.traps.add(new Trap(hit.getLocation().add(0, 0.03, 0)));
+        sound(p.serverLevel(), hit.getLocation(), BloodSounds.HAIR_SHIELD.get(), 0.8F);
+    }
+
+    /** 体に髪を巻きつける */
+    private static void coil(BloodShapes s, ServerLevel level, LivingEntity t, double grow) {
+        double radius = t.getBbWidth() * 0.65 + 0.04;
+        for (int c = 0; c < 3; c++) {
+            Vec3 last = null;
+            for (int i = 0; i <= (int) (20 * grow); i++) {
+                double k = i / 20.0;
+                double a = k * Math.PI * 4 + c * Math.PI * 2 / 3;
+                Vec3 at = t.position().add(Math.cos(a) * radius, t.getBbHeight() * (0.05 + 0.65 * k) + c * 0.06,
+                        Math.sin(a) * radius);
+                if (last != null) s.seg(level, last, at, 0.08, strand(c));
+                last = at;
+            }
+        }
+    }
+
+    /** falseになったら罠は消える */
+    private static boolean tickTrap(ServerPlayer p, Trap t) {
+        ServerLevel level = p.serverLevel();
+        if (++t.age > (t.caught == null ? 1200 : 80)) return false;
+        if (t.caught == null) {
+            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(t.at, t.at).inflate(0.8, 0.5, 0.8))) {
+                if (!Arts.canHit(p, e)) continue;
+                t.caught = e;
+                t.age = 0;
+                sound(level, t.at, BloodSounds.HAIR_BIND.get(), 1.4F);
+                break;
+            }
+        }
+        LivingEntity held = t.caught;
+        if (held != null && (!held.isAlive() || held.isRemoved() || held.isOnFire())) return false;
+        t.shapes.begin();
+        if (held == null) {
+            // 地面に放射状と輪に張る
+            for (int i = 0; i < 8; i++) {
+                double a = i * Math.PI / 4;
+                t.shapes.seg(level, t.at, t.at.add(Math.cos(a) * 0.95, 0, Math.sin(a) * 0.95), 0.03, strand(i));
+            }
+            for (int r = 1; r <= 2; r++) {
+                Vec3 last = t.at.add(r * 0.4, 0, 0);
+                for (int i = 1; i <= 12; i++) {
+                    double a = i * Math.PI / 6;
+                    Vec3 at = t.at.add(Math.cos(a) * r * 0.4, 0, Math.sin(a) * r * 0.4);
+                    t.shapes.seg(level, last, at, 0.025, strand(1));
+                    last = at;
+                }
+            }
+        } else {
+            held.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 10, 6, false, false));
+            held.setDeltaMovement(0, Math.min(0, held.getDeltaMovement().y), 0);
+            held.hurtMarked = true;
+            if (held instanceof Mob mob) mob.getNavigation().stop();
+            coil(t.shapes, level, held, Math.min(1, t.age / 6.0));
+            for (int i = 0; i < 4; i++) {
+                double a = i * Math.PI / 2 + 0.4;
+                t.shapes.seg(level, t.at.add(Math.cos(a) * 0.9, 0, Math.sin(a) * 0.9),
+                        held.position().add(0, held.getBbHeight() * 0.35, 0), 0.04, strand(i));
+            }
+        }
+        t.shapes.end();
+        return true;
+    }
+
+    private static boolean holds(ItemStack stack) {
+        return stack.is(BloodRegistry.HAIR_BLADE.get());
+    }
+
+    /** 持っている髪の刀をすべて解く。残っている分の髪は戻る */
+    private static boolean unmake(ServerPlayer p) {
+        boolean any = false;
+        var inventory = p.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack stack = inventory.getItem(i);
+            if (!holds(stack)) continue;
+            if (!p.isCreative()) set(p, get(p) + BLADE_COST * (HairBlade.USES - stack.getDamageValue()) / HairBlade.USES);
+            inventory.setItem(i, ItemStack.EMPTY);
+            any = true;
+        }
+        return any;
+    }
+
+    /** 髪の刀を作る / 解く */
+    private static void blade(ServerPlayer p) {
+        if (unmake(p)) {
+            sound(p.serverLevel(), p.position(), BloodSounds.HAIR_SWITCH.get(), 1.0F);
+            return;
+        }
+        if (!p.getMainHandItem().isEmpty()) {
+            say(p, "手が空いていないと作れない");
+            return;
+        }
+        if (!pay(p, BLADE_COST)) return;
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BloodRegistry.HAIR_BLADE.get()));
+        sound(p.serverLevel(), p.position(), BloodSounds.HAIR_SHIELD.get(), 1.2F);
+    }
+
+    /** 大拳: 束ねた髪の拳を叩きつける */
+    private static void fist(ServerPlayer p, Head h) {
+        if (h.fist != null || h.wait > 0 || !pay(p, FIST_COST)) return;
+        h.wait = 25;
+        h.fist = new Fist(p.getLookAngle());
+        p.swing(InteractionHand.MAIN_HAND, true);
+        sound(p.serverLevel(), p.position(), BloodSounds.HAIR_WHIP.get(), 1.5F);
+    }
+
+    private static boolean tickFist(ServerPlayer p, Fist f) {
+        ServerLevel level = p.serverLevel();
+        if (++f.age > 12) return false;
+        double reach = 1.2 + 4.8 * Math.min(1, f.age / 6.0);
+        Vec3 from = root(p, 0.3);
+        Vec3 tip = p.getEyePosition().add(0, -0.45, 0).add(f.way.scale(reach));
+        Vec3 x = f.way.cross(new Vec3(0, 1, 0));
+        x = x.lengthSqr() < 1.0E-6 ? new Vec3(1, 0, 0) : x.normalize();
+        Vec3 y = x.cross(f.way).normalize();
+        f.shapes.begin();
+        // 腕: ねじれた束
+        for (int i = 0; i < 5; i++) {
+            lock(f.shapes, level, from, tip.subtract(f.way.scale(0.5)), x.scale(0.4), 0.16, i * Math.PI * 2 / 5 + f.age * 0.6,
+                    0.11, 12, strand(i));
+        }
+        // 拳: 向きの違う輪を重ねた玉
+        for (int c = 0; c < 6; c++) {
+            double tilt = c * Math.PI / 6;
+            Vec3 across = x.scale(Math.cos(tilt)).add(y.scale(Math.sin(tilt)));
+            Vec3 last = tip.add(f.way.scale(0.55));
+            for (int i = 1; i <= 12; i++) {
+                double a = i * Math.PI / 6;
+                Vec3 at = tip.add(f.way.scale(Math.cos(a) * 0.55)).add(across.scale(Math.sin(a) * 0.55));
+                f.shapes.seg(level, last, at, 0.14, strand(c));
+                last = at;
+            }
+        }
+        f.shapes.end();
+        if (f.age <= 7) {
+            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(tip, tip).inflate(1.1))) {
+                if (!Arts.canHit(p, e) || !f.hit.add(e.getUUID())) continue;
+                hurt(p, e, 10.0F);
+                e.knockback(1.6, -f.way.x, -f.way.z);
+                e.hurtMarked = true;
+                sound(level, e.position(), BloodSounds.HAIR_HIT.get(), 1.6F);
+            }
+        }
+        return true;
+    }
+
+    /** 髪の針を5本飛ばす */
+    private static void needles(ServerPlayer p, Head h) {
         if (h.wait > 0 || !pay(p, NEEDLE_COST)) return;
         h.wait = 8;
         Vec3 eye = p.getEyePosition();
@@ -196,14 +432,12 @@ public final class HairArt {
             Vec3 aim = look.add(right.scale(i * 0.035)).normalize();
             h.needles.add(new Needle(from, aim.scale(1.4)));
         }
-        p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
+        p.swing(InteractionHand.MAIN_HAND, true);
         sound(p.serverLevel(), eye, BloodSounds.HAIR_NEEDLE.get(), 1.1F);
     }
 
-    /** X: 髪を編んだ盾を出す / 戻す */
-    public static void shield(ServerPlayer p) {
-        if (!p.isAlive() || p.isSpectator()) return;
-        Head h = head(p);
+    /** 髪を編んだ盾を出す / 戻す */
+    private static void shield(ServerPlayer p, Head h) {
         if (!h.shield && !p.isCreative() && get(p) < SHIELD_MIN) {
             say(p, "髪が足りない");
             return;
@@ -217,12 +451,13 @@ public final class HairArt {
         if (h.whip != null || h.wait > 0 || !pay(p, WHIP_COST)) return;
         h.wait = 12;
         h.whip = new Whip(p.getYRot());
-        p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
+        p.swing(InteractionHand.MAIN_HAND, true);
         sound(p.serverLevel(), p.position(), BloodSounds.HAIR_WHIP.get(), 1.3F);
     }
 
     /** 魔法を切り替えた時などに、出している髪を全部戻す */
     public static void recall(ServerPlayer p) {
+        unmake(p);
         Head h = HEADS.get(p.getUUID());
         if (h == null) return;
         if (h.bind != null && !p.isCreative()) set(p, get(p) + BIND_COST);
@@ -497,6 +732,29 @@ public final class HairArt {
             h.whip = null;
         }
         if (h.shield) drawShield(h);
+        if (h.soft > 0) {
+            h.soft--;
+            p.fallDistance = 0;
+        }
+        if (h.roped > 0) {
+            h.roped--;
+            h.rope.begin();
+            for (int i = -1; i <= 1; i++) {
+                lock(h.rope, p.serverLevel(), root(p, i * 0.15), h.anchor, new Vec3(0, -0.2, 0), 0.05, i * 2 + h.roped,
+                        0.05, 14, strand(i + 1));
+            }
+            h.rope.end();
+            if (h.roped == 0) h.rope.clear();
+        }
+        h.traps.removeIf(t -> {
+            boolean done = !tickTrap(p, t);
+            if (done) t.shapes.clear();
+            return done;
+        });
+        if (h.fist != null && !tickFist(p, h.fist)) {
+            h.fist.shapes.clear();
+            h.fist = null;
+        }
         // 燃えると髪が焼けて短くなる
         if (p.isOnFire() && Magic.get(p) == Magic.HAIR && !p.isCreative() && p.tickCount % 10 == 0) set(p, get(p) - 3);
         // 盾を出していない間は、少しずつ伸びる
@@ -504,12 +762,24 @@ public final class HairArt {
             set(p, get(p) + 1);
         }
         if (Magic.get(p) == Magic.HAIR && p.tickCount % 5 == 0) {
-            int flags = (h.bind != null ? 1 : 0) | (h.shield ? 2 : 0);
+            int flags = (h.bind != null ? 1 : 0) | (h.shield ? 2 : 0)
+                    | (p.getInventory().contains(new ItemStack(BloodRegistry.HAIR_BLADE.get())) ? 4 : 0);
             PacketDistributor.sendToPlayer(p, new Net.Hair(p.isCreative() ? MAX : get(p), flags));
         }
     }
 
     public static void register() {
+        // 髪の刀は手放すと消える
+        NeoForge.EVENT_BUS.addListener((ItemTossEvent event) -> {
+            if (holds(event.getEntity().getItem())) event.setCanceled(true);
+        });
+        NeoForge.EVENT_BUS.addListener((LivingDropsEvent event) ->
+                event.getDrops().removeIf(drop -> holds(drop.getItem())));
+        NeoForge.EVENT_BUS.addListener((LivingFallEvent event) -> {
+            if (!(event.getEntity() instanceof ServerPlayer p)) return;
+            Head h = HEADS.get(p.getUUID());
+            if (h != null && h.soft > 0) event.setCanceled(true);
+        });
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) ->
                 event.getServer().getPlayerList().getPlayers().forEach(HairArt::tick));
         NeoForge.EVENT_BUS.addListener(HairArt::damage);

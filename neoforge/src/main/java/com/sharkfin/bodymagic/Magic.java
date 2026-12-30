@@ -25,6 +25,26 @@ public final class Magic {
         return p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getInt("bodymagic_magic");
     }
 
+    /** 髪や音の型。魔法ごとに別に覚える */
+    public static int type(ServerPlayer p, int magic) {
+        return p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getInt("bodymagic_type" + magic);
+    }
+
+    /** 今の魔法の型を変える。出している物はいったん戻す */
+    public static void setType(ServerPlayer p, int next) {
+        int magic = get(p);
+        Moves.Type[] types = Moves.of(magic);
+        if (!p.isAlive() || p.isSpectator() || types == null || next < 0 || next >= types.length || next == type(p, magic)) return;
+        if (magic == HAIR) HairArt.recall(p);
+        if (magic == VOICE) VoiceArt.recall(p);
+        CompoundTag kept = p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
+        kept.putInt("bodymagic_type" + magic, next);
+        p.getPersistentData().put(Player.PERSISTED_NBT_TAG, kept);
+        p.displayClientMessage(Component.literal(types[next].name() + "に切り替えた")
+                .withStyle(style -> style.withColor(COLORS[magic])), true);
+        sync(p);
+    }
+
     public static void set(ServerPlayer p, int next) {
         if (!p.isAlive() || p.isSpectator() || next < BLOOD || next > VOICE || next == get(p)) return;
         // 死んでも残る場所に覚えておく
@@ -45,7 +65,7 @@ public final class Magic {
     }
 
     private static void sync(ServerPlayer p) {
-        PacketDistributor.sendToPlayer(p, new Net.Current(get(p)));
+        PacketDistributor.sendToPlayer(p, new Net.Current(get(p), type(p, get(p))));
     }
 
     static void register() {
@@ -69,7 +89,10 @@ public final class Magic {
             ShadowStyle own = ShadowStyle.of(style);
             name = "影魔法・" + own.side() + "(" + own.label + ")";
         } else if (magic == HAIR || magic == VOICE) {
-            name = NAMES[magic];
+            Moves.Type[] types = Moves.of(magic);
+            int type = p.getRandom().nextInt(types.length);
+            setType(p, type);
+            name = NAMES[magic] + "・" + types[type].name();
         } else {
             int kind = p.getRandom().nextInt(4);
             Lineage.choose(p, kind);

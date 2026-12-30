@@ -419,7 +419,7 @@ public final class HairArt {
         ServerPlayer p = h.owner;
         ServerLevel level = p.serverLevel();
         float yaw = p.getYHeadRot();
-        Vec3 middle = p.position().add(front(yaw).scale(1.15)).add(0, 1.0, 0);
+        Vec3 middle = p.position().add(front(yaw).scale(1.15)).add(0, 0.72, 0);
         Vec3 r = side(yaw);
         BloodShapes s = h.shieldShapes;
         s.begin();
@@ -428,25 +428,25 @@ public final class HairArt {
             double x = (i - 5) * 0.135;
             Vec3 last = null;
             for (int j = 0; j <= 6; j++) {
-                double y = (j - 3) * 0.26 + Math.sin(i * 2.3) * 0.05;
+                double y = (j - 3) * 0.21 + Math.sin(i * 2.3) * 0.05;
                 Vec3 at = woven(middle, r, yaw, x, y, ((i + j) % 2 == 0 ? 0.025 : -0.025));
-                if (last != null) s.seg(level, last, at, 0.048, strand(i));
+                if (last != null) s.seg(level, last, at, 0.034, i % 4 == 1 ? BloodRegistry.HAIR_LIGHT.get() : BloodRegistry.HAIR.get());
                 last = at;
             }
         }
         for (int j = 0; j < 9; j++) {
-            double y = (j - 4) * 0.18;
+            double y = (j - 4) * 0.145;
             Vec3 last = null;
             for (int i = 0; i <= 6; i++) {
                 double x = (i - 3) * 0.235;
                 Vec3 at = woven(middle, r, yaw, x, y + Math.sin(i * 1.7 + j) * 0.035, ((i + j) % 2 == 0 ? -0.025 : 0.025));
-                if (last != null) s.seg(level, last, at, 0.034, BloodRegistry.HAIR.get());
+                if (last != null) s.seg(level, last, at, 0.024, BloodRegistry.HAIR.get());
                 last = at;
             }
         }
         // 頭から盾へつながる髪
         for (int side = -1; side <= 1; side += 2) {
-            lock(s, level, root(p, side * 0.2), middle.add(r.scale(side * 0.55)).add(0, 0.6, 0),
+            lock(s, level, root(p, side * 0.2), middle.add(r.scale(side * 0.55)).add(0, 0.5, 0),
                     r.scale(side * 0.35).add(0, 0.25, 0), 0.04, side, 0.05, 8, BloodRegistry.HAIR.get());
         }
         s.end();

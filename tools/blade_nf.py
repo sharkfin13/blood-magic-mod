@@ -789,6 +789,44 @@ for name, shape, trail in [('blood_blade', sword, 1.35), ('blood_dagger', dagger
                            ('blood_great', great, 1.85), ('blood_saw', saw, 1.35), ('blood_chainsaw', chainsaw, 1.45)]:
     write(name, shape, trail)
     print(name, len(faces), 'faces')
+# 硬め髪型の刀: 何本もの髪の束をねじり合わせて固めた反りのある刀
+def hair_blade():
+    for i in range(9):
+        a = i * 2 * math.pi / 9
+        points = []
+        for j in range(9):
+            y = 5.0 + 27.0 * j / 8
+            k = j / 8
+            wide = 0.95 * (1 - k ** 2.2) + 0.04
+            turn = a + k * 3.4
+            points.append((8 - 0.0042 * (y - 5.0) ** 2 + math.cos(turn) * wide, y, 8 + math.sin(turn) * wide * 0.45,
+                           0.42 * (1 - k ** 3) + 0.03))
+        tube3(points, BLADE if i % 3 else DARK, sides=6, steps=3, cap=True)
+    ball(8, 5.0, 1.7, 0.7, 1.3, DARK)
+    grip(-2.6, 4.6, 0.66)
+    coil(-2.4, 5.6, 0.92, 3.6, 0.5, 0.3)
+    for s in (-0.9, 0.2, 1.0):
+        tube3([(8 + s * 0.3, -2.4, 8, 0.3), (8 + s, -4.2, 8, 0.2), (8 + s * 1.8, -6.0, 8, 0.02)], BLADE, sides=5)
+
+
+kept = TEX
+TEX = 'bodymagic:item/hair_blade_smooth'
+write('hair_blade', hair_blade, 1.4)
+TEX = kept
+with open(f'{OUT}/item_skins/hair_blade.json') as f:
+    skin = json.load(f)
+skin['trail']['color'] = [214, 170, 110]
+with open(f'{OUT}/item_skins/hair_blade.json', 'w') as f:
+    json.dump(skin, f)
+hair = Image.new('RGBA', (128, 128))
+for px in range(128):
+    u = (px + 0.5) / 128
+    for py in range(128):
+        streak = 0.5 + 0.5 * math.sin(u * 210 + math.sin(py * 0.05 + u * 9) * 3)
+        base = (86, 50, 24) if u < 0.5 else (58, 32, 16) if u < 0.875 else (150, 104, 56)
+        hair.putpixel((px, py), tuple(int(c * (0.75 + 0.75 * streak ** 3)) if c * 1.5 < 255 else 255 for c in base) + (255,))
+hair.save(OUT + '/textures/item/hair_blade_smooth.png')
+
 # 銃は腕の先へ銃身が向くように置く。長い銃は一人称で手前が切れないように前へ出す
 def turn(axis, degrees):
     c, s = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
@@ -857,7 +895,8 @@ for name, kind, attributes in [
         ('blood_katana', 'uchigatana', {'common': {'impact': 0.6, 'max_strikes': 1}}),
         ('blood_great', 'greatsword', {'common': {'impact': 3.6, 'max_strikes': 4}}),
         ('blood_saw', 'longsword', {'common': {'impact': 2.0, 'max_strikes': 2}}),
-        ('blood_chainsaw', 'greatsword', {'common': {'impact': 2.4, 'max_strikes': 4}})]:
+        ('blood_chainsaw', 'greatsword', {'common': {'impact': 2.4, 'max_strikes': 4}}),
+        ('hair_blade', 'uchigatana', {'common': {'impact': 0.8, 'max_strikes': 1}})]:
     with open(f'{CAPS}/{name}.json', 'w') as f:
         json.dump({'attributes': attributes, 'type': 'epicfight:' + kind}, f)
 

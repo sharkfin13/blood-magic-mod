@@ -68,7 +68,7 @@ public final class Net {
 
     /** クライアント→サーバー。切り替えの画面で選んだ物 */
     public record Choose(int what, int value) implements CustomPacketPayload {
-        public static final int MAGIC = 0, LINEAGE = 1, BLADE = 2, COLD = 3, STYLE = 4;
+        public static final int MAGIC = 0, LINEAGE = 1, BLADE = 2, COLD = 3, STYLE = 4, KIND = 5;
         public static final Type<Choose> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "choose"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Choose> CODEC =
                 StreamCodec.composite(ByteBufCodecs.VAR_INT, Choose::what, ByteBufCodecs.VAR_INT, Choose::value, Choose::new);
@@ -117,10 +117,10 @@ public final class Net {
     }
 
     /** サーバー→クライアント。自分が今使っている魔法 */
-    public record Current(int magic) implements CustomPacketPayload {
+    public record Current(int magic, int form) implements CustomPacketPayload {
         public static final Type<Current> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "current"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Current> CODEC =
-                StreamCodec.composite(ByteBufCodecs.VAR_INT, Current::magic, Current::new);
+                StreamCodec.composite(ByteBufCodecs.VAR_INT, Current::magic, ByteBufCodecs.VAR_INT, Current::form, Current::new);
 
         @Override
         public Type<Current> type() {
@@ -271,8 +271,8 @@ public final class Net {
         registrar.playToServer(Weapon.TYPE, Weapon.CODEC, (payload, context) -> {
             if (!(context.player() instanceof ServerPlayer p)) return;
             if (Magic.get(p) == Magic.SHADOW) ShadowArt.use(p);
-            else if (Magic.get(p) == Magic.HAIR) HairArt.use(p);
-            else if (Magic.get(p) == Magic.VOICE) VoiceArt.use(p);
+            else if (Magic.get(p) == Magic.HAIR) HairArt.act(p, p.isShiftKeyDown() ? 1 : 0);
+            else if (Magic.get(p) == Magic.VOICE) VoiceArt.act(p, p.isShiftKeyDown() ? 1 : 0);
             // しゃがみながら: 能力の中で、次に作る刃や熱と冷を選ぶ
             else if (p.isShiftKeyDown()) {
                 if (!p.isAlive() || p.isSpectator()) return;
@@ -297,6 +297,7 @@ public final class Net {
                 case Choose.BLADE -> Mastery.choose(p, value);
                 case Choose.COLD -> Lineage.chooseCold(p, value == 1);
                 case Choose.STYLE -> ShadowArt.chooseStyle(p, value);
+                case Choose.KIND -> Magic.setType(p, value);
                 default -> {
                 }
             }
@@ -306,13 +307,11 @@ public final class Net {
             // 影の技はVだけ
             if (Magic.get(p) == Magic.SHADOW) return;
             if (Magic.get(p) == Magic.VOICE) {
-                if (payload.id() == 0) VoiceArt.snap(p);
-                else VoiceArt.echo(p);
+                VoiceArt.act(p, 2 + payload.id());
                 return;
             }
             if (Magic.get(p) == Magic.HAIR) {
-                if (payload.id() == 0) HairArt.needles(p);
-                else HairArt.shield(p);
+                HairArt.act(p, 2 + payload.id());
                 return;
             }
             if (Lineage.kind(p) == 3) {
@@ -340,7 +339,7 @@ public final class Net {
                 (payload, context) -> BodyMagicClient.aura(payload.entityId(), payload.ticks()));
         registrar.playToClient(Stored.TYPE, Stored.CODEC, (payload, context) -> BodyMagicClient.stored(payload.items()));
         registrar.playToClient(Style.TYPE, Style.CODEC, (payload, context) -> BodyMagicClient.style(payload.style()));
-        registrar.playToClient(Current.TYPE, Current.CODEC, (payload, context) -> BodyMagicClient.magic(payload.magic()));
+        registrar.playToClient(Current.TYPE, Current.CODEC, (payload, context) -> BodyMagicClient.magic(payload.magic(), payload.form()));
         registrar.playToClient(ShadowGauge.TYPE, ShadowGauge.CODEC,
                 (payload, context) -> BodyMagicClient.shadow(payload));
         registrar.playToClient(Dive.TYPE, Dive.CODEC,

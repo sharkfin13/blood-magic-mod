@@ -1,6 +1,7 @@
 package com.sharkfin.bodymagic.client;
 
 import com.sharkfin.bodymagic.Magic;
+import com.sharkfin.bodymagic.Moves;
 import com.sharkfin.bodymagic.Net;
 import com.sharkfin.bodymagic.blood.Blade;
 import com.sharkfin.bodymagic.shadow.ShadowStyle;
@@ -69,16 +70,18 @@ public final class MenuScreen extends Screen {
         small(g, left + 182, top + 20, "髪魔法", hair, 0xD8A860, Magic.HAIR, mouseX, mouseY);
         small(g, left + 269, top + 20, "音魔法", voice, 0x60E0D0, Magic.VOICE, mouseX, mouseY);
 
-        if (voice) {
-            g.drawString(font, "V: 手拍子 / しゃがみ+V: 大声", left + 8, top + 52, TEXT);
-            g.drawString(font, "Z: 指鳴らし / X: 舌打ち探知", left + 8, top + 66, TEXT);
-            g.drawString(font, "手の技はしびれ、声の技は喉を使う", left + 8, top + 84, DIM);
-            return;
-        }
-        if (hair) {
-            g.drawString(font, "V: 縛る / しゃがみ+V: 鞭", left + 8, top + 52, TEXT);
-            g.drawString(font, "Z: 髪の針 / X: 髪の盾", left + 8, top + 66, TEXT);
-            g.drawString(font, "髪は使うと減り、時間で伸びる。火に弱い", left + 8, top + 84, DIM);
+        if (voice || hair) {
+            Moves.Type[] types = Moves.of(BodyMagicClient.magic);
+            int color = hair ? 0xD8A860 : 0x60E0D0;
+            int form = Math.floorMod(BodyMagicClient.form, 2);
+            tab(g, left + 8, top + 44, types[0].name(), form == 0, color, Net.Choose.KIND, 0, mouseX, mouseY);
+            tab(g, right, top + 44, types[1].name(), form == 1, color, Net.Choose.KIND, 1, mouseX, mouseY);
+            String[] keys = {"V", "しゃがみ+V", "Z", "X"};
+            for (int i = 0; i < 4; i++) {
+                Moves.Move move = types[form].moves()[i];
+                g.drawString(font, keys[i] + ": " + move.name(), left + 8, top + 72 + i * 28, color);
+                g.drawString(font, move.text(), left + 18, top + 84 + i * 28, TEXT);
+            }
             return;
         }
 

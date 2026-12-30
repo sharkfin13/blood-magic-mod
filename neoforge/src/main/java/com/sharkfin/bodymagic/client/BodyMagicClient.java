@@ -90,7 +90,11 @@ public final class BodyMagicClient {
     /** ログインした時の切り替えでは、大きな文字を出さない */
     private static boolean known;
 
-    public static void magic(int value) {
+    /** 髪や音の型 */
+    static int form;
+
+    public static void magic(int value, int type) {
+        form = type;
         if (known && value != magic) MagicHud.switched(value);
         known = true;
         magic = value;

@@ -57,6 +57,11 @@ public final class BloodRegistry {
     public static final DeferredItem<Item> HAIR_LIGHT = ITEMS.registerSimpleItem("hair_light");
     public static final DeferredItem<Item> HAIR_NEEDLE = ITEMS.registerSimpleItem("hair_needle");
 
+    /** 硬め髪型の刀 */
+    public static final DeferredItem<Item> HAIR_BLADE = ITEMS.registerItem("hair_blade",
+            properties -> new com.sharkfin.bodymagic.hair.HairBlade(properties.stacksTo(1)
+                    .attributes(net.minecraft.world.item.SwordItem.createAttributes(net.minecraft.world.item.Tiers.IRON, 3, -2.4F))));
+
     /** 音魔法の輪 */
     public static final DeferredItem<Item> WAVE = ITEMS.registerSimpleItem("sound_wave");
 

@@ -13,22 +13,26 @@ jobs:
       - name: Download the CC0 packs and save to the sfx-misc branch
         run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg p7zip-full
+          mkdir -p /tmp/out /tmp/lib
           get() {
-            url=$(curl -sfL "https://opengameart.org/$1" | grep -oE "https?://[^\"]+$2" | head -n 1)
-            echo "url: $url"
-            test -n "$url"
-            curl -sfL -o "/tmp/$2" "$url"
-            ls -l "/tmp/$2"
-            7z x -y -o"/tmp/lib/$3" "/tmp/$2" > /dev/null
+            curl -sSfL "https://opengameart.org/$1" -o /tmp/page.html || { echo "page failed $1"; return 0; }
+            grep -oiE 'https?://[^"]+\.(zip|7z)' /tmp/page.html | sort -u
+            url=$(grep -oiE 'https?://[^"]+\.(zip|7z)' /tmp/page.html | grep -i "$2" | head -n 1)
+            echo "use: $url"
+            test -n "$url" || return 0
+            curl -sSfL -o "/tmp/$3.pack" "$url" || { echo "download failed"; return 0; }
+            ls -l "/tmp/$3.pack"
+            7z x -y -o"/tmp/lib/$3" "/tmp/$3.pack" > /dev/null || echo "unpack failed"
           }
-          get content/80-cc0-rpg-sfx 80-CC0-RPG-SFX.zip rpg
-          get content/40-cc0-water-splash-slime-sfx water-splash-slime-sfx.zip slime
-          get node/2547 independent_nu_ljudbank-wet_squish_slurp_impacts.7z squish
-          mkdir -p /tmp/out
-          find /tmp/lib -type f \( -iname '*.wav' -o -iname '*.ogg' -o -iname '*.mp3' -o -iname '*.flac' \) | sort | while read -r f; do
+          {
+            get content/80-cc0-rpg-sfx RPG-SFX rpg
+            get content/40-cc0-water-splash-slime-sfx slime slime
+            get node/2547 squish squish
+          } > /tmp/out/log.txt 2>&1
+          find /tmp/lib -type f \( -iname '*.wav' -o -iname '*.ogg' -o -iname '*.mp3' -o -iname '*.flac' -o -iname '*.aif*' \) | sort | while read -r f; do
             rel=${f#/tmp/lib/}
             mkdir -p "/tmp/out/$(dirname "$rel")"
-            ffmpeg -v error -nostdin -i "$f" -ac 1 -ar 44100 -c:a libvorbis -q:a 5 "/tmp/out/${rel%.*}.ogg"
+            ffmpeg -v error -nostdin -i "$f" -ac 1 -ar 44100 -c:a libvorbis -q:a 5 "/tmp/out/${rel%.*}.ogg" || true
           done
           (cd /tmp/lib && find . -type f -printf '%s %p\n' | sort -k2) > /tmp/out/list.txt
           git config user.name ci

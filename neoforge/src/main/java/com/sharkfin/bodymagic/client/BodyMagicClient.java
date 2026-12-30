@@ -153,6 +153,33 @@ public final class BodyMagicClient {
         g.drawCenteredString(mc.font, String.valueOf(hair), x + 4, top - 11, 0xD8A860);
     }
 
+    /** 目や水の残りと状態。目は 1: かすみ、2: 透視中、4: 遠見。水は 1: 脱水、2: 水の膜 */
+    static int meter = 100;
+    static int meterState;
+
+    public static void meter(int value, int flags) {
+        meter = value;
+        meterState = flags;
+    }
+
+    /** 目魔法と水魔法のゲージ */
+    private static void meterGauge(GuiGraphics g, Minecraft mc) {
+        if (mc.player.isSpectator()) return;
+        int x = g.guiWidth() / 2 - 91 - 44;
+        int bottom = g.guiHeight() - 3;
+        int top = bottom - 42;
+        boolean eye = magic == Magic.EYE;
+        boolean bad = (meterState & 1) != 0;
+        g.fill(x - 1, top - 1, x + 9, bottom + 1, 0xFF000000);
+        g.fill(x, top, x + 8, bottom, eye ? 0xFF2C2410 : 0xFF101E30);
+        int fill = Math.round((bottom - top) * meter / 100F);
+        for (int y = bottom - 1; y >= bottom - fill; y--) {
+            if ((bottom - y) % 3 != 0) g.fill(x, y, x + 8, y + 1, bad ? 0xFF807C74 : eye ? 0xFFE8C040 : 0xFF60A8FF);
+        }
+        g.drawCenteredString(mc.font, String.valueOf(meter), x + 4, top - 11, eye ? 0xE8C040 : 0x60A8FF);
+        if (bad) g.drawCenteredString(mc.font, eye ? "かすみ" : "脱水", x + 4, top - 22, 0xFF9060);
+    }
+
     /** 喉の残りと状態(1: 声がかれた、2: 手がしびれた) */
     static int throat = 100;
     static int voiceState;
@@ -251,6 +278,10 @@ public final class BodyMagicClient {
         bus.addListener((RegisterParticleProvidersEvent event) -> event.registerSpriteSet(BloodRegistry.DROP.get(),
                 sprites -> (type, level, x, y, z, xd, yd, zd) -> DropParticle.create(level, x, y, z, sprites)));
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick());
+        // 見抜き型の遠見
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ComputeFovModifierEvent event) -> {
+            if (magic == Magic.EYE && (meterState & 4) != 0) event.setNewFovModifier(0.25F);
+        });
         NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeCameraAngles event) -> quake(event));
         NeoForge.EVENT_BUS.addListener((RenderGuiEvent.Post event) -> hud(event.getGuiGraphics()));
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (RenderLivingEvent.Pre<?, ?> event) -> {
@@ -326,6 +357,7 @@ public final class BodyMagicClient {
         if (magic == Magic.SHADOW) shadowGauge(g, mc);
         else if (magic == Magic.HAIR) hairGauge(g, mc);
         else if (magic == Magic.VOICE) throatGauge(g, mc);
+        else if (magic >= Magic.EYE) meterGauge(g, mc);
         else gauge(g, mc);
         MagicHud.draw(g, mc);
         MagicHud.banner(g, mc);

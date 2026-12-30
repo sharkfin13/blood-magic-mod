@@ -21,6 +21,8 @@ final class MagicHud {
     private static final int SHADOW_COLOR = 0xB490F0;
     private static final int HAIR_COLOR = 0xD8A860;
     private static final int VOICE_COLOR = 0x60E0D0;
+    /** 魔法の番号の順 */
+    private static final int[] COLORS = {0xFF6070, 0xB490F0, 0xD8A860, 0x60E0D0, 0xE8C040, 0x60A8FF};
     private static final int OFF_COLOR = 0x6A6672;
 
     /** 切り替えた時の文字を出し終わる時間(ミリ秒) */
@@ -51,10 +53,12 @@ final class MagicHud {
         int magic = BodyMagicClient.magic;
         Moves.Type type = Moves.of(magic)[Math.floorMod(BodyMagicClient.form, 2)];
         boolean hair = magic == Magic.HAIR;
-        int color = hair ? HAIR_COLOR : VOICE_COLOR;
-        int have = hair ? BodyMagicClient.hair : BodyMagicClient.throat;
-        boolean hoarse = !hair && (BodyMagicClient.voiceState & 1) != 0;
-        boolean numb = !hair && (BodyMagicClient.voiceState & 2) != 0;
+        boolean voice = magic == Magic.VOICE;
+        int color = COLORS[magic];
+        int have = hair ? BodyMagicClient.hair : voice ? BodyMagicClient.throat : BodyMagicClient.meter;
+        // 声がかれた・目がかすんだ
+        boolean hoarse = voice ? (BodyMagicClient.voiceState & 1) != 0 : magic == Magic.EYE && (BodyMagicClient.meterState & 1) != 0;
+        boolean numb = voice && (BodyMagicClient.voiceState & 2) != 0;
         int out = hair ? BodyMagicClient.hairOut : 0;
         KeyMapping[] keys = {BodyMagicClient.WEAPON, BodyMagicClient.WEAPON, BodyMagicClient.TRAP, BodyMagicClient.DETONATE};
         for (int slot = 0; slot < 4; slot++) {
@@ -73,6 +77,16 @@ final class MagicHud {
             if (hair && BodyMagicClient.form == 1 && slot == 3 && (out & 2) != 0) {
                 name = "盾を戻す";
                 back = true;
+            }
+            if (magic == Magic.EYE && BodyMagicClient.form == 1) {
+                if (slot == 0 && (BodyMagicClient.meterState & 2) != 0) {
+                    name = "透視をやめる";
+                    back = true;
+                }
+                if (slot == 3 && (BodyMagicClient.meterState & 4) != 0) {
+                    name = "遠見を戻す";
+                    back = true;
+                }
             }
             boolean usable = back || (move.hand() ? !numb : creative || !hoarse && have >= move.cost());
             if (slot == 1) status(g, mc, -10, name + " しゃがみ+" + key(keys[1]) + "  ", usable ? color : OFF_COLOR);
@@ -224,14 +238,14 @@ final class MagicHud {
         if (alpha < 8) return;
         int cx = g.guiWidth() / 2;
         int y = g.guiHeight() / 4;
-        int line = new int[]{0xD8283C, 0x9A70E0, 0xA87444, 0x38B0A4}[which];
+        int line = new int[]{0xD8283C, 0x9A70E0, 0xA87444, 0x38B0A4, 0xB89020, 0x3878C0}[which];
         int width = (int) Math.min(70, (1400 - left) / 3);
         g.fill(cx - width, y + 20, cx + width, y + 21, alpha << 24 | line);
         g.pose().pushPose();
         g.pose().translate(cx, y, 0);
         g.pose().scale(2, 2, 1);
-        g.drawCenteredString(mc.font, new String[]{"血魔法", "影魔法", "髪魔法", "音魔法"}[which], 0, 0,
-                alpha << 24 | new int[]{BLOOD_COLOR, SHADOW_COLOR, HAIR_COLOR, VOICE_COLOR}[which]);
+        g.drawCenteredString(mc.font, new String[]{"血魔法", "影魔法", "髪魔法", "音魔法", "目魔法", "水魔法"}[which], 0, 0,
+                alpha << 24 | COLORS[which]);
         g.pose().popPose();
     }
 

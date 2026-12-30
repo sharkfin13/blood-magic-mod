@@ -72,14 +72,14 @@ public final class GuideScreen extends Screen {
 
         if (Moves.of(BodyMagicClient.magic) != null) {
             Moves.Type type = Moves.of(BodyMagicClient.magic)[Math.floorMod(BodyMagicClient.form, 2)];
-            boolean hair = BodyMagicClient.magic == Magic.HAIR;
-            int color = hair ? 0xD8A860 : 0x60E0D0;
-            g.drawString(font, (hair ? "髪魔法・" : "音魔法・") + type.name(), x, y, color);
+            int at = BodyMagicClient.magic - Magic.HAIR;
+            int color = new int[]{0xD8A860, 0x60E0D0, 0xE8C040, 0x60A8FF}[at];
+            g.drawString(font, new String[]{"髪魔法・", "音魔法・", "目魔法・", "水魔法・"}[at] + type.name(), x, y, color);
             g.drawString(font, type.note(), x, y + 15, TEXT);
             String[] keys = {"V", "しゃがみ+V", "Z", "X"};
             for (int i = 0; i < 4; i++) {
                 Moves.Move move = type.moves()[i];
-                String cost = move.cost() > 0 ? "(" + (hair ? "髪" : "喉") + move.cost() + ")" : "";
+                String cost = move.cost() > 0 ? "(" + new String[]{"髪", "喉", "目", "水分"}[at] + move.cost() + ")" : "";
                 g.drawString(font, keys[i] + ": " + move.name() + cost, x, y + 34 + i * 24, color);
                 g.drawString(font, move.text(), x + 10, y + 45 + i * 24, TEXT);
             }

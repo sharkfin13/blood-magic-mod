@@ -1,5 +1,7 @@
 package com.sharkfin.bodymagic;
 
+import com.sharkfin.bodymagic.art.EyeArt;
+import com.sharkfin.bodymagic.art.WaterArt;
 import com.sharkfin.bodymagic.blood.Arts;
 import com.sharkfin.bodymagic.blood.Blast;
 import com.sharkfin.bodymagic.blood.Gun;
@@ -266,6 +268,18 @@ public final class Net {
         }
     }
 
+    /** サーバー→クライアント。目や水のゲージの残りと状態 */
+    public record Meter(int value, int flags) implements CustomPacketPayload {
+        public static final Type<Meter> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "meter"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Meter> CODEC =
+                StreamCodec.composite(ByteBufCodecs.VAR_INT, Meter::value, ByteBufCodecs.VAR_INT, Meter::flags, Meter::new);
+
+        @Override
+        public Type<Meter> type() {
+            return TYPE;
+        }
+    }
+
     static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar("1");
         registrar.playToServer(Weapon.TYPE, Weapon.CODEC, (payload, context) -> {
@@ -273,6 +287,8 @@ public final class Net {
             if (Magic.get(p) == Magic.SHADOW) ShadowArt.use(p);
             else if (Magic.get(p) == Magic.HAIR) HairArt.act(p, p.isShiftKeyDown() ? 1 : 0);
             else if (Magic.get(p) == Magic.VOICE) VoiceArt.act(p, p.isShiftKeyDown() ? 1 : 0);
+            else if (Magic.get(p) == Magic.EYE) EyeArt.act(p, p.isShiftKeyDown() ? 1 : 0);
+            else if (Magic.get(p) == Magic.WATER) WaterArt.act(p, p.isShiftKeyDown() ? 1 : 0);
             // しゃがみながら: 能力の中で、次に作る刃や熱と冷を選ぶ
             else if (p.isShiftKeyDown()) {
                 if (!p.isAlive() || p.isSpectator()) return;
@@ -310,6 +326,14 @@ public final class Net {
                 VoiceArt.act(p, 2 + payload.id());
                 return;
             }
+            if (Magic.get(p) == Magic.EYE) {
+                EyeArt.act(p, 2 + payload.id());
+                return;
+            }
+            if (Magic.get(p) == Magic.WATER) {
+                WaterArt.act(p, 2 + payload.id());
+                return;
+            }
             if (Magic.get(p) == Magic.HAIR) {
                 HairArt.act(p, 2 + payload.id());
                 return;
@@ -339,6 +363,8 @@ public final class Net {
                 (payload, context) -> BodyMagicClient.aura(payload.entityId(), payload.ticks()));
         registrar.playToClient(Stored.TYPE, Stored.CODEC, (payload, context) -> BodyMagicClient.stored(payload.items()));
         registrar.playToClient(Style.TYPE, Style.CODEC, (payload, context) -> BodyMagicClient.style(payload.style()));
+        registrar.playToClient(Meter.TYPE, Meter.CODEC,
+                (payload, context) -> BodyMagicClient.meter(payload.value(), payload.flags()));
         registrar.playToClient(Current.TYPE, Current.CODEC, (payload, context) -> BodyMagicClient.magic(payload.magic(), payload.form()));
         registrar.playToClient(ShadowGauge.TYPE, ShadowGauge.CODEC,
                 (payload, context) -> BodyMagicClient.shadow(payload));

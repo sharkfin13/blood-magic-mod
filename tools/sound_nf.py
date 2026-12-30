@@ -85,15 +85,6 @@ def finish(x, drive=1.0, echo=0.0):
     return (x * 0.70).astype(np.float32)
 
 
-def shot(sec, crack, body, low, tail, splash, drive=2.2, echo=0.18, sharp=1800):
-    return finish(mix(sec,
-                      (0, noise(0.06, crack, lo=sharp), 1.0),
-                      (0, noise(sec, body, 150, 3500), 0.9),
-                      (0, sweep(sec, low[0], low[1], low[2]), 1.1),
-                      (0.02, noise(sec - 0.02, tail, 80, 900, attack=0.01), 0.35),
-                      (0.015, wet(0.22, splash), 0.3)), drive, echo)
-
-
 def room(x, sec, wet_gain, hi=3800):
     """広い場所の余韻。減っていく雑音を畳み込む"""
     t = t_(sec)
@@ -106,88 +97,65 @@ def room(x, sec, wet_gain, hi=3800):
     return out + tail * wet_gain
 
 
-def zing(sec, f0, f1, decay, ratio=1.51, depth=4.0):
-    """血が走り抜ける鋭い音。高い所から一気に落ちる"""
+def gunshot(sec, t0, body, low, echo, action, level):
+    """銃声。t0=衝撃波の長さ(短いほど鋭い)、level=聞こえる大きさ"""
+    n = int(SR * sec)
     t = t_(sec)
-    f = f1 + (f0 - f1) * np.exp(-t / (sec * 0.18))
-    phase = 2 * np.pi * np.cumsum(f) / SR
-    return np.sin(phase + depth * np.exp(-t / decay) * np.sin(phase * ratio)) * np.exp(-t / decay)
-
-
-def loud(x, amount):
-    """小さい所を持ち上げて、音を太くする"""
-    peak = np.abs(x).max() + 1e-9
-    env = np.sqrt(filt(x ** 2, hi=30).clip(0) + 1e-9)
-    return x / peak * np.minimum(6, (env.max() / env) ** amount)
-
-
-def clack(f):
-    """撃った後に部品が噛み合う音"""
-    return mix(0.09, (0, noise(0.03, 0.004, lo=2000), 1.0), (0, ring(0.09, (f, f * 1.7, f * 2.9), 0.018), 0.8))
-
-
-def blast(sec, low, body, splash, edge, tail, metal, drive=3.5, hall=0.35):
-    """撃つ音。鋭い破裂、腹に響く低音、血の走る音、余韻を重ねる"""
-    x = mix(sec,
-            (0, noise(0.03, 0.004, lo=3500), 1.6),
-            (0, np.tanh(noise(sec, body, 180, 5200) * 4), 0.8),
-            (0.003, sweep(sec, low[0], low[1], low[2], speed=0.035), 1.5),
-            (0.003, np.tanh(sweep(sec, low[0] * 2.2, low[1] * 1.6, low[2] * 0.5, speed=0.025) * 3), 0.5),
-            (0, zing(min(sec, 0.45), edge[0], edge[1], edge[2]), edge[3]),
-            (0.02, noise(sec - 0.02, tail, 50, 500, attack=0.015), 0.5),
-            (0.012, wet(0.2, splash), 0.35),
-            (metal[0], clack(metal[1]), metal[2]))
-    x = np.tanh(x / (np.abs(x).max() + 1e-9) * drive)
-    return room(x, sec, hall)
+    # 衝撃波: 一瞬で立ち上がって、すぐ下へ振れる圧力の波
+    wave = np.where(t < t0 * 6, (1 - t / t0) * np.exp(-1.6 * t / t0), 0.0)
+    crack = noise(0.05, 0.0045, 900, 11000, attack=0.0001)
+    blastn = noise(min(sec, body[0] * 8), body[0], 110, body[1], attack=0.0002)
+    boom = noise(min(sec, low[0] * 8), low[0], 45, 240, attack=0.002)
+    dry = mix(sec, (0, wave, 1.4), (0, crack, 0.9), (0, blastn, 1.0), (0.001, boom, low[1]))
+    dry = np.tanh(dry / (np.abs(dry).max() + 1e-9) * 3.2)
+    out = dry.copy()
+    # 壁や地面からの跳ね返り。遅いほど小さく、こもる
+    amount, tail = echo
+    for delay, gain, hi in ((0.031, 0.55, 3600), (0.074, 0.42, 2800), (0.137, 0.34, 2100),
+                            (0.233, 0.25, 1500), (0.381, 0.18, 1100), (0.62, 0.12, 800)):
+        at = int((delay + rng.uniform(-0.006, 0.006)) * SR)
+        if at < n:
+            copy = filt(dry[:int(SR * 0.09)], 120, hi)
+            m = min(len(copy), n - at)
+            out[at:at + m] += copy[:m] * gain * min(1.0, amount * 2.4)
+    # 遠くまで広がって消えていく残響(高い音から先に消える)
+    late = filt(rng.uniform(-1, 1, n), 80, 2400) * 0.6 * np.exp(-t / (tail * 0.6)) \
+        + filt(rng.uniform(-1, 1, n), 60, 600) * np.exp(-t / tail)
+    out += late / (np.abs(late).max() + 1e-9) * np.minimum(1, t / 0.05) * amount * 0.55
+    if action:
+        at, f, gain = action
+        part = mix(0.06, (0, noise(0.02, 0.0025, lo=2500), 0.8), (0, noise(0.06, 0.008, f * 0.8, f * 1.3), 1.0),
+                   (0.022, noise(0.02, 0.004, f, f * 2), 0.6))
+        i = int(at * SR)
+        out[i:i + len(part)] += part[:n - i] * gain
+    out = filt(out, lo=40)
+    fade = int(SR * 0.03)
+    out[-fade:] *= np.linspace(1, 0, fade)
+    return (out / (np.abs(out).max() + 1e-9) * level).astype(np.float32)
 
 
 def sounds():
     s = {}
-    s['gun_pistol'] = [finish(loud(blast(0.55, (210, 52, 0.11), 0.04, 5, (3200, 320, 0.06, 0.5), 0.12,
-                                         (0.11, 1900, 0.3)), 0.2), 2.6) for _ in range(2)]
-    s['gun_dual'] = [finish(loud(blast(0.4, (260, 66, 0.075), 0.03, 4, (4200, 520, 0.045, 0.55), 0.08,
-                                       (0.085, 2500, 0.25), hall=0.25), 0.2), 2.6) for _ in range(2)]
-    s['gun_rifle'] = [finish(loud(blast(1.0, (190, 38, 0.22), 0.07, 6, (2800, 180, 0.11, 0.6), 0.34,
-                                        (0.16, 1500, 0.3), drive=4.5, hall=0.6), 0.15), 3.2)]
-    s['gun_shotgun'] = [finish(loud(blast(1.0, (150, 32, 0.28), 0.14, 16, (1500, 90, 0.12, 0.5), 0.3,
-                                          (0.19, 900, 0.35), drive=5.0, hall=0.45), 0.15), 3.2)]
-    s['gun_sniper'] = [finish(loud(mix(2.2,
-                                       (0, blast(1.5, (240, 28, 0.42), 0.09, 7, (6500, 110, 0.2, 0.9), 0.55,
-                                                 (0.25, 1200, 0.25), drive=4.5, hall=0.9), 1.0),
-                                       # 撃ち抜いた後に残る甲高い尾
-                                       (0.02, ring(1.4, (1760, 2637, 3520), 0.4), 0.07)), 0.15), 3.4)]
-    s['gun_mg'] = [finish(loud(blast(0.22, (220, 60, 0.05), 0.022, 2, (2400 + i * 300, 260, 0.025, 0.55), 0.045,
-                                     (0.045, 2100 + i * 260, 0.45), drive=4.0, hall=0.18), 0.25), 2.0)
+    # 撃つ音は実際の銃声に寄せる: 破裂、胴鳴り、部品の作動、周りからの反響
+    #           長さ  衝撃   胴(長さ,高さ)   重さ(長さ,大きさ) 反響(量,残り) 作動音(秒,高さ,量) 音量
+    s['gun_pistol'] = [gunshot(0.8, 0.0011, (0.028, 4800), (0.035, 0.45), (0.22, 0.16), (0.075, 1900, 0.16), 0.66)
+                       for _ in range(2)]
+    s['gun_dual'] = [gunshot(0.65, 0.0009, (0.022, 5200), (0.028, 0.35), (0.18, 0.13), (0.065, 2300, 0.15), 0.58)
+                     for _ in range(2)]
+    s['gun_rifle'] = [gunshot(1.7, 0.0008, (0.040, 6500), (0.070, 0.8), (0.42, 0.42), (0.11, 1500, 0.10), 0.74)]
+    s['gun_shotgun'] = [gunshot(1.6, 0.0028, (0.075, 3200), (0.110, 1.2), (0.34, 0.36), None, 0.76)]
+    s['gun_sniper'] = [gunshot(2.6, 0.0012, (0.060, 6800), (0.130, 1.1), (0.55, 0.70), None, 0.76)]
+    s['gun_mg'] = [gunshot(0.4, 0.0010, (0.022, 4500), (0.030, 0.55), (0.20, 0.08), (0.048, 1600 + i * 150, 0.2), 0.6)
                    for i in range(3)]
-    s['gun_rocket'] = [finish(mix(1.3,
-                                  (0, sweep(0.4, 190, 45, 0.11), 1.2),
-                                  (0, noise(0.2, 0.05, 200, 2500), 0.8),
-                                  # 噴き出して遠ざかる音
-                                  (0.02, noise(1.25, 0.4, 500, 3800, attack=0.12), 0.75),
-                                  (0.02, noise(1.25, 0.5, 90, 420, attack=0.05), 0.8),
-                                  (0.0, wet(0.35, 10), 0.3),
-                                  (0.0, noise(0.03, 0.004, lo=3000), 1.2),
-                                  (0.0, sweep(0.7, 120, 30, 0.2), 1.3),
-                                  (0.01, zing(0.9, 900, 140, 0.3, ratio=0.51, depth=6), 0.35)), 3.0, 0.3)]
+    # ロケット: 発射の「ボン」と、噴射が遠ざかる音
+    fade = np.exp(-np.maximum(0, t_(1.5) - 0.35) / 0.35)
+    jet = noise(1.5, 9.0, 250, 3200, attack=0.07) * fade * (1 + 0.25 * filt(rng.uniform(-1, 1, int(SR * 1.5)), hi=40) * 8)
+    s['gun_rocket'] = [finish(room(mix(1.5,
+                                       (0, noise(0.12, 0.022, 60, 1800), 1.3),
+                                       (0, thud(0.3, 0.06, 200), 1.0),
+                                       (0.015, jet, 0.7)), 0.6, 0.2, hi=2200), 1.8) * 0.95]
     other(s)
-    # 小さい銃は見た目に合わせて、低音と余韻を削って控えめにする
-    for name, low, sec, decay, gain in (('gun_pistol', 110, 0.55, 0.13, 0.82),
-                                         ('gun_dual', 140, 0.4, 0.095, 0.72),
-                                         ('gun_mg', 130, 0.24, 0.06, 0.7)):
-        s[name] = [lighten(x, low, sec, decay, gain) for x in s[name]]
     return s
-
-
-def lighten(x, low, sec, decay, gain):
-    """低音を削り、出だしの後を早く消して、大きさを下げる"""
-    y = filt(x, lo=low)[:int(SR * sec)]
-    t = np.arange(len(y)) / SR
-    # 下げすぎてスカスカにならないように、先に軽く潰して太さを残す
-    y = np.tanh(y / (np.abs(y).max() + 1e-9) * 3.0)
-    y *= np.exp(-np.maximum(0, t - 0.04) / decay)
-    fade = int(SR * 0.012)
-    y[-fade:] *= np.linspace(1, 0, fade)
-    return (y / (np.abs(y).max() + 1e-9) * 0.7 * gain).astype(np.float32)
 
 
 def squish(sec, count, lo=150, hi=1100, size=0.07):

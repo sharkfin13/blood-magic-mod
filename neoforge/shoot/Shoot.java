@@ -74,8 +74,9 @@ public class Shoot {
         if (mc.player == null || mc.level == null || mc.screen != null) return;
         t++;
         // 今回は壁と纏いの確認だけ撮る
-        if (t == 61) t = 14700;
+        if (t == 61) t = 15100;
         hair(mc);
+        voice(mc);
         // 新しい型: 銃・爆・喰い
         if (t == 13005) {
             command(mc, "time set day");
@@ -967,6 +968,55 @@ public class Shoot {
         }
         if (t == 14270) com.sharkfin.bodymagic.client.BodyMagicClient.openMenu();
         if (t == 14272) mc.stop();
+    }
+
+    /** 音魔法: 手拍子・指鳴らし・大声・舌打ち */
+    private static void voice(Minecraft mc) {
+        if (t == 15105) {
+            command(mc, "time set day");
+            command(mc, "gamerule doDaylightCycle false");
+            command(mc, "gamerule doMobSpawning false");
+            command(mc, "kill @e[type=!player]");
+            command(mc, "tp @s 0 -60 0 0 8");
+            send(new Net.Choose(0, 3));
+            mc.options.fov().set(70);
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+        }
+        if (t == 15110) {
+            command(mc, "gamemode survival");
+            command(mc, "clear @s");
+            for (int x = -2; x <= 2; x += 2) {
+                command(mc, "summon minecraft:husk " + x + " -60 5 {Silent:1b,NoAI:1b,Health:100f,attributes:[{id:\"minecraft:generic.max_health\",base:100}]}");
+            }
+        }
+        if (t == 15125) weapon(mc);
+        if (t == 15128) shot(mc, "voice_clap_first");
+        if (t == 15145) {
+            report(mc, "voice_clap");
+            command(mc, "tp @s 0 -60 0 0 14");
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        }
+        if (t == 15150) weapon(mc);
+        if (t == 15153) shot(mc, "voice_clap_back");
+        if (t == 15170) key(mc, "key.bodymagic.trap");
+        if (t == 15172) shot(mc, "voice_snap");
+        if (t == 15180) {
+            report(mc, "voice_snap");
+            KeyMapping.set(mc.options.keyShift.getKey(), true);
+        }
+        if (t == 15184) weapon(mc);
+        if (t == 15187 || t == 15190) shot(mc, "voice_shout_" + t);
+        if (t == 15200) {
+            KeyMapping.set(mc.options.keyShift.getKey(), false);
+            report(mc, "voice_shout");
+        }
+        if (t == 15210) key(mc, "key.bodymagic.detonate");
+        if (t == 15217) shot(mc, "voice_echo");
+        if (t == 15240) {
+            report(mc, "voice_echo");
+            com.sharkfin.bodymagic.client.BodyMagicClient.openMenu();
+        }
+        if (t == 15242) mc.stop();
     }
 
     private static void watch(Minecraft mc) {

@@ -5,6 +5,7 @@ import com.sharkfin.bodymagic.blood.Lineage;
 import com.sharkfin.bodymagic.hair.HairArt;
 import com.sharkfin.bodymagic.shadow.ShadowArt;
 import com.sharkfin.bodymagic.shadow.ShadowStyle;
+import com.sharkfin.bodymagic.voice.VoiceArt;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,16 +15,18 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/** 能力の魔法(血・影・髪)。ワールドに初めて入った時に1つだけ決まる。Vキーはその魔法の技になる */
+/** 能力の魔法(血・影・髪・音)。ワールドに初めて入った時に1つだけ決まる。Vキーはその魔法の技になる */
 public final class Magic {
-    public static final int BLOOD = 0, SHADOW = 1, HAIR = 2;
+    public static final int BLOOD = 0, SHADOW = 1, HAIR = 2, VOICE = 3;
+    private static final String[] NAMES = {"血魔法", "影魔法", "髪魔法", "音魔法"};
+    private static final int[] COLORS = {0xFF6070, 0xB490F0, 0xD8A860, 0x60E0D0};
 
     public static int get(ServerPlayer p) {
         return p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getInt("bodymagic_magic");
     }
 
     public static void set(ServerPlayer p, int next) {
-        if (!p.isAlive() || p.isSpectator() || next < BLOOD || next > HAIR || next == get(p)) return;
+        if (!p.isAlive() || p.isSpectator() || next < BLOOD || next > VOICE || next == get(p)) return;
         // 死んでも残る場所に覚えておく
         CompoundTag kept = p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
         kept.putInt("bodymagic_magic", next);
@@ -31,12 +34,13 @@ public final class Magic {
         // 出したまま切り替えると呼び戻せなくなるので、ここで戻す
         if (next != SHADOW) ShadowArt.recall(p);
         if (next != HAIR) HairArt.recall(p);
-        String name = next == SHADOW ? "影魔法に切り替えた" : next == HAIR ? "髪魔法に切り替えた" : "血魔法に切り替えた";
-        int color = next == SHADOW ? 0xB490F0 : next == HAIR ? 0xD8A860 : 0xFF6070;
-        p.displayClientMessage(Component.literal(name).withStyle(style -> style.withColor(color)), true);
+        if (next != VOICE) VoiceArt.recall(p);
+        p.displayClientMessage(Component.literal(NAMES[next] + "に切り替えた")
+                .withStyle(style -> style.withColor(COLORS[next])), true);
         p.level().playSound(null, p.getX(), p.getY(), p.getZ(),
                 next == SHADOW ? BloodSounds.SHADOW_CHANGE.get() : next == HAIR ? BloodSounds.HAIR_SWITCH.get()
-                        : BloodSounds.BLOOD_SWITCH.get(), SoundSource.PLAYERS, 1, 1.0F);
+                        : next == VOICE ? BloodSounds.VOICE_SNAP.get() : BloodSounds.BLOOD_SWITCH.get(),
+                SoundSource.PLAYERS, 1, 1.0F);
         sync(p);
     }
 
@@ -54,9 +58,9 @@ public final class Magic {
         });
     }
 
-    /** 生まれ持った能力を1つだけ決める。血・影・髪は同じ確率で、その中の型も同じ確率 */
+    /** 生まれ持った能力を1つだけ決める。血・影・髪・音は同じ確率で、その中の型も同じ確率 */
     private static void born(ServerPlayer p) {
-        int magic = p.getRandom().nextInt(3);
+        int magic = p.getRandom().nextInt(4);
         set(p, magic);
         String name;
         if (magic == SHADOW) {
@@ -64,8 +68,8 @@ public final class Magic {
             ShadowArt.chooseStyle(p, style);
             ShadowStyle own = ShadowStyle.of(style);
             name = "影魔法・" + own.side() + "(" + own.label + ")";
-        } else if (magic == HAIR) {
-            name = "髪魔法";
+        } else if (magic == HAIR || magic == VOICE) {
+            name = NAMES[magic];
         } else {
             int kind = p.getRandom().nextInt(4);
             Lineage.choose(p, kind);
@@ -74,7 +78,6 @@ public final class Magic {
         CompoundTag kept = p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
         kept.putBoolean("bodymagic_born", true);
         p.getPersistentData().put(Player.PERSISTED_NBT_TAG, kept);
-        int color = magic == SHADOW ? 0xB490F0 : magic == HAIR ? 0xD8A860 : 0xFF6070;
-        p.sendSystemMessage(Component.literal("あなたの生まれ持った能力: " + name).withStyle(style -> style.withColor(color)));
+        p.sendSystemMessage(Component.literal("あなたの生まれ持った能力: " + name).withStyle(style -> style.withColor(COLORS[magic])));
     }
 }

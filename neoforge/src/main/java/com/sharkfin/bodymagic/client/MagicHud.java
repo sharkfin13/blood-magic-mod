@@ -1,6 +1,7 @@
 package com.sharkfin.bodymagic.client;
 
 import com.sharkfin.bodymagic.Magic;
+import com.sharkfin.bodymagic.Moves;
 import com.sharkfin.bodymagic.blood.Blade;
 import com.sharkfin.bodymagic.shadow.ShadowStyle;
 import net.minecraft.client.KeyMapping;
@@ -45,6 +46,41 @@ final class MagicHud {
         g.drawString(mc.font, full, x, y, usable ? color : OFF_COLOR);
     }
 
+    /** 型のある魔法の技の一覧 */
+    private static void typed(GuiGraphics g, Minecraft mc, boolean creative) {
+        int magic = BodyMagicClient.magic;
+        Moves.Type type = Moves.of(magic)[Math.floorMod(BodyMagicClient.form, 2)];
+        boolean hair = magic == Magic.HAIR;
+        int color = hair ? HAIR_COLOR : VOICE_COLOR;
+        int have = hair ? BodyMagicClient.hair : BodyMagicClient.throat;
+        boolean hoarse = !hair && (BodyMagicClient.voiceState & 1) != 0;
+        boolean numb = !hair && (BodyMagicClient.voiceState & 2) != 0;
+        int out = hair ? BodyMagicClient.hairOut : 0;
+        KeyMapping[] keys = {BodyMagicClient.WEAPON, BodyMagicClient.WEAPON, BodyMagicClient.TRAP, BodyMagicClient.DETONATE};
+        for (int slot = 0; slot < 4; slot++) {
+            Moves.Move move = type.moves()[slot];
+            String name = move.name();
+            boolean back = false;
+            // 出している物は「解く」「戻す」に変える
+            if (hair && BodyMagicClient.form == 0 && slot == 0 && (out & 1) != 0) {
+                name = "解く";
+                back = true;
+            }
+            if (hair && BodyMagicClient.form == 1 && slot == 0 && (out & 4) != 0) {
+                name = "刃を解く";
+                back = true;
+            }
+            if (hair && BodyMagicClient.form == 1 && slot == 3 && (out & 2) != 0) {
+                name = "盾を戻す";
+                back = true;
+            }
+            boolean usable = back || (move.hand() ? !numb : creative || !hoarse && have >= move.cost());
+            if (slot == 1) status(g, mc, -10, name + " しゃがみ+" + key(keys[1]) + "  ", usable ? color : OFF_COLOR);
+            else line(g, mc, slot == 0 ? 1 : slot, keys[slot], name, usable, color);
+        }
+        status(g, mc, 0, numb ? "体がしびれた  " : type.name() + "  ", numb ? 0xFF9060 : color);
+    }
+
     static void draw(GuiGraphics g, Minecraft mc) {
         if (mc.player.isSpectator()) return;
         boolean creative = mc.player.isCreative();
@@ -79,25 +115,8 @@ final class MagicHud {
             stored(g, mc);
             if (wearing) g.drawCenteredString(mc.font, "影纏い中", g.guiWidth() / 2, g.guiHeight() - 59, SHADOW_COLOR);
             if (style == ShadowStyle.BIND) target(g, mc, dark, binds, s.free());
-        } else if (BodyMagicClient.magic == Magic.VOICE) {
-            int throat = BodyMagicClient.throat;
-            boolean hoarse = (BodyMagicClient.voiceState & 1) != 0;
-            boolean numb = (BodyMagicClient.voiceState & 2) != 0;
-            status(g, mc, -10, "大声 しゃがみ+" + key(BodyMagicClient.WEAPON) + "  ",
-                    creative || !hoarse && throat >= 35 ? VOICE_COLOR : OFF_COLOR);
-            status(g, mc, 0, numb ? "手がしびれた  " : "音魔法  ", numb ? 0xFF9060 : VOICE_COLOR);
-            line(g, mc, 1, BodyMagicClient.WEAPON, "手拍子", !numb, VOICE_COLOR);
-            line(g, mc, 2, BodyMagicClient.TRAP, "指鳴らし", !numb, VOICE_COLOR);
-            line(g, mc, 3, BodyMagicClient.DETONATE, "舌打ち探知", creative || !hoarse && throat >= 10, VOICE_COLOR);
-        } else if (BodyMagicClient.magic == Magic.HAIR) {
-            int hair = BodyMagicClient.hair;
-            boolean bound = (BodyMagicClient.hairOut & 1) != 0;
-            boolean guard = (BodyMagicClient.hairOut & 2) != 0;
-            status(g, mc, -10, "鞭 しゃがみ+" + key(BodyMagicClient.WEAPON) + "  ", creative || hair >= 8 ? HAIR_COLOR : OFF_COLOR);
-            status(g, mc, 0, "髪魔法  ", HAIR_COLOR);
-            line(g, mc, 1, BodyMagicClient.WEAPON, bound ? "解く" : "縛る", creative || bound || hair >= 20, HAIR_COLOR);
-            line(g, mc, 2, BodyMagicClient.TRAP, "髪の針", creative || hair >= 6, HAIR_COLOR);
-            line(g, mc, 3, BodyMagicClient.DETONATE, guard ? "盾を戻す" : "髪の盾", creative || guard || hair >= 10, HAIR_COLOR);
+        } else if (Moves.of(BodyMagicClient.magic) != null) {
+            typed(g, mc, creative);
         } else {
             var a = BodyMagicClient.arsenal;
             Blade blade = Blade.values()[Math.floorMod(a.selected(), Blade.values().length)];

@@ -1,6 +1,7 @@
 package com.sharkfin.bodymagic.client;
 
 import com.sharkfin.bodymagic.Magic;
+import com.sharkfin.bodymagic.Moves;
 import com.sharkfin.bodymagic.blood.Blade;
 import com.sharkfin.bodymagic.shadow.ShadowStyle;
 import net.minecraft.client.gui.GuiGraphics;
@@ -69,32 +70,19 @@ public final class GuideScreen extends Screen {
             return;
         }
 
-        if (BodyMagicClient.magic == Magic.VOICE) {
-            g.drawString(font, "音魔法(自分の体から出る音を使う)", x, y, 0x60E0D0);
-            String[] lines = {
-                    "V: 手拍子。前に衝撃の波を飛ばして押し返す(両手を空ける)",
-                    "Z: 指鳴らし。離れた相手を一瞬止める(利き手を空ける)",
-                    "手の技は続けて出すと、手がしびれて少し使えなくなる",
-                    "しゃがみ+V: 大声。まわりを吹き飛ばして鈍らせる(喉35)",
-                    "X: 舌打ち。響きでまわりの生き物を光らせる(喉10)",
-                    "喉は時間で戻る。水の入った瓶を飲むと30戻る",
-                    "喉を使い切ると声がかれる。30まで戻るまで声は出ない",
-                    "水の中では音が出せない"};
-            for (int i = 0; i < lines.length; i++) g.drawString(font, lines[i], x, y + 15 + i * 12, TEXT);
-            return;
-        }
-        if (BodyMagicClient.magic == Magic.HAIR) {
-            int color = 0xD8A860;
-            g.drawString(font, "髪魔法(髪の量が使える分。大技はない)", x, y, color);
-            String[] lines = {
-                    "V: 狙った相手を髪で縛る。もう一度で解く(解けば髪は戻る)",
-                    "縛れるのは6秒。過ぎると髪が切れて戻らない",
-                    "しゃがみ+V: 髪の鞭で前を払う",
-                    "Z: 髪の針を5本飛ばす",
-                    "X: 髪を編んだ盾を出す / 戻す。正面の攻撃を防ぐと髪が減る",
-                    "減った髪は時間で伸びる(盾を出している間は伸びない)",
-                    "弱点は火。燃えると髪が焼けて、縛りも切れる"};
-            for (int i = 0; i < lines.length; i++) g.drawString(font, lines[i], x, y + 15 + i * 12, TEXT);
+        if (Moves.of(BodyMagicClient.magic) != null) {
+            Moves.Type type = Moves.of(BodyMagicClient.magic)[Math.floorMod(BodyMagicClient.form, 2)];
+            boolean hair = BodyMagicClient.magic == Magic.HAIR;
+            int color = hair ? 0xD8A860 : 0x60E0D0;
+            g.drawString(font, (hair ? "髪魔法・" : "音魔法・") + type.name(), x, y, color);
+            g.drawString(font, type.note(), x, y + 15, TEXT);
+            String[] keys = {"V", "しゃがみ+V", "Z", "X"};
+            for (int i = 0; i < 4; i++) {
+                Moves.Move move = type.moves()[i];
+                String cost = move.cost() > 0 ? "(" + (hair ? "髪" : "喉") + move.cost() + ")" : "";
+                g.drawString(font, keys[i] + ": " + move.name() + cost, x, y + 34 + i * 24, color);
+                g.drawString(font, move.text(), x + 10, y + 45 + i * 24, TEXT);
+            }
             return;
         }
 

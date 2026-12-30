@@ -74,10 +74,10 @@ public class Shoot {
         if (mc.player == null || mc.level == null || mc.screen != null) return;
         t++;
         // 今回は壁と纏いの確認だけ撮る
-        if (t == 61) t = 16000;
+        if (t == 61) t = 17000;
         hair(mc);
-        voice(mc);
         types(mc);
+        eyes(mc);
         // 新しい型: 銃・爆・喰い
         if (t == 13005) {
             command(mc, "time set day");
@@ -971,71 +971,6 @@ public class Shoot {
         if (t == 14272) mc.stop();
     }
 
-    /** 音魔法: 手拍子・指鳴らし・大声・舌打ち */
-    private static void voice(Minecraft mc) {
-        if (t == 15105) {
-            command(mc, "time set day");
-            command(mc, "gamerule doDaylightCycle false");
-            command(mc, "gamerule doMobSpawning false");
-            command(mc, "kill @e[type=!player]");
-            command(mc, "tp @s 0 -60 0 0 8");
-            send(new Net.Choose(0, 3));
-            mc.options.fov().set(70);
-            mc.options.setCameraType(CameraType.FIRST_PERSON);
-        }
-        if (t == 15110) {
-            command(mc, "gamemode survival");
-            command(mc, "clear @s");
-            for (int x = -2; x <= 2; x += 2) {
-                command(mc, "summon minecraft:husk " + x + " -60 5 {Silent:1b,NoAI:1b,Health:100f,attributes:[{id:\"minecraft:generic.max_health\",base:100}]}");
-            }
-        }
-        if (t == 15125) weapon(mc);
-        if (t == 15128) shot(mc, "voice_clap_first");
-        if (t == 15145) {
-            report(mc, "voice_clap");
-            command(mc, "tp @s 0 -60 0 0 14");
-            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-        }
-        if (t == 15150) weapon(mc);
-        if (t == 15153 || t == 15156) shot(mc, "voice_clap_back_" + t);
-        if (t == 15165) {
-            mc.options.setCameraType(CameraType.FIRST_PERSON);
-            command(mc, "tp @s 0 -60 0 0 6");
-        }
-        if (t == 15170) key(mc, "key.bodymagic.trap");
-        if (t == 15175 || t == 15177) shot(mc, "voice_snap_" + t);
-        if (t == 15178) {
-            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-            command(mc, "tp @s 0 -60 0 0 14");
-        }
-        if (t == 15180) {
-            report(mc, "voice_snap");
-            KeyMapping.set(mc.options.keyShift.getKey(), true);
-        }
-        if (t == 15184) weapon(mc);
-        if (t == 15188 || t == 15191) shot(mc, "voice_shout_" + t);
-        if (t == 15200) {
-            KeyMapping.set(mc.options.keyShift.getKey(), false);
-            report(mc, "voice_shout");
-        }
-        if (t == 15232) key(mc, "key.bodymagic.detonate");
-        if (t == 15237 || t == 15242) shot(mc, "voice_echo_" + t);
-        // 手拍子を続けて、手がしびれるか
-        if (t >= 15260 && t <= 15320 && (t - 15260) % 13 == 0) weapon(mc);
-        if (t == 15326) {
-            shot(mc, "voice_numb");
-            report(mc, "voice_numb");
-        }
-        // 舌打ちを続けて、声がかれるか
-        if (t >= 15340 && t <= 15520 && (t - 15340) % 24 == 0) key(mc, "key.bodymagic.detonate");
-        if (t == 15530) {
-            shot(mc, "voice_hoarse");
-            com.sharkfin.bodymagic.client.BodyMagicClient.openMenu();
-        }
-        if (t == 15532) mc.stop();
-    }
-
     /** 型ごとの新しい技 */
     private static void types(Minecraft mc) {
         if (t == 16005) {
@@ -1149,6 +1084,96 @@ public class Shoot {
             command(mc, "summon minecraft:husk " + x + " -60 " + far + " {Silent:1b,NoAI:" + (far == 4 ? "0b" : "1b")
                     + ",Health:100f,attributes:[{id:\"minecraft:generic.max_health\",base:100}]}");
         }
+    }
+
+    /** 目と水: 1つの技ごとに、敵を並べ直して使い、2回撮る */
+    private static void eyes(Minecraft mc) {
+        int[][] list = {
+                {4, 0, 0, 1, 8},
+                {4, 0, 1, 0, 14},
+                {4, 0, 2, 1, 8},
+                {4, 0, 3, 0, 14},
+                {4, 1, 0, 0, 14},
+                {4, 1, 1, 1, 8},
+                {4, 1, 2, 0, 14},
+                {4, 1, 3, 1, 8},
+                {5, 0, 0, 0, 22},
+                {5, 0, 1, 0, 14},
+                {5, 0, 2, 0, 14},
+                {5, 0, 3, 0, 14},
+                {5, 1, 0, 1, 8},
+                {5, 1, 2, 1, 8},
+                {5, 1, 3, 1, 8},
+                {5, 1, 1, 0, 14}};
+        String[] names = {"eye_freeze", "eye_fear", "eye_press", "eye_daunt", "eye_through", "eye_weak", "eye_foresee", "eye_zoom", "water_slip", "water_veil", "water_mist", "water_glide", "water_drop", "water_lance", "water_bubble", "water_heal"};
+        if (t < 17010) return;
+        int at = (t - 17010) / 60;
+        int step = (t - 17010) % 60;
+        if (at >= list.length) {
+            // 一人称で剣が映るかを、鉄の剣と髪の刃で見比べる
+            int k = t - 17010 - list.length * 60;
+            if (k == 2) {
+                command(mc, "gamemode creative");
+                send(new Net.Choose(0, 2));
+                scene(mc, 5);
+                command(mc, "tp @s 0 -60 0 0 8");
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                command(mc, "item replace entity @s weapon.mainhand with minecraft:iron_sword");
+            }
+            if (k == 50) shot(mc, "first_iron");
+            if (k == 52) command(mc, "item replace entity @s weapon.mainhand with bodymagic:hair_blade");
+            if (k == 100) shot(mc, "first_hair");
+            if (k == 101) command(mc, "gamemode creative");
+            if (k == 102) {
+                command(mc, "item replace entity @s weapon.mainhand with minecraft:air");
+                send(new Net.Choose(0, 4));
+            }
+            if (k == 110) com.sharkfin.bodymagic.client.BodyMagicClient.openMenu();
+            if (k == 120) shot(mc, "menu_eye");
+            if (k == 124) mc.stop();
+            return;
+        }
+        int[] row = list[at];
+        if (step == 0) {
+            command(mc, "gamemode creative");
+            gauges(mc, false, names[at]);
+        }
+        if (step == 2) {
+            send(new Net.Choose(0, row[0]));
+            send(new Net.Choose(5, row[1]));
+        }
+        if (step == 4) {
+            command(mc, "time set day");
+            command(mc, "gamerule doMobSpawning false");
+            scene(mc, 5);
+            command(mc, "tp @s 0 -60 0 0 " + row[4]);
+            if (row[3] == 1) mc.options.setCameraType(CameraType.FIRST_PERSON);
+        }
+        if (step == 20 && row[2] == 1) KeyMapping.set(mc.options.keyShift.getKey(), true);
+        if (step == 24) {
+            if (row[2] < 2) weapon(mc);
+            else key(mc, row[2] == 2 ? "key.bodymagic.trap" : "key.bodymagic.detonate");
+        }
+        if (step == 30 || step == 40) shot(mc, names[at] + "_" + step);
+        if (step == 42) {
+            KeyMapping.set(mc.options.keyShift.getKey(), false);
+            report(mc, names[at]);
+            gauges(mc, true, names[at]);
+        }
+    }
+
+    /** 目と水のゲージを読む。readでなければ満タンに戻す */
+    private static void gauges(Minecraft mc, boolean read, String name) {
+        var server = mc.getSingleplayerServer();
+        server.execute(() -> {
+            var kept = server.getPlayerList().getPlayers().get(0).getPersistentData().getCompound("PlayerPersisted");
+            if (read) System.out.println("[shoot] gauge " + name + " eye=" + kept.getInt("bodymagic_eye")
+                    + " water=" + kept.getInt("bodymagic_water"));
+            else {
+                kept.remove("bodymagic_eye");
+                kept.remove("bodymagic_water");
+            }
+        });
     }
 
     private static void watch(Minecraft mc) {

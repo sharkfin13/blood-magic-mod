@@ -74,7 +74,8 @@ public class Shoot {
         if (mc.player == null || mc.level == null || mc.screen != null) return;
         t++;
         // 今回は壁と纏いの確認だけ撮る
-        if (t == 61) t = 13000;
+        if (t == 61) t = 14000;
+        hair(mc);
         // 新しい型: 銃・爆・喰い
         if (t == 13005) {
             command(mc, "time set day");
@@ -888,6 +889,79 @@ public class Shoot {
         if (t == 4067) shot(mc, "spear_side");
         if (t == 4072) shot(mc, "spear_side2");
         if (t == 4090) mc.stop();
+    }
+
+    /** 髪魔法: 縛る・針・盾・鞭 */
+    private static void hair(Minecraft mc) {
+        if (t == 14005) {
+            command(mc, "time set day");
+            command(mc, "gamerule doDaylightCycle false");
+            command(mc, "gamerule doMobSpawning false");
+            command(mc, "kill @e[type=!player]");
+            command(mc, "tp @s 0 -60 0 0 8");
+            send(new Net.Choose(0, 2));
+            mc.options.fov().set(70);
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+        }
+        if (t == 14010) {
+            command(mc, "gamemode survival");
+            command(mc, "clear @s");
+            command(mc, "summon minecraft:husk 0 -60 6 {Silent:1b,Health:100f,attributes:[{id:\"minecraft:generic.max_health\",base:100}]}");
+        }
+        if (t == 14020) command(mc, "tp @s 0 -60 0 0 8");
+        if (t == 14025) weapon(mc);
+        if (t == 14028) shot(mc, "hair_bind_reach");
+        if (t == 14050) {
+            shot(mc, "hair_bind_first");
+            report(mc, "hair_bind");
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        }
+        if (t == 14060) shot(mc, "hair_bind_back");
+        if (t == 14061) command(mc, "summon minecraft:armor_stand 7 -60.3 3 {Invisible:1b,Marker:1b,NoGravity:1b,Rotation:[90f,8f]}");
+        if (t == 14068) watch(mc);
+        if (t == 14075) shot(mc, "hair_bind_side");
+        if (t == 14076) {
+            mc.setCameraEntity(mc.player);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            weapon(mc);
+        }
+        if (t == 14090) key(mc, "key.bodymagic.trap");
+        if (t == 14092) shot(mc, "hair_needle");
+        if (t == 14110) {
+            report(mc, "hair_needle");
+            key(mc, "key.bodymagic.detonate");
+        }
+        if (t == 14125) shot(mc, "hair_shield_back");
+        if (t == 14126) watch(mc);
+        if (t == 14135) shot(mc, "hair_shield_side");
+        if (t == 14136) {
+            mc.setCameraEntity(mc.player);
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+        }
+        if (t == 14145) shot(mc, "hair_shield_first");
+        if (t == 14150) report(mc, "hair_shield");
+        if (t == 14240) {
+            report(mc, "hair_shield_hit");
+            key(mc, "key.bodymagic.detonate");
+            command(mc, "tp @s 0 -60 2.5 0 15");
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        }
+        if (t == 14250) KeyMapping.set(mc.options.keyShift.getKey(), true);
+        if (t == 14254) weapon(mc);
+        if (t == 14257 || t == 14259 || t == 14261) shot(mc, "hair_whip_" + t);
+        if (t == 14265) {
+            KeyMapping.set(mc.options.keyShift.getKey(), false);
+            report(mc, "hair_whip");
+        }
+        if (t == 14270) com.sharkfin.bodymagic.client.BodyMagicClient.openMenu();
+        if (t == 14272) mc.stop();
+    }
+
+    private static void watch(Minecraft mc) {
+        mc.options.setCameraType(CameraType.FIRST_PERSON);
+        for (var e : mc.level.entitiesForRendering()) {
+            if (e instanceof net.minecraft.world.entity.decoration.ArmorStand) mc.setCameraEntity(e);
+        }
     }
 
     /** 敵の体力と血ゲージをログに出す */

@@ -1062,6 +1062,7 @@ public class Shoot {
         if (t == 16090) shot(mc, "type_kashiwade");
         // 声使い型: 子守歌と声飛ばし
         if (t == 16110) {
+            command(mc, "gamemode creative");
             send(new Net.Choose(5, 1));
             scene(mc, 5);
         }
@@ -1077,6 +1078,7 @@ public class Shoot {
         if (t == 16168) shot(mc, "type_throw");
         // 操り髪型: 罠と髪渡り
         if (t == 16200) {
+            command(mc, "gamemode creative");
             send(new Net.Choose(0, 2));
             send(new Net.Choose(5, 0));
             scene(mc, 7);
@@ -1103,6 +1105,7 @@ public class Shoot {
         // 硬め髪型: 刀と大拳
         if (t == 16300) {
             command(mc, "fill -3 -60 14 3 -50 14 minecraft:air");
+            command(mc, "gamemode creative");
             send(new Net.Choose(5, 1));
             scene(mc, 4);
         }
@@ -1125,10 +1128,10 @@ public class Shoot {
         if (t == 16400) {
             KeyMapping.set(mc.options.keyShift.getKey(), false);
             report(mc, "type_fist");
-            com.sharkfin.bodymagic.client.BodyMagicClient.openMenu();
+            command(mc, "gamemode creative");
         }
-        if (t == 16410) shot(mc, "type_menu");
-        if (t == 16412) mc.stop();
+        if (t == 16405) com.sharkfin.bodymagic.client.BodyMagicClient.openMenu();
+        if (t == 16406) mc.stop();
     }
 
     /** 敵を3体、前に並べる */

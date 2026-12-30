@@ -1076,6 +1076,8 @@ public class Shoot {
         }
         if (t == 16160) key(mc, "key.bodymagic.trap");
         if (t == 16168) shot(mc, "type_throw");
+        if (t == 16166) command(mc, "execute as @e[type=minecraft:husk] run data merge entity @s {NoAI:0b}");
+        if (t == 16196) shot(mc, "type_throw_after");
         // 操り髪型: 罠と髪渡り
         if (t == 16200) {
             command(mc, "gamemode creative");
@@ -1084,6 +1086,7 @@ public class Shoot {
             scene(mc, 7);
             command(mc, "tp @s 0 -60 0 0 30");
         }
+        if (t == 16212) mc.options.setCameraType(CameraType.FIRST_PERSON);
         if (t == 16215) key(mc, "key.bodymagic.detonate");
         if (t == 16225) {
             shot(mc, "type_trap");
@@ -1097,7 +1100,7 @@ public class Shoot {
             command(mc, "tp @s 0 -60 0 0 -20");
         }
         if (t == 16260) key(mc, "key.bodymagic.trap");
-        if (t == 16264) shot(mc, "type_swing");
+        if (t == 16264 || t == 16267) shot(mc, "type_swing_" + t);
         if (t == 16274) {
             shot(mc, "type_swing_after");
             report(mc, "type_swing");
@@ -1107,7 +1110,7 @@ public class Shoot {
             command(mc, "fill -3 -60 14 3 -50 14 minecraft:air");
             command(mc, "gamemode creative");
             send(new Net.Choose(5, 1));
-            scene(mc, 4);
+            scene(mc, 5);
         }
         if (t == 16315) weapon(mc);
         if (t == 16330) shot(mc, "type_blade_back");
@@ -1122,9 +1125,10 @@ public class Shoot {
             weapon(mc);
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
         }
+        if (t == 16372) mc.options.setCameraType(CameraType.FIRST_PERSON);
         if (t == 16375) KeyMapping.set(mc.options.keyShift.getKey(), true);
         if (t == 16380) weapon(mc);
-        if (t == 16386 || t == 16389) shot(mc, "type_fist_" + t);
+        if (t == 16385 || t == 16388) shot(mc, "type_fist_" + t);
         if (t == 16400) {
             KeyMapping.set(mc.options.keyShift.getKey(), false);
             report(mc, "type_fist");

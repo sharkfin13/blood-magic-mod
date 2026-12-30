@@ -74,9 +74,10 @@ public class Shoot {
         if (mc.player == null || mc.level == null || mc.screen != null) return;
         t++;
         // 今回は壁と纏いの確認だけ撮る
-        if (t == 61) t = 15100;
+        if (t == 61) t = 16000;
         hair(mc);
         voice(mc);
+        types(mc);
         // 新しい型: 銃・爆・喰い
         if (t == 13005) {
             command(mc, "time set day");
@@ -1033,6 +1034,114 @@ public class Shoot {
             com.sharkfin.bodymagic.client.BodyMagicClient.openMenu();
         }
         if (t == 15532) mc.stop();
+    }
+
+    /** 型ごとの新しい技 */
+    private static void types(Minecraft mc) {
+        if (t == 16005) {
+            command(mc, "time set day");
+            command(mc, "gamerule doDaylightCycle false");
+            command(mc, "gamerule doMobSpawning false");
+            command(mc, "kill @e[type=!player]");
+            command(mc, "gamemode creative");
+            send(new Net.Choose(0, 3));
+            send(new Net.Choose(5, 0));
+            mc.options.fov().set(70);
+        }
+        // 手鳴らし型: 足踏みと柏手
+        if (t == 16010) scene(mc, 4);
+        if (t == 16025) KeyMapping.set(mc.options.keyShift.getKey(), true);
+        if (t == 16030) weapon(mc);
+        if (t == 16036 || t == 16040) shot(mc, "type_stomp_" + t);
+        if (t == 16045) {
+            KeyMapping.set(mc.options.keyShift.getKey(), false);
+            report(mc, "type_stomp");
+        }
+        if (t == 16080) command(mc, "summon minecraft:arrow 0 -58.5 6 {Motion:[0.0,0.05,-0.2]}");
+        if (t == 16084) key(mc, "key.bodymagic.detonate");
+        if (t == 16090) shot(mc, "type_kashiwade");
+        // 声使い型: 子守歌と声飛ばし
+        if (t == 16110) {
+            send(new Net.Choose(5, 1));
+            scene(mc, 5);
+        }
+        if (t == 16125) KeyMapping.set(mc.options.keyShift.getKey(), true);
+        if (t == 16130) weapon(mc);
+        if (t == 16140) shot(mc, "type_lullaby");
+        if (t == 16145) {
+            KeyMapping.set(mc.options.keyShift.getKey(), false);
+            report(mc, "type_lullaby");
+            command(mc, "tp @s 0 -60 0 -35 12");
+        }
+        if (t == 16160) key(mc, "key.bodymagic.trap");
+        if (t == 16168) shot(mc, "type_throw");
+        // 操り髪型: 罠と髪渡り
+        if (t == 16200) {
+            send(new Net.Choose(0, 2));
+            send(new Net.Choose(5, 0));
+            scene(mc, 7);
+            command(mc, "tp @s 0 -60 0 0 30");
+        }
+        if (t == 16215) key(mc, "key.bodymagic.detonate");
+        if (t == 16225) {
+            shot(mc, "type_trap");
+            command(mc, "tp @e[type=minecraft:husk,limit=1] 0 -60 2.5");
+        }
+        if (t == 16245) {
+            shot(mc, "type_trap_caught");
+            report(mc, "type_trap");
+            command(mc, "kill @e[type=!player]");
+            command(mc, "fill -3 -60 14 3 -50 14 minecraft:oak_planks");
+            command(mc, "tp @s 0 -60 0 0 -20");
+        }
+        if (t == 16260) key(mc, "key.bodymagic.trap");
+        if (t == 16264) shot(mc, "type_swing");
+        if (t == 16274) {
+            shot(mc, "type_swing_after");
+            report(mc, "type_swing");
+        }
+        // 硬め髪型: 刀と大拳
+        if (t == 16300) {
+            command(mc, "fill -3 -60 14 3 -50 14 minecraft:air");
+            send(new Net.Choose(5, 1));
+            scene(mc, 4);
+        }
+        if (t == 16315) weapon(mc);
+        if (t == 16330) shot(mc, "type_blade_back");
+        if (t == 16332) mc.options.setCameraType(CameraType.FIRST_PERSON);
+        if (t == 16345) shot(mc, "type_blade_first");
+        if (t == 16347) mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+        if (t == 16360) {
+            shot(mc, "type_blade_front");
+            report(mc, "type_blade");
+        }
+        if (t == 16362) {
+            weapon(mc);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        }
+        if (t == 16375) KeyMapping.set(mc.options.keyShift.getKey(), true);
+        if (t == 16380) weapon(mc);
+        if (t == 16386 || t == 16389) shot(mc, "type_fist_" + t);
+        if (t == 16400) {
+            KeyMapping.set(mc.options.keyShift.getKey(), false);
+            report(mc, "type_fist");
+            com.sharkfin.bodymagic.client.BodyMagicClient.openMenu();
+        }
+        if (t == 16410) shot(mc, "type_menu");
+        if (t == 16412) mc.stop();
+    }
+
+    /** 敵を3体、前に並べる */
+    private static void scene(Minecraft mc, int far) {
+        command(mc, "kill @e[type=!player]");
+        command(mc, "gamemode survival");
+        command(mc, "clear @s");
+        command(mc, "tp @s 0 -60 0 0 14");
+        mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        for (int x = -2; x <= 2; x += 2) {
+            command(mc, "summon minecraft:husk " + x + " -60 " + far + " {Silent:1b,NoAI:" + (far == 4 ? "0b" : "1b")
+                    + ",Health:100f,attributes:[{id:\"minecraft:generic.max_health\",base:100}]}");
+        }
     }
 
     private static void watch(Minecraft mc) {

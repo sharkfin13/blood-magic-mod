@@ -59,14 +59,22 @@ public final class MenuScreen extends Screen {
         boolean shadow = BodyMagicClient.magic == Magic.SHADOW;
         g.fill(left, top, left + 360, top + 224, 0xE8100C16);
         boolean hair = BodyMagicClient.magic == Magic.HAIR;
-        g.renderOutline(left, top, 360, 224, shadow ? 0xFF5C3496 : hair ? 0xFF8A6030 : 0xFF8A1020);
+        boolean voice = BodyMagicClient.magic == Magic.VOICE;
+        g.renderOutline(left, top, 360, 224, shadow ? 0xFF5C3496 : hair ? 0xFF8A6030 : voice ? 0xFF1C827C : 0xFF8A1020);
         g.drawCenteredString(font, title, width / 2, top + 7, TEXT);
         g.drawCenteredString(font, "クリックで選ぶ / Esc で閉じる", width / 2, top + 211, DIM);
 
-        small(g, left + 8, top + 20, "血魔法", !shadow && !hair, BLOOD, Magic.BLOOD, mouseX, mouseY);
-        small(g, left + 124, top + 20, "影魔法", shadow, SHADOW, Magic.SHADOW, mouseX, mouseY);
-        small(g, left + 240, top + 20, "髪魔法", hair, 0xD8A860, Magic.HAIR, mouseX, mouseY);
+        small(g, left + 8, top + 20, "血魔法", !shadow && !hair && !voice, BLOOD, Magic.BLOOD, mouseX, mouseY);
+        small(g, left + 95, top + 20, "影魔法", shadow, SHADOW, Magic.SHADOW, mouseX, mouseY);
+        small(g, left + 182, top + 20, "髪魔法", hair, 0xD8A860, Magic.HAIR, mouseX, mouseY);
+        small(g, left + 269, top + 20, "音魔法", voice, 0x60E0D0, Magic.VOICE, mouseX, mouseY);
 
+        if (voice) {
+            g.drawString(font, "V: 手拍子 / しゃがみ+V: 大声", left + 8, top + 52, TEXT);
+            g.drawString(font, "Z: 指鳴らし / X: 舌打ち探知", left + 8, top + 66, TEXT);
+            g.drawString(font, "手の技はしびれ、声の技は喉を使う", left + 8, top + 84, DIM);
+            return;
+        }
         if (hair) {
             g.drawString(font, "V: 縛る / しゃがみ+V: 鞭", left + 8, top + 52, TEXT);
             g.drawString(font, "Z: 髪の針 / X: 髪の盾", left + 8, top + 66, TEXT);
@@ -140,10 +148,10 @@ public final class MenuScreen extends Screen {
         }
     }
 
-    /** 横に3つ並ぶ、魔法の切り替え */
+    /** 横に4つ並ぶ、魔法の切り替え */
     private void small(GuiGraphics g, int x, int y, String text, boolean now, int color, int magic, int mx, int my) {
-        card(g, x, y, 112, 18, now, color, Net.Choose.MAGIC, magic, mx, my);
-        g.drawCenteredString(font, text, x + 56, y + 5, now ? color : DIM);
+        card(g, x, y, 83, 18, now, color, Net.Choose.MAGIC, magic, mx, my);
+        g.drawCenteredString(font, text, x + 41, y + 5, now ? color : DIM);
     }
 
     /** 横に2つ並ぶ、系統の切り替え */

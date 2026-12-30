@@ -106,7 +106,7 @@ public final class WaterArt {
         b.effects.add(120, (shapes, age) -> {
             double r = 2.5 * Math.min(1, age / 6.0);
             for (int i = 1; i <= 3; i++) {
-                Meter.ring(shapes, level, at, new Vec3(0, 1, 0), r * i / 3, 0.05, BloodRegistry.WATER.get());
+                Meter.ring(shapes, level, at, new Vec3(0, 1, 0), r * i / 3, 0.11, BloodRegistry.WATER.get());
             }
             if (age % 4 == 0) splash(level, at, 8, r * 0.5);
             for (Mob mob : level.getEntitiesOfClass(Mob.class, new AABB(at, at).inflate(r, 0.6, r))) {
@@ -131,7 +131,16 @@ public final class WaterArt {
         b.veil = 200;
         p.clearFire();
         p.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 200, 0, false, false));
-        Meter.sound(p.serverLevel(), p.position(), SoundEvents.PLAYER_SPLASH, 1.0F, 1.0F);
+        ServerLevel level = p.serverLevel();
+        b.effects.add(14, (shapes, age) -> {
+            // 足元から水が体を包み上がる
+            for (int i = 0; i < 4; i++) {
+                double y = Math.min(1.9, age * 0.16) - i * 0.22;
+                if (y > 0) Meter.ring(shapes, level, p.position().add(0, y, 0), new Vec3(0, 1, 0), 0.6, 0.07,
+                        BloodRegistry.WATER.get());
+            }
+        });
+        Meter.sound(level, p.position(), SoundEvents.PLAYER_SPLASH, 1.0F, 1.0F);
     }
 
     /** 汗の霧: まわりの敵の目をくらます */
@@ -205,13 +214,13 @@ public final class WaterArt {
     private static void drop(ServerPlayer p, Body b) {
         if (!pay(p, 8)) return;
         b.wait = 8;
-        shoot(p, b, 1.5, 14, 5.0F, 0.17, 0.45, false);
+        shoot(p, b, 1.2, 18, 5.0F, 0.34, 0.6, false);
     }
 
     private static void lance(ServerPlayer p, Body b) {
         if (!pay(p, 20)) return;
         b.wait = 20;
-        shoot(p, b, 2.4, 9, 8.0F, 0.12, 1.6, true);
+        shoot(p, b, 1.8, 12, 8.0F, 0.22, 2.4, true);
     }
 
     /** 涙の癒し: 自分と近くの人の体力を戻す */
@@ -226,7 +235,7 @@ public final class WaterArt {
             b.effects.add(16, (shapes, age) -> {
                 for (int i = 0; i < 3; i++) {
                     double y = (age * 0.12 + i * 0.6) % 2.0;
-                    Meter.ring(shapes, level, near.position().add(0, y, 0), new Vec3(0, 1, 0), 0.65 - y * 0.15, 0.04,
+                    Meter.ring(shapes, level, near.position().add(0, y, 0), new Vec3(0, 1, 0), 0.65 - y * 0.15, 0.07,
                             BloodRegistry.WATER.get());
                 }
             });
@@ -256,9 +265,9 @@ public final class WaterArt {
         double r = (t.getBbHeight() * 0.5 + 0.3) * Math.min(1, age / 5.0);
         for (int i = 0; i < 3; i++) {
             double a = i * Math.PI / 3 + age * 0.05;
-            Meter.ring(shapes, level, middle, new Vec3(Math.cos(a), 0, Math.sin(a)), r, 0.04, BloodRegistry.WATER.get());
+            Meter.ring(shapes, level, middle, new Vec3(Math.cos(a), 0, Math.sin(a)), r, 0.08, BloodRegistry.WATER.get());
         }
-        Meter.ring(shapes, level, middle, new Vec3(0, 1, 0), r, 0.04, BloodRegistry.WATER.get());
+        Meter.ring(shapes, level, middle, new Vec3(0, 1, 0), r, 0.08, BloodRegistry.WATER.get());
     }
 
     public static void recall(ServerPlayer p) {

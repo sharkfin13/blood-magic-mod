@@ -79,7 +79,9 @@ public final class EyeArt {
             double reach = Math.min(1, age / 3.0);
             for (int side = -1; side <= 1; side += 2) {
                 Vec3 from = eye.add(look.scale(0.5)).add(right.scale(side * 0.16)).add(0, -0.08, 0);
-                shapes.seg(level, from, from.lerp(to, reach), 0.035, BloodRegistry.EYE.get());
+                // 目の前は描かない(一人称で太い棒に見えないように)
+                Vec3 start = from.lerp(to, 0.4);
+                shapes.seg(level, start, start.lerp(to, reach), 0.02, BloodRegistry.EYE.get());
             }
             Meter.ring(shapes, level, to, look, 0.2 + age * 0.05, 0.05, BloodRegistry.EYE.get());
         });
@@ -166,7 +168,7 @@ public final class EyeArt {
         if (!pay(p, s, 12)) return;
         s.wait = 20;
         ServerLevel level = p.serverLevel();
-        Vec3 middle = p.getEyePosition();
+        Vec3 middle = p.position().add(0, 0.9, 0);
         for (Mob mob : level.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(8))) {
             if (!Arts.canHit(p, mob) || mob.distanceTo(p) > 8) continue;
             mob.setTarget(null);
@@ -175,7 +177,7 @@ public final class EyeArt {
             mob.hurtMarked = true;
         }
         s.effects.add(9, (shapes, age) -> Meter.ring(shapes, level, middle, new Vec3(0, 1, 0), 0.6 + age * 0.8,
-                0.05, BloodRegistry.EYE.get()));
+                0.025, BloodRegistry.EYE.get()));
         Meter.sound(level, middle, BloodSounds.SHADOW_CHANGE.get(), 1.0F, 1.0F);
     }
 

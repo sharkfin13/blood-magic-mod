@@ -245,7 +245,8 @@ public final class VoiceArt {
         tire(p, b, 20);
         p.swing(InteractionHand.MAIN_HAND, true);
         sound(p.serverLevel(), eye, BloodSounds.VOICE_SNAP.get(), 1.4F);
-        Vec3 spot = best == null ? end : best.position().add(0, best.getBbHeight() * 0.65, 0);
+        Vec3 spot = best == null ? end : best.position().add(0, best.getBbHeight() * 0.65, 0)
+                .subtract(p.getLookAngle().scale(best.getBbWidth() * 0.8));
         b.waves.add(new Wave(2, spot, p.getLookAngle()));
         if (best == null) return;
         sound(p.serverLevel(), spot, BloodSounds.VOICE_SNAP.get(), 1.0F);
@@ -284,7 +285,7 @@ public final class VoiceArt {
         for (int i = 0; i <= pieces; i++) {
             double turn = i / (double) pieces;
             double a = Math.PI * 2 * turn;
-            double r = radius * (1 + 0.07 * Math.sin(a * 14 + phase));
+            double r = radius * (1 + 0.03 * Math.sin(a * 6 + phase));
             Vec3 at = center.add(x.scale(Math.cos(a) * r)).add(y.scale(Math.sin(a) * r));
             // 切れ目の所は線を引かない
             if (last != null && (turn * gaps) % 1 < 0.78) s.seg(level, last, at, width, BloodRegistry.WAVE.get());
@@ -306,7 +307,7 @@ public final class VoiceArt {
             for (int i = 0; i < 3; i++) {
                 double far = 1.2 + 5.3 * k - i * 0.8;
                 if (far < 0.9) continue;
-                ring(s, level, w.at.add(w.way.scale(far)), w.way, 0.2 + far * 0.28, 0.035 * thin, 4, 40, phase + i);
+                ring(s, level, w.at.add(w.way.scale(far)), w.way, 0.2 + far * 0.28, 0.035 * thin, 4, 48, phase + i);
             }
         } else if (w.kind == 1) {
             // 口元の高さから、まわりへ3段の波
@@ -316,8 +317,8 @@ public final class VoiceArt {
                 ring(s, level, w.at.add(0, 0.45 - i * 0.55, 0), new Vec3(0, 1, 0), r, 0.06 * thin, 8, 64, phase + i * 2);
             }
         } else if (w.kind == 2) {
-            ring(s, level, w.at, w.way, 0.25 + 1.0 * k, 0.04 * thin, 3, 24, phase);
-            ring(s, level, w.at, w.way, 0.12 + 0.55 * k, 0.03 * thin, 3, 20, -phase);
+            ring(s, level, w.at, w.way, 0.45 + 1.1 * k, 0.06 * thin, 3, 24, phase);
+            ring(s, level, w.at, w.way, 0.25 + 0.65 * k, 0.045 * thin, 3, 20, -phase);
         } else {
             for (int i = 0; i < 3; i++) {
                 double r = 1.2 + 10 * k - i * 1.5;

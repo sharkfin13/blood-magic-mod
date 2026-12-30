@@ -1,5 +1,7 @@
 # 体の魔法MOD コードの地図
 
+髪魔法(Magic.HAIR)は J/hair/HairArt.java に全部ある(縛る V・鞭 しゃがみ+V・針 Z・盾 X、髪ゲージ、火に弱い)。見た目は BloodRegistry の hair_*(tools/blood_nf.py)、音は sound_nf.py の hair_*、画面は BodyMagicClient.hairGauge と MagicHud。次は音・目・水魔法を1つずつ作る予定。
+
 コードを直す前にまずこれを読む。直したら、ここの該当する行も一緒に直す。
 
 ## 基本
@@ -15,7 +17,7 @@
 |---|---|
 | J/BodyMagic.java | 登録の入口。新しい仕組みはここで register する |
 | J/Net.java | 画面側とサーバーの通信。キーごとの振り分けもここ |
-| J/Magic.java | 血と影。初めて入った時に能力を1つだけ決める(born) |
+| J/Magic.java | 血・影・髪。初めて入った時に能力を1つだけ決める(born) |
 | J/MagicStone.java | クリエ専用の石。能力を選ぶ画面を開く |
 | J/blood/Lineage.java | 血の系統(硬血・変血)と熱・冷の切り替え |
 | J/blood/Thermal.java | 変血の温度型(飛ばす・血だまり・一気に変える・温度差) |

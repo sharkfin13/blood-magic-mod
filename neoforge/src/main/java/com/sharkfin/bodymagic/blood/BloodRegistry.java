@@ -52,6 +52,11 @@ public final class BloodRegistry {
         };
     }
 
+    /** 髪魔法の見た目 */
+    public static final DeferredItem<Item> HAIR = ITEMS.registerSimpleItem("hair_strand");
+    public static final DeferredItem<Item> HAIR_LIGHT = ITEMS.registerSimpleItem("hair_light");
+    public static final DeferredItem<Item> HAIR_NEEDLE = ITEMS.registerSimpleItem("hair_needle");
+
     public static final DeferredItem<Item> HOT = ITEMS.registerSimpleItem("blood_hot");
     public static final DeferredItem<Item> COLD = ITEMS.registerSimpleItem("blood_cold");
     public static final DeferredItem<Item> ICE = ITEMS.registerSimpleItem("blood_ice");

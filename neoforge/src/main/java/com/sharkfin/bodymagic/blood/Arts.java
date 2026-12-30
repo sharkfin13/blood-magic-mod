@@ -60,7 +60,7 @@ public final class Arts {
     /** 血の技でダメージを与えている最中 */
     private static boolean casting;
 
-    static boolean canHit(ServerPlayer owner, LivingEntity e) {
+    public static boolean canHit(ServerPlayer owner, LivingEntity e) {
         if (e == owner || !e.isAlive() || e instanceof ArmorStand || owner.isAlliedTo(e)) return false;
         if (e instanceof OwnableEntity pet && owner.getUUID().equals(pet.getOwnerUUID())) return false;
         return !(e instanceof Player other) || owner.canHarmPlayer(other);

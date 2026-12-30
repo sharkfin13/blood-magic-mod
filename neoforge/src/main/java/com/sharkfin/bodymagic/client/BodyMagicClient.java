@@ -123,6 +123,32 @@ public final class BodyMagicClient {
         return until != null && until > System.currentTimeMillis();
     }
 
+    /** 髪の量と、出している物(1: 縛り、2: 盾) */
+    static int hair = 100;
+    static int hairOut;
+
+    public static void hair(int value, int flags) {
+        hair = value;
+        hairOut = flags;
+    }
+
+    /** 髪魔法の時のゲージ。髪の束が下から伸びる形 */
+    private static void hairGauge(GuiGraphics g, Minecraft mc) {
+        if (mc.player.isSpectator()) return;
+        int x = g.guiWidth() / 2 - 91 - 44;
+        int bottom = g.guiHeight() - 3;
+        int top = bottom - 42;
+        g.fill(x - 1, top - 1, x + 9, bottom + 1, 0xFF000000);
+        g.fill(x, top, x + 8, bottom, 0xFF2C241C);
+        int fill = Math.round((bottom - top) * hair / 100F);
+        if (fill > 0) {
+            g.fill(x, bottom - fill, x + 8, bottom, 0xFF5A3420);
+            for (int i = 1; i < 8; i += 3) g.fill(x + i, bottom - fill, x + i + 1, bottom, 0xFFA87444);
+            g.fill(x, bottom - fill, x + 8, bottom - fill + 1, 0xFFF0C890);
+        }
+        g.drawCenteredString(mc.font, String.valueOf(hair), x + 4, top - 11, 0xD8A860);
+    }
+
     /** 影魔法の時のゲージ。紫が使える分、薄い灰色が貸している分、赤い線がちぎれた分、黄色が明るくて使えない分 */
     private static void shadowGauge(GuiGraphics g, Minecraft mc) {
         if (mc.player.isSpectator()) return;
@@ -268,6 +294,7 @@ public final class BodyMagicClient {
         int h = g.guiHeight();
         if (magic == Magic.SHADOW && shadow.held() >= 100) MagicHud.depth(g);
         if (magic == Magic.SHADOW) shadowGauge(g, mc);
+        else if (magic == Magic.HAIR) hairGauge(g, mc);
         else gauge(g, mc);
         MagicHud.draw(g, mc);
         MagicHud.banner(g, mc);

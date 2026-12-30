@@ -791,17 +791,24 @@ for name, shape, trail in [('blood_blade', sword, 1.35), ('blood_dagger', dagger
     print(name, len(faces), 'faces')
 # 硬め髪型の刀: 何本もの髪の束をねじり合わせて固めた反りのある刀
 def hair_blade():
-    for i in range(9):
-        a = i * 2 * math.pi / 9
-        points = []
-        for j in range(9):
-            y = 5.0 + 27.0 * j / 8
-            k = j / 8
-            wide = 0.95 * (1 - k ** 2.2) + 0.04
-            turn = a + k * 3.4
-            points.append((8 - 0.0042 * (y - 5.0) ** 2 + math.cos(turn) * wide, y, 8 + math.sin(turn) * wide * 0.45,
-                           0.42 * (1 - k ** 3) + 0.03))
-        tube3(points, BLADE if i % 3 else DARK, sides=6, steps=3, cap=True)
+    rows = [(5.4, 2.3, 1.0), (10, 2.5, 0.95), (17, 2.2, 0.85), (23, 2.2, 0.75), (28, 1.7, 0.6), (31, 1.1, 0.4),
+            (33, 0.02, 0.05)]
+    bend = 0.0046
+
+    def curve(y):
+        return 8 - bend * (y - 5.4) ** 2
+
+    blade(rows, edge_right=True, bend=bend)
+    # 表と裏に髪の束を走らせて、編んで固めた刀に見せる
+    for z in (-1, 1):
+        for i in range(4):
+            points = []
+            for j in range(13):
+                y = 5.6 + 25.0 * j / 12
+                half, thick = at(rows, y)
+                x = curve(y) + half * 0.75 * math.sin(j * 1.1 + i * math.pi / 2)
+                points.append((x, y, 8 + z * (thick * 0.9 + 0.1), 0.3 * (1 - j / 14)))
+            tube3(points, BLADE if i % 2 else GRIP, sides=5, steps=3)
     ball(8, 5.0, 1.7, 0.7, 1.3, DARK)
     grip(-2.6, 4.6, 0.66)
     coil(-2.4, 5.6, 0.92, 3.6, 0.5, 0.3)

@@ -998,8 +998,16 @@ public class Shoot {
         }
         if (t == 15150) weapon(mc);
         if (t == 15153 || t == 15156) shot(mc, "voice_clap_back_" + t);
+        if (t == 15165) {
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+            command(mc, "tp @s 0 -60 0 0 6");
+        }
         if (t == 15170) key(mc, "key.bodymagic.trap");
-        if (t == 15173 || t == 15175) shot(mc, "voice_snap_" + t);
+        if (t == 15175 || t == 15177) shot(mc, "voice_snap_" + t);
+        if (t == 15178) {
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            command(mc, "tp @s 0 -60 0 0 14");
+        }
         if (t == 15180) {
             report(mc, "voice_snap");
             KeyMapping.set(mc.options.keyShift.getKey(), true);

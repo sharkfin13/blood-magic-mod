@@ -37,6 +37,8 @@ public final class EyeArt {
         boolean blurred, through, zoom;
         LivingEntity held, marked;
         int holding, marking, dodging, dodges, fleeing;
+        /** 怯えた敵と、逃げる先 */
+        final Map<Mob, Vec3> feared = new HashMap<>();
 
         Sight(ServerPlayer owner) {
             this.owner = owner;
@@ -46,7 +48,8 @@ public final class EyeArt {
             effects.clear();
             through = zoom = false;
             held = marked = null;
-            holding = marking = dodging = dodges = 0;
+            holding = marking = dodging = dodges = fleeing = 0;
+            feared.clear();
         }
     }
 
@@ -138,6 +141,7 @@ public final class EyeArt {
             Vec3 away = mob.position().add(to.multiply(1, 0, 1).normalize().scale(10));
             mob.setTarget(null);
             mob.getNavigation().moveTo(away.x, away.y, away.z, 1.4);
+            s.feared.put(mob, away);
             mob.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 1));
             gaze(p, s, chest(mob), 8);
         }
@@ -242,7 +246,15 @@ public final class EyeArt {
         ServerLevel level = p.serverLevel();
         if (s.wait > 0) s.wait--;
         if (s.dodging > 0) s.dodging--;
-        if (s.fleeing > 0) s.fleeing--;
+        if (s.fleeing > 0) {
+            int left = --s.fleeing;
+            s.feared.forEach((mob, away) -> {
+                if (!mob.isAlive()) return;
+                mob.setTarget(null);
+                if (left % 5 == 0) mob.getNavigation().moveTo(away.x, away.y, away.z, 1.4);
+            });
+            if (left == 0) s.feared.clear();
+        }
         if (s.holding > 0) {
             LivingEntity t = s.held;
             if (--s.holding == 0 || !t.isAlive() || t.isRemoved()) {

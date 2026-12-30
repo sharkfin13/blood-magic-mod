@@ -179,6 +179,7 @@ public final class WaterArt {
         Vec3 look = p.getLookAngle();
         Vec3[] pos = {p.getEyePosition().add(look.scale(0.5)).add(0, -0.18, 0)};
         boolean[] done = {false};
+        Vec3 start = pos[0];
         java.util.Set<UUID> hit = new java.util.HashSet<>();
         b.effects.add(life, (shapes, age) -> {
             if (done[0]) return;
@@ -202,8 +203,10 @@ public final class WaterArt {
                     break;
                 }
             }
-            shapes.seg(level, next.subtract(look.scale(tail)), next, width, BloodRegistry.WATER.get());
-            shapes.seg(level, next.subtract(look.scale(tail * 2)), next.subtract(look.scale(tail)), width * 0.45,
+            double gone = next.distanceTo(start);
+            Vec3 back = next.subtract(look.scale(Math.min(tail, gone)));
+            shapes.seg(level, back, next, width, BloodRegistry.WATER.get());
+            if (gone > tail * 2) shapes.seg(level, next.subtract(look.scale(tail * 2)), back, width * 0.45,
                     BloodRegistry.WATER.get());
             pos[0] = next;
         });

@@ -170,7 +170,24 @@ def sounds():
                                   (0.0, sweep(0.7, 120, 30, 0.2), 1.3),
                                   (0.01, zing(0.9, 900, 140, 0.3, ratio=0.51, depth=6), 0.35)), 3.0, 0.3)]
     other(s)
+    # 小さい銃は見た目に合わせて、低音と余韻を削って控えめにする
+    for name, low, sec, decay, gain in (('gun_pistol', 110, 0.55, 0.13, 0.82),
+                                         ('gun_dual', 140, 0.4, 0.095, 0.72),
+                                         ('gun_mg', 130, 0.24, 0.06, 0.7)):
+        s[name] = [lighten(x, low, sec, decay, gain) for x in s[name]]
     return s
+
+
+def lighten(x, low, sec, decay, gain):
+    """低音を削り、出だしの後を早く消して、大きさを下げる"""
+    y = filt(x, lo=low)[:int(SR * sec)]
+    t = np.arange(len(y)) / SR
+    # 下げすぎてスカスカにならないように、先に軽く潰して太さを残す
+    y = np.tanh(y / (np.abs(y).max() + 1e-9) * 3.0)
+    y *= np.exp(-np.maximum(0, t - 0.04) / decay)
+    fade = int(SR * 0.012)
+    y[-fade:] *= np.linspace(1, 0, fade)
+    return (y / (np.abs(y).max() + 1e-9) * 0.7 * gain).astype(np.float32)
 
 
 def squish(sec, count, lo=150, hi=1100, size=0.07):

@@ -1145,7 +1145,8 @@ public class Shoot {
         if (step == 4) {
             command(mc, "time set day");
             command(mc, "gamerule doMobSpawning false");
-            scene(mc, 5);
+            // 恐怖・見切りは動く敵で確かめる
+            scene(mc, names[at].equals("eye_fear") || names[at].equals("eye_foresee") ? 4 : 5);
             command(mc, "tp @s 0 -60 0 0 " + row[4]);
             if (row[3] == 1) mc.options.setCameraType(CameraType.FIRST_PERSON);
         }
@@ -1158,6 +1159,16 @@ public class Shoot {
         if (step == 42) {
             KeyMapping.set(mc.options.keyShift.getKey(), false);
             report(mc, names[at]);
+        }
+        if (step == 58) {
+            var server = mc.getSingleplayerServer();
+            String name = names[at];
+            server.execute(() -> {
+                var player = server.getPlayerList().getPlayers().get(0);
+                System.out.println("[shoot] after " + name + " hp=" + player.getHealth() + " husk=" + player.serverLevel()
+                        .getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, player.getBoundingBox().inflate(30))
+                        .stream().filter(h -> h.isAlive()).map(h -> String.format("%.1f/%.1f", h.getX(), h.getZ())).toList());
+            });
             gauges(mc, true, names[at]);
         }
     }

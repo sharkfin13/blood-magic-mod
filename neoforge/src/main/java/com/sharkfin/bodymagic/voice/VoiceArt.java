@@ -1,0 +1,372 @@
+package com.sharkfin.bodymagic.voice;
+
+import com.sharkfin.bodymagic.Magic;
+import com.sharkfin.bodymagic.Net;
+import com.sharkfin.bodymagic.blood.Arts;
+import com.sharkfin.bodymagic.blood.BloodRegistry;
+import com.sharkfin.bodymagic.blood.BloodShapes;
+import com.sharkfin.bodymagic.blood.BloodSounds;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * 音魔法。自分の体から出る音を使う。
+ * 手の音(手拍子・指鳴らし)は続けると手がしびれる。声(大声・舌打ち)は喉を使い、使い切ると声がかれる。水の中では出せない
+ */
+public final class VoiceArt {
+    public static final int MAX = 100;
+    public static final int SHOUT_COST = 35, ECHO_COST = 10;
+    /** かれた声は、ここまで戻るまで出ない */
+    public static final int HOARSE = 30;
+    /** 手の疲れがこれに届くとしびれる */
+    private static final int HAND_LIMIT = 100, NUMB_TICKS = 80;
+    private static final int COLOR = 0x60E0D0;
+
+    private static final Map<UUID, Body> BODIES = new HashMap<>();
+
+    private static final class Body {
+        final ServerPlayer owner;
+        final List<Wave> waves = new ArrayList<>();
+        int wait;
+        int hand;
+        int numb;
+
+        Body(ServerPlayer owner) {
+            this.owner = owner;
+        }
+
+        void clear() {
+            waves.forEach(w -> w.shapes.clear());
+            waves.clear();
+        }
+    }
+
+    /** 広がっていく音の輪。kind 0: 手拍子(前へ)、1: 大声(全方向)、2: 指鳴らし(当たった所)、3: 舌打ち(地面) */
+    private static final class Wave {
+        final BloodShapes shapes = new BloodShapes();
+        final int kind;
+        final Vec3 at;
+        final Vec3 way;
+        int age;
+
+        Wave(int kind, Vec3 at, Vec3 way) {
+            this.kind = kind;
+            this.at = at;
+            this.way = way;
+        }
+    }
+
+    public static int get(ServerPlayer p) {
+        CompoundTag kept = p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
+        return kept.contains("bodymagic_throat") ? kept.getInt("bodymagic_throat") : MAX;
+    }
+
+    private static boolean hoarse(ServerPlayer p) {
+        return p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getBoolean("bodymagic_hoarse");
+    }
+
+    private static void set(ServerPlayer p, int value) {
+        value = Math.max(0, Math.min(MAX, value));
+        CompoundTag kept = p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
+        kept.putInt("bodymagic_throat", value);
+        if (value == 0 && !kept.getBoolean("bodymagic_hoarse")) {
+            kept.putBoolean("bodymagic_hoarse", true);
+            say(p, "声がかれた");
+        } else if (value >= HOARSE) kept.putBoolean("bodymagic_hoarse", false);
+        p.getPersistentData().put(Player.PERSISTED_NBT_TAG, kept);
+    }
+
+    private static Body body(ServerPlayer p) {
+        Body b = BODIES.get(p.getUUID());
+        if (b == null || b.owner != p) {
+            if (b != null) b.clear();
+            b = new Body(p);
+            BODIES.put(p.getUUID(), b);
+        }
+        return b;
+    }
+
+    private static void say(ServerPlayer p, String text) {
+        p.displayClientMessage(Component.literal(text).withStyle(style -> style.withColor(COLOR)), true);
+    }
+
+    private static boolean ready(ServerPlayer p, Body b) {
+        if (!p.isAlive() || p.isSpectator() || b.wait > 0) return false;
+        if (p.isUnderWater()) {
+            say(p, "水の中では音が出せない");
+            return false;
+        }
+        return true;
+    }
+
+    /** 手の音が出せるか。両手を使う時は両手が空いていること */
+    private static boolean hands(ServerPlayer p, Body b, boolean both) {
+        if (!p.getMainHandItem().isEmpty() || both && !p.getOffhandItem().isEmpty()) {
+            say(p, both ? "手拍子は両手が空いていないと出せない" : "手が空いていないと鳴らせない");
+            return false;
+        }
+        if (b.numb > 0) {
+            say(p, "手がしびれている");
+            return false;
+        }
+        return true;
+    }
+
+    private static void tire(ServerPlayer p, Body b, int amount) {
+        if (p.isCreative()) return;
+        b.hand += amount;
+        if (b.hand >= HAND_LIMIT) {
+            b.hand = 0;
+            b.numb = NUMB_TICKS;
+            say(p, "手がしびれた");
+        }
+    }
+
+    private static boolean throat(ServerPlayer p, int cost) {
+        if (p.isCreative()) return true;
+        if (hoarse(p)) {
+            say(p, "声がかれている");
+            return false;
+        }
+        if (get(p) < cost) {
+            say(p, "喉がもたない");
+            return false;
+        }
+        set(p, get(p) - cost);
+        return true;
+    }
+
+    private static void sound(ServerLevel level, Vec3 pos, SoundEvent sound, float volume) {
+        level.playSound(null, pos.x, pos.y, pos.z, sound, SoundSource.PLAYERS, volume, 0.95F + level.random.nextFloat() * 0.1F);
+    }
+
+    private static void hurt(ServerPlayer owner, LivingEntity victim, float damage) {
+        victim.invulnerableTime = 0;
+        victim.hurt(victim.damageSources().indirectMagic(owner, owner), damage);
+    }
+
+    /** 壁の向こうには届かない */
+    private static boolean open(ServerPlayer p, Vec3 from, LivingEntity e) {
+        Vec3 to = e.position().add(0, e.getBbHeight() * 0.6, 0);
+        return p.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)).getType()
+                == HitResult.Type.MISS;
+    }
+
+    /** V: 手拍子。しゃがみながらは大声 */
+    public static void use(ServerPlayer p) {
+        Body b = body(p);
+        if (p.isShiftKeyDown()) shout(p, b);
+        else clap(p, b);
+    }
+
+    /** 前に衝撃の波を飛ばして押し返す */
+    private static void clap(ServerPlayer p, Body b) {
+        if (!ready(p, b) || !hands(p, b, true)) return;
+        b.wait = 12;
+        tire(p, b, 34);
+        Vec3 eye = p.getEyePosition();
+        Vec3 look = p.getLookAngle();
+        b.waves.add(new Wave(0, eye.add(0, -0.45, 0), look));
+        p.swing(InteractionHand.MAIN_HAND, true);
+        p.swing(InteractionHand.OFF_HAND, true);
+        sound(p.serverLevel(), eye, BloodSounds.VOICE_CLAP.get(), 1.6F);
+        for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(7))) {
+            if (!Arts.canHit(p, e)) continue;
+            Vec3 to = e.position().add(0, e.getBbHeight() * 0.6, 0).subtract(eye);
+            if (to.length() > 6.5 || to.normalize().dot(look) < 0.75 || !open(p, eye, e)) continue;
+            hurt(p, e, 4.0F);
+            e.knockback(1.2, -look.x, -look.z);
+            e.hurtMarked = true;
+        }
+    }
+
+    /** まわり全部を吹き飛ばして鈍らせる。喉を大きく使う */
+    private static void shout(ServerPlayer p, Body b) {
+        if (!ready(p, b) || !throat(p, SHOUT_COST)) return;
+        b.wait = 40;
+        Vec3 mouth = p.getEyePosition().add(0, -0.15, 0);
+        b.waves.add(new Wave(1, p.position().add(0, 1.0, 0), p.getLookAngle()));
+        sound(p.serverLevel(), mouth, BloodSounds.VOICE_SHOUT.get(), 2.2F);
+        for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(6))) {
+            if (!Arts.canHit(p, e) || e.distanceTo(p) > 6 || !open(p, mouth, e)) continue;
+            hurt(p, e, 6.0F);
+            e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 2));
+            e.knockback(1.0, p.getX() - e.getX(), p.getZ() - e.getZ());
+            e.hurtMarked = true;
+        }
+    }
+
+    /** Z: 指鳴らし。離れた1人を一瞬止める */
+    public static void snap(ServerPlayer p) {
+        Body b = body(p);
+        if (!ready(p, b) || !hands(p, b, false)) return;
+        Vec3 eye = p.getEyePosition();
+        Vec3 end = eye.add(p.getLookAngle().scale(16));
+        HitResult wall = p.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+        if (wall.getType() != HitResult.Type.MISS) end = wall.getLocation();
+        LivingEntity best = null;
+        double near = Double.MAX_VALUE;
+        for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(16))) {
+            if (!Arts.canHit(p, e)) continue;
+            var at = e.getBoundingBox().inflate(0.4).clip(eye, end);
+            if (at.isPresent() && at.get().distanceToSqr(eye) < near) {
+                near = at.get().distanceToSqr(eye);
+                best = e;
+            }
+        }
+        b.wait = 10;
+        tire(p, b, 20);
+        p.swing(InteractionHand.MAIN_HAND, true);
+        sound(p.serverLevel(), eye, BloodSounds.VOICE_SNAP.get(), 1.4F);
+        Vec3 spot = best == null ? end : best.position().add(0, best.getBbHeight() * 0.65, 0);
+        b.waves.add(new Wave(2, spot, p.getLookAngle()));
+        if (best == null) return;
+        sound(p.serverLevel(), spot, BloodSounds.VOICE_SNAP.get(), 1.0F);
+        hurt(p, best, 3.0F);
+        best.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 25, 6));
+    }
+
+    /** X: 舌打ちの響きで、まわりの生き物を光らせて見つける。壁の向こうも分かる */
+    public static void echo(ServerPlayer p) {
+        Body b = body(p);
+        if (!ready(p, b) || !throat(p, ECHO_COST)) return;
+        b.wait = 20;
+        b.waves.add(new Wave(3, p.position().add(0, 0.15, 0), p.getLookAngle()));
+        sound(p.serverLevel(), p.getEyePosition(), BloodSounds.VOICE_ECHO.get(), 1.4F);
+        int found = 0;
+        for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(24))) {
+            if (!Arts.canHit(p, e) || e.distanceTo(p) > 24) continue;
+            e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 100, 0, false, false));
+            found++;
+        }
+        say(p, found == 0 ? "何も響いてこない" : found + "体の気配がある");
+    }
+
+    public static void recall(ServerPlayer p) {
+        Body b = BODIES.get(p.getUUID());
+        if (b != null) b.clear();
+    }
+
+    /** centerを中心に、axisを向いた輪。from〜toは一周を1とした範囲 */
+    private static void ring(BloodShapes s, ServerLevel level, Vec3 center, Vec3 axis, double radius, double width,
+                             double from, double to, int pieces) {
+        Vec3 x = axis.cross(new Vec3(0, 1, 0));
+        x = x.lengthSqr() < 1.0E-6 ? new Vec3(1, 0, 0) : x.normalize();
+        Vec3 y = x.cross(axis).normalize();
+        Vec3 last = null;
+        for (int i = 0; i <= pieces; i++) {
+            double a = Math.PI * 2 * (from + (to - from) * i / pieces);
+            Vec3 at = center.add(x.scale(Math.cos(a) * radius)).add(y.scale(Math.sin(a) * radius));
+            if (last != null) s.seg(level, last, at, width, BloodRegistry.WAVE.get());
+            last = at;
+        }
+    }
+
+    /** falseになったら消える */
+    private static boolean draw(ServerLevel level, Wave w) {
+        int life = w.kind == 0 ? 9 : w.kind == 1 ? 10 : w.kind == 2 ? 7 : 16;
+        if (++w.age > life) return false;
+        double k = w.age / (double) life;
+        double thin = 1 - 0.7 * k;
+        BloodShapes s = w.shapes;
+        s.begin();
+        if (w.kind == 0) {
+            // 前へ進みながら大きくなる輪を3つ
+            for (int i = 0; i < 3; i++) {
+                double far = 1.0 + 5.5 * k - i * 0.9;
+                if (far < 0.8) continue;
+                ring(s, level, w.at.add(w.way.scale(far)), w.way, 0.25 + far * 0.3, 0.07 * thin, 0, 1, 20);
+            }
+        } else if (w.kind == 1) {
+            // 足元と腰の高さに広がる輪と、縦の輪
+            double r = 0.8 + 5.2 * k;
+            ring(s, level, w.at, new Vec3(0, 1, 0), r, 0.16 * thin, 0, 1, 32);
+            ring(s, level, w.at.add(0, -0.85, 0), new Vec3(0, 1, 0), r * 0.82, 0.1 * thin, 0, 1, 28);
+            for (int i = 0; i < 4; i++) {
+                double a = i * Math.PI / 4;
+                ring(s, level, w.at, new Vec3(Math.cos(a), 0, Math.sin(a)), r * 0.9, 0.05 * thin, -0.02, 0.52, 14);
+            }
+        } else if (w.kind == 2) {
+            ring(s, level, w.at, w.way, 0.15 + 0.9 * k, 0.07 * thin, 0, 1, 16);
+            ring(s, level, w.at, w.way, 0.08 + 0.5 * k, 0.05 * thin, 0, 1, 12);
+        } else {
+            for (int i = 0; i < 2; i++) {
+                double r = 1 + 11 * k - i * 1.8;
+                if (r > 0.5) ring(s, level, w.at, new Vec3(0, 1, 0), r, 0.09 * thin, 0, 1, 40);
+            }
+        }
+        s.end();
+        return true;
+    }
+
+    private static void tick(ServerPlayer p) {
+        if (Magic.get(p) != Magic.VOICE && !BODIES.containsKey(p.getUUID())) return;
+        Body b = body(p);
+        if (!p.isAlive() || p.isSpectator()) {
+            b.clear();
+            return;
+        }
+        if (b.wait > 0) b.wait--;
+        if (b.numb > 0) b.numb--;
+        if (b.hand > 0 && p.tickCount % 2 == 0) b.hand--;
+        b.waves.removeIf(w -> {
+            boolean done = !draw(p.serverLevel(), w);
+            if (done) w.shapes.clear();
+            return done;
+        });
+        if (p.tickCount % 20 == 0 && get(p) < MAX) set(p, get(p) + 1);
+        if (Magic.get(p) == Magic.VOICE && p.tickCount % 5 == 0) {
+            int flags = (hoarse(p) && !p.isCreative() ? 1 : 0) | (b.numb > 0 ? 2 : 0);
+            PacketDistributor.sendToPlayer(p, new Net.Voice(p.isCreative() ? MAX : get(p), flags));
+        }
+    }
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) ->
+                event.getServer().getPlayerList().getPlayers().forEach(VoiceArt::tick));
+        // 水を飲むと喉が潤う
+        NeoForge.EVENT_BUS.addListener((LivingEntityUseItemEvent.Finish event) -> {
+            if (!(event.getEntity() instanceof ServerPlayer p) || Magic.get(p) != Magic.VOICE) return;
+            PotionContents drink = event.getItem().get(DataComponents.POTION_CONTENTS);
+            if (drink != null && drink.is(Potions.WATER)) {
+                set(p, get(p) + HOARSE);
+                say(p, "喉が潤った");
+            }
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> {
+            Body b = BODIES.remove(event.getEntity().getUUID());
+            if (b != null) b.clear();
+        });
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent event) -> {
+            BODIES.values().forEach(Body::clear);
+            BODIES.clear();
+        });
+    }
+}

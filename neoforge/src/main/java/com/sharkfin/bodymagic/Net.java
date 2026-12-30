@@ -13,6 +13,7 @@ import com.sharkfin.bodymagic.client.GunTracer;
 import com.sharkfin.bodymagic.hair.HairArt;
 import com.sharkfin.bodymagic.shadow.ShadowArt;
 import com.sharkfin.bodymagic.shadow.ShadowStore;
+import com.sharkfin.bodymagic.voice.VoiceArt;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -253,12 +254,25 @@ public final class Net {
         }
     }
 
+    /** サーバー→クライアント。自分の喉の残りと状態(1: 声がかれた、2: 手がしびれた) */
+    public record Voice(int value, int flags) implements CustomPacketPayload {
+        public static final Type<Voice> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "voice"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Voice> CODEC =
+                StreamCodec.composite(ByteBufCodecs.VAR_INT, Voice::value, ByteBufCodecs.VAR_INT, Voice::flags, Voice::new);
+
+        @Override
+        public Type<Voice> type() {
+            return TYPE;
+        }
+    }
+
     static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar("1");
         registrar.playToServer(Weapon.TYPE, Weapon.CODEC, (payload, context) -> {
             if (!(context.player() instanceof ServerPlayer p)) return;
             if (Magic.get(p) == Magic.SHADOW) ShadowArt.use(p);
             else if (Magic.get(p) == Magic.HAIR) HairArt.use(p);
+            else if (Magic.get(p) == Magic.VOICE) VoiceArt.use(p);
             // しゃがみながら: 能力の中で、次に作る刃や熱と冷を選ぶ
             else if (p.isShiftKeyDown()) {
                 if (!p.isAlive() || p.isSpectator()) return;
@@ -291,6 +305,11 @@ public final class Net {
             if (!(context.player() instanceof ServerPlayer p)) return;
             // 影の技はVだけ
             if (Magic.get(p) == Magic.SHADOW) return;
+            if (Magic.get(p) == Magic.VOICE) {
+                if (payload.id() == 0) VoiceArt.snap(p);
+                else VoiceArt.echo(p);
+                return;
+            }
             if (Magic.get(p) == Magic.HAIR) {
                 if (payload.id() == 0) HairArt.needles(p);
                 else HairArt.shield(p);
@@ -311,6 +330,8 @@ public final class Net {
         });
         registrar.playToClient(Hair.TYPE, Hair.CODEC,
                 (payload, context) -> BodyMagicClient.hair(payload.value(), payload.flags()));
+        registrar.playToClient(Voice.TYPE, Voice.CODEC,
+                (payload, context) -> BodyMagicClient.voice(payload.value(), payload.flags()));
         registrar.playToClient(Shot.TYPE, Shot.CODEC, (payload, context) -> GunTracer.add(payload));
         registrar.playToClient(OpenMenu.TYPE, OpenMenu.CODEC, (payload, context) -> BodyMagicClient.openMenu());
         registrar.playToClient(Kind.TYPE, Kind.CODEC,

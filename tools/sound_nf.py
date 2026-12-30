@@ -356,6 +356,20 @@ def others_from_samples(s):
     add('hair_snap', make((0, smp('rpg/wood_01', 1.4), 1.0), (0.05, smp('rpg/wood_03', 1.6), 0.7),
                           (0.02, swish(0.2, 4000, 1200), 0.5), level=0.65))
     add('hair_switch', make((0, swish(0.22, 1200, 3000), 1.0), level=0.35))
+    # 音魔法: 手拍子・指鳴らし・舌打ちは短い破裂音。大声は獣の声を高くした仮の音
+    def pop(sec, lo, hi, decay):
+        n = int(SR * sec)
+        x = filt(rng.uniform(-1, 1, n), lo, hi) * np.exp(-np.arange(n) / (SR * decay))
+        return x / (np.abs(x).max() + 1e-9)
+
+    add('voice_clap', make((0, pop(0.12, 700, 3600, 0.014), 1.0), (0.008, pop(0.12, 900, 5000, 0.02), 0.8),
+                           (0, smp('rpg/wood_02', 1.1, sec=0.12), 0.35), level=0.8, hall=0.3))
+    add('voice_snap', make((0, pop(0.05, 1800, 7000, 0.004), 1.0), (0, smp('rpg/wood_02', 2.0, sec=0.06), 0.4),
+                           level=0.65, hall=0.15))
+    add('voice_echo', make((0, pop(0.05, 1200, 3200, 0.006), 1.0), (0.22, pop(0.05, 1200, 3000, 0.006), 0.45),
+                           (0.46, pop(0.05, 1100, 2700, 0.006), 0.2), level=0.6, hall=0.35))
+    add('voice_shout', make((0, smp('rpg/creature_roar_02', 1.35), 1.0), (0, smp('rpg/creature_roar_03', 1.7), 0.7),
+                            (0, swish(0.5, 300, 1500), 0.6), level=0.85, hall=0.4, drive=2.0))
     add('shadow_store', make((0, smp('slime/slime_04', 0.6, hi=1800), 1.0), (0, smp('rpg/misc_02', 1.1, hi=800), 0.6), level=0.45))
 
 

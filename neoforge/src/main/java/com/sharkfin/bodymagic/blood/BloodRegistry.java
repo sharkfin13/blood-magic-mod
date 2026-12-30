@@ -57,6 +57,9 @@ public final class BloodRegistry {
     public static final DeferredItem<Item> HAIR_LIGHT = ITEMS.registerSimpleItem("hair_light");
     public static final DeferredItem<Item> HAIR_NEEDLE = ITEMS.registerSimpleItem("hair_needle");
 
+    /** 音魔法の輪 */
+    public static final DeferredItem<Item> WAVE = ITEMS.registerSimpleItem("sound_wave");
+
     public static final DeferredItem<Item> HOT = ITEMS.registerSimpleItem("blood_hot");
     public static final DeferredItem<Item> COLD = ITEMS.registerSimpleItem("blood_cold");
     public static final DeferredItem<Item> ICE = ITEMS.registerSimpleItem("blood_ice");

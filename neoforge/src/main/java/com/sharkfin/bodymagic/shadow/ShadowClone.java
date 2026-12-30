@@ -1,10 +1,10 @@
 package com.sharkfin.bodymagic.shadow;
 
+import com.sharkfin.bodymagic.blood.BloodSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Mob;
@@ -112,7 +112,7 @@ final class ShadowClone {
                 mob.swing(InteractionHand.MAIN_HAND);
                 hits++;
                 ShadowShards.burst(level, pos.add(0, 1.1, 0), 8);
-                sound(SoundEvents.SCULK_BLOCK_HIT, 1.2F, 0.7F);
+                sound(BloodSounds.SHADOW_HIT.get(), 1.2F, 1.0F);
             }
         }
         return false;
@@ -133,7 +133,7 @@ final class ShadowClone {
         target.invulnerableTime = 0;
         if (!target.hurt(level.damageSources().mobProjectile(body, owner), damage * power)) return;
         ShadowShards.burst(level, target.position().add(0, target.getBbHeight() * 0.65, 0), 6);
-        sound(damage >= 4 ? SoundEvents.PLAYER_ATTACK_KNOCKBACK : SoundEvents.PLAYER_ATTACK_STRONG, 1.0F, 0.8F);
+        sound(damage >= 4 ? BloodSounds.SHADOW_SMASH.get() : BloodSounds.SHADOW_HIT.get(), 1.0F, 1.0F);
     }
 
     /** 見えている一番近い敵。いなければ、壁を回り込んで行ける敵 */
@@ -279,7 +279,7 @@ final class ShadowClone {
             else step(new Vec3(pos.x, at.y, pos.z));
             if (time == (int) (length * 0.85)) {
                 ShadowShards.burst(level, pos.add(0, 0.15, 0), 6);
-                sound(SoundEvents.WOOL_STEP, 1.2F, 0.6F);
+                sound(BloodSounds.SHADOW_STEP.get(), 1.2F, 1.0F);
             }
         } else if (target != null) {
             face(target);
@@ -339,7 +339,7 @@ final class ShadowClone {
         body.play(m);
         if (m == LEAP || m == BACKFLIP || m == OVER || m == KICK) {
             ShadowShards.burst(level, pos.add(0, 0.15, 0), 6);
-            sound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.7F, m == KICK ? 0.8F : 1.4F);
+            sound(BloodSounds.SHADOW_SWING.get(), 0.9F, m == KICK ? 0.85F : 1.1F);
         }
     }
 
@@ -409,6 +409,6 @@ final class ShadowClone {
     void shatter() {
         remove();
         ShadowShards.burst(level, pos.add(0, 0.9, 0), 26);
-        sound(SoundEvents.SCULK_BLOCK_BREAK, 1.4F, 0.6F);
+        sound(BloodSounds.SHADOW_BREAK.get(), 1.4F, 1.0F);
     }
 }

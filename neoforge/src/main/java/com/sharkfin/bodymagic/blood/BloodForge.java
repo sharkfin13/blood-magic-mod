@@ -6,7 +6,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -101,7 +100,7 @@ public final class BloodForge {
             // 血は体に戻らない。その場に垂れて終わり
             drop(p.serverLevel(), p.position().add(0, p.getBbHeight() * 0.55, 0), 30, 0.3);
             splash(p, p.position(), 8, 0.8, 0.9);
-            sound(p, SoundEvents.SLIME_BLOCK_PLACE, 1.0F, 0.6F);
+            sound(p, BloodSounds.BLOOD_SPLASH.get(), 1.0F, 1.0F);
             p.displayClientMessage(Component.literal("武器が崩れて血が垂れた").withStyle(style -> style.withColor(0xFF6070)), true);
             return;
         }
@@ -240,14 +239,13 @@ public final class BloodForge {
             if (!p.isCreative()) Gauge.spend(p, f.blade.cost);
             Mastery.add(p, "blood", f.blade.cost);
             if (f.blade.isGun()) sound(p, BloodSounds.BITE.get(), 1.0F, 1.0F);
-            else sound(p, SoundEvents.FOX_BITE, 1.0F, 0.8F);
+            else sound(p, BloodSounds.BLADE_BITE.get(), 1.0F, 1.0F);
             drop(level, mouth, 10, 0.05);
         }
         if (t > BITE && t < PULL) drop(level, mouth.add(0, -0.05, 0), 2, 0.04);
         // 心臓の音がだんだん速くなる
         if (t == 14 || t == 23 || t == 30 || t == 34) {
-            if (f.blade.isGun()) sound(p, BloodSounds.HEARTBEAT.get(), 1.6F, 0.8F + t * 0.012F);
-            else sound(p, SoundEvents.WARDEN_HEARTBEAT, 1.6F, 0.8F + t * 0.012F);
+            sound(p, BloodSounds.HEARTBEAT.get(), 1.6F, 0.8F + t * 0.012F);
         }
         // 足元の血だまりが、ぼたぼた広がっていく
         if (t >= 14 && t < FORGE_TICKS) {
@@ -262,22 +260,20 @@ public final class BloodForge {
         }
         if (t == BloodMotion.START) {
             if (f.blade.isGun()) sound(p, BloodSounds.FORGE_FLOW.get(), 1.2F, 1.0F);
-            else sound(p, SoundEvents.HONEY_BLOCK_SLIDE, 1.2F, 0.7F);
+            else sound(p, BloodSounds.BLADE_FLOW.get(), 1.2F, 1.0F);
         }
         // 渦からこぼれた分は下へ垂れる
         if (t >= BloodMotion.START && t < BloodMotion.HARD && t % 2 == 0) drop(level, hand.add(0, -0.08, 0), 3, 0.12);
         if (t == BloodMotion.GATHER) {
             if (f.blade.isGun()) sound(p, BloodSounds.FORGE_GATHER.get(), 1.0F, 1.0F);
-            else sound(p, SoundEvents.RESPAWN_ANCHOR_CHARGE, 0.9F, 1.5F);
+            else sound(p, BloodSounds.BLADE_GATHER.get(), 0.9F, 1.0F);
         }
         if (t == BloodMotion.ERUPT) {
             drop(level, hand, 25, 0.25);
             if (f.blade.isGun()) {
                 sound(p, BloodSounds.FORGE_ERUPT.get(), 1.4F, 1.0F);
             } else {
-                sound(p, SoundEvents.PLAYER_ATTACK_CRIT, 1.4F, 0.6F);
-                sound(p, SoundEvents.SLIME_BLOCK_BREAK, 1.3F, 0.7F);
-                sound(p, SoundEvents.TRIDENT_RETURN, 1.6F, 0.6F);
+                sound(p, BloodSounds.BLADE_ERUPT.get(), 1.4F, 1.0F);
             }
         }
         if (t == BloodMotion.HARD) {
@@ -297,12 +293,11 @@ public final class BloodForge {
             if (f.blade.isGun()) {
                 sound(p, BloodSounds.FORGE_HARDEN.get(), 1.6F, 1.0F);
             } else {
-                sound(p, SoundEvents.AMETHYST_BLOCK_CHIME, 1.4F, 0.5F);
-                sound(p, SoundEvents.ANVIL_LAND, 0.5F, 1.8F);
+                sound(p, BloodSounds.BLADE_HARDEN.get(), 1.4F, 1.0F);
             }
             drop(level, hand, 30, 0.35);
             splash(p, p.position(), 22, 3.0, 1.6);
-            if (!f.blade.isGun()) sound(p, SoundEvents.WARDEN_SONIC_BOOM, 0.5F, 1.5F);
+            if (!f.blade.isGun()) sound(p, BloodSounds.BLADE_FINISH.get(), 0.5F, 1.0F);
             drop(level, p.position().add(0, 1.2, 0), 50, 1.2);
         }
         // 渦は刃の通り道に巻く。handは実際に武器を握る位置

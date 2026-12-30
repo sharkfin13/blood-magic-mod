@@ -5,7 +5,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -153,8 +152,7 @@ public final class Thermal {
         SHOTS.add(new Shot(p, from, victim == null ? end : middle(victim), victim, cold));
         p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
         Arts.drops(level, from, 8, 0.08);
-        Arts.sound(level, from, SoundEvents.SLIME_BLOCK_PLACE, 1, 0.9F);
-        Arts.sound(level, from, cold ? SoundEvents.GLASS_HIT : SoundEvents.BUCKET_EMPTY_LAVA, 0.6F, 1.4F);
+        Arts.sound(level, from, cold ? BloodSounds.COLD_SHOOT.get() : BloodSounds.HEAT_SHOOT.get(), 0.9F, 1.0F);
     }
 
     /** Zキー: 見ている地面に、熱い(冷たい)血だまりを作る */
@@ -182,7 +180,7 @@ public final class Thermal {
         drawPool(pool);
         POOLS.add(pool);
         Arts.drops(level, pool.pos.add(0, 0.3, 0), 14, 0.3);
-        Arts.sound(level, pool.pos, SoundEvents.SLIME_BLOCK_PLACE, 1, 0.6F);
+        Arts.sound(level, pool.pos, BloodSounds.BLOOD_PLACE.get(), 1, 1.0F);
     }
 
     /** Xキー: 敵に付いている血の温度を、今の温度に一気に変える。変わった敵は温度差を受ける */
@@ -212,8 +210,7 @@ public final class Thermal {
             SHOCKS.add(new Shock(level, center));
             Arts.drops(level, center, 50, 0.5);
             level.sendParticles(ParticleTypes.CRIT, center.x, center.y, center.z, 30, 0.4, 0.4, 0.4, 0.5);
-            Arts.sound(level, center, SoundEvents.GLASS_BREAK, 1.4F, 0.6F);
-            Arts.sound(level, center, SoundEvents.GENERIC_EXPLODE.value(), 0.6F, 1.6F);
+            Arts.sound(level, center, BloodSounds.FROST_SHATTER.get(), 1.4F, 1.0F);
             say(owner, "温度差!");
             Arts.hurt(owner, victim, SHOCK);
             return;
@@ -250,7 +247,7 @@ public final class Thermal {
         s.shapes.end();
         if (s.age < FLIGHT) return false;
         Arts.drops(s.level, to, 14, 0.25);
-        Arts.sound(s.level, to, SoundEvents.SLIME_BLOCK_BREAK, 1, 0.8F);
+        Arts.sound(s.level, to, BloodSounds.BLOOD_SPLASH.get(), 1, 1.0F);
         if (s.victim != null && s.victim.isAlive()) apply(s.owner, s.victim, s.cold);
         return true;
     }
@@ -279,7 +276,7 @@ public final class Thermal {
         if (h.left % 20 == 0 && !h.cold) {
             Arts.hurt(h.owner, v, 2);
             level.sendParticles(ParticleTypes.SMALL_FLAME, v.getX(), v.getY(0.6), v.getZ(), 8, 0.25, 0.35, 0.25, 0.02);
-            Arts.sound(level, v.position(), SoundEvents.LAVA_POP, 0.8F, 1.2F);
+            Arts.sound(level, v.position(), BloodSounds.BOIL.get(), 0.8F, 1.0F);
         }
         if (h.left % 10 == 0 && h.cold) {
             level.sendParticles(ParticleTypes.SNOWFLAKE, v.getX(), v.getY(0.6), v.getZ(), 4, 0.3, 0.4, 0.3, 0.01);
@@ -306,7 +303,7 @@ public final class Thermal {
     private static boolean tickPool(Pool o) {
         if (o.owner.hasDisconnected() || !o.owner.isAlive() || o.age++ > 400) return true;
         if (!o.cold && o.age % 2 == 0) drawPool(o);
-        if (!o.cold && o.age % 14 == 0) Arts.sound(o.level, o.pos, SoundEvents.LAVA_POP, 0.5F, 0.8F);
+        if (!o.cold && o.age % 14 == 0) Arts.sound(o.level, o.pos, BloodSounds.BOIL.get(), 0.5F, 1.0F);
         if (o.age % 5 != 0) return false;
         for (LivingEntity e : o.level.getEntitiesOfClass(LivingEntity.class, new AABB(o.pos, o.pos).inflate(1.2, 1.2, 1.2),
                 e -> Arts.canHit(o.owner, e) && (e instanceof Enemy || e instanceof Player

@@ -5,7 +5,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
@@ -118,7 +117,7 @@ public final class Blast {
         SHOTS.add(new Shot(p, from, victim == null ? end : middle(victim), victim));
         p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
         Arts.drops(level, from, 8, 0.08);
-        Arts.sound(level, from, SoundEvents.SLIME_BLOCK_PLACE, 1, 0.9F);
+        Arts.sound(level, from, BloodSounds.BLOOD_SHOOT.get(), 1, 1.0F);
     }
 
     /** Zキー: 見ている地面に、大きい爆血だまりを仕掛ける */
@@ -134,7 +133,7 @@ public final class Blast {
         }
         Arts.pay(p, POOL_COST);
         add(new Charge(p, null, hit.getLocation().add(0, 0.02, 0), 3));
-        Arts.sound(level, hit.getLocation(), SoundEvents.SLIME_BLOCK_PLACE, 1, 0.5F);
+        Arts.sound(level, hit.getLocation(), BloodSounds.BLOOD_PLACE.get(), 1, 1.0F);
     }
 
     /** Xキー: 付けた爆血を全部起爆する */
@@ -164,8 +163,7 @@ public final class Blast {
         level.sendParticles(ParticleTypes.LARGE_SMOKE, center.x, center.y, center.z, 40 + 25 * c.power, 0.5, 0.4, 0.5, 0.08);
         level.sendParticles(ParticleTypes.SMOKE, center.x, center.y, center.z, 30 * c.power, 0.6, 0.5, 0.6, 0.1);
         level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, center.x, center.y, center.z, 4 * c.power, 0.6, 0.3, 0.6, 0.02);
-        Arts.sound(level, center, SoundEvents.GENERIC_EXPLODE.value(), 1.4F, 1.1F);
-        Arts.sound(level, center, SoundEvents.SLIME_BLOCK_BREAK, 1.4F, 0.5F);
+        Arts.sound(level, center, BloodSounds.BLOOD_EXPLODE.get(), 1.4F, 1.0F);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(center, center).inflate(radius),
                 e -> Arts.canHit(owner, e) && middle(e).distanceTo(center) < radius + e.getBbWidth())) {
             Arts.hurt(owner, e, DAMAGE + c.power * 3);
@@ -217,7 +215,7 @@ public final class Blast {
         s.shapes.end();
         if (s.age < FLIGHT) return false;
         Arts.drops(level, to, 12, 0.2);
-        Arts.sound(level, to, SoundEvents.SLIME_BLOCK_BREAK, 1, 0.8F);
+        Arts.sound(level, to, BloodSounds.BLOOD_SPLASH.get(), 1, 1.0F);
         if (s.victim != null && s.victim.isAlive()) stick(s.owner, s.victim);
         else add(new Charge(s.owner, null, to, 1));
         return true;

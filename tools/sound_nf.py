@@ -149,6 +149,7 @@ def sounds():
                                        (0, thud(0.3, 0.06, 200), 1.0),
                                        (0.015, jet, 0.7)), 0.6, 0.2, hi=2200), 1.8) * 0.75]
     other(s)
+    others_from_samples(s)
     return s
 
 
@@ -230,6 +231,119 @@ def other(s):
                                  (0.1, squish(0.6, 18, 150, 900), 0.8)), 1.6)]
     s['headshot'] = [finish(mix(0.2, (0, hit(1500, 0.01), 1.0), (0, thud(0.16, 0.03, 700), 0.8),
                                 (0.01, squish(0.1, 3, 500, 1500, 0.04), 0.5)), 2.0)]
+
+
+# 銃以外の音は CC0 の素材(rubberduck / independent.nu)を重ねて作る。CIが sfx-misc ブランチを MISC に取ってくる
+MISC = os.environ.get('SFX_MISC', 'sfxmisc')
+
+
+def smp(name, pitch=1.0, lo=None, hi=None, back=False, sec=None):
+    """素材を1つ読む。頭の無音を切り、pitch で高さ(と速さ)を変える"""
+    if name.startswith('sq'):
+        path = f'{MISC}/squish/impsplat/impactsplat{name[2:]}.mp3.ogg'
+    else:
+        path = f'{MISC}/{name}.ogg'
+    x, sr = sf.read(path)
+    assert sr == SR, name
+    loudest = np.abs(x).max()
+    x = x[max(0, int(np.argmax(np.abs(x) > loudest * 0.1)) - 90):] / loudest
+    if pitch != 1.0:
+        x = np.interp(np.arange(0, len(x) - 1, pitch), np.arange(len(x)), x)
+    if lo or hi:
+        x = filt(x, lo, hi)
+    if sec:
+        x = x[:int(SR * sec)].copy()
+    n = min(len(x) // 3, int(SR * 0.06))
+    x[-n:] *= np.linspace(1, 0, n)
+    return x[::-1] if back else x
+
+
+def make(*parts, level=0.7, hall=0.0, drive=1.3):
+    """(開始秒, 音, 大きさ) を重ねて1つの音にする"""
+    sec = max(at + len(x) / SR for at, x, _ in parts) + 0.02
+    out = mix(sec, *parts)
+    if hall:
+        out = room(out, min(1.4, sec), hall, hi=2600)
+    return (finish(out, drive) / 0.70 * level).astype(np.float32)
+
+
+def swish(sec, f0, f1):
+    """腕や刃が空を切る音"""
+    n = int(SR * sec)
+    out = np.zeros(n)
+    step = n // 8
+    for i in range(8):
+        f = f0 + (f1 - f0) * i / 7
+        part = filt(rng.uniform(-1, 1, step * 2), f * 0.6, f * 1.5) * np.hanning(step * 2)
+        at = i * step
+        out[at:at + step * 2] += part[:n - at] * np.sin(np.pi * (i + 0.7) / 8.5)
+    return out / (np.abs(out).max() + 1e-9)
+
+
+def others_from_samples(s):
+    def add(name, *variants):
+        s[name] = list(variants)
+
+    # 血の刃を作る
+    add('blade_bite', make((0, smp('sq07'), 1.0), (0, smp('rpg/wood_02', 0.8), 0.6)))
+    add('blade_flow', make((0, smp('slime/slime_09', 0.8), 0.8), (0.3, smp('slime/slime_05', 0.75), 0.7),
+                           (0.65, smp('slime/slime_10', 0.85), 0.8), (0, smp('slime/bubble_02', 0.7), 0.4), level=0.55))
+    add('blade_gather', make((0, smp('slime/splash_04', 0.8, back=True), 1.0),
+                             (0.1, smp('slime/slime_15', 0.9, back=True), 0.7), level=0.6))
+    add('blade_erupt', make((0, smp('slime/splash_07'), 0.9), (0, smp('sq01', 0.9), 0.8),
+                            (0, smp('rpg/misc_02', 0.8), 0.8), level=0.75))
+    add('blade_harden', make((0, smp('rpg/stones_04', 1.2), 0.6), (0.12, smp('rpg/blade_01', 0.85), 1.0),
+                             (0.12, smp('rpg/metal_02', 0.9), 0.45), hall=0.25, level=0.75))
+    add('blade_finish', make((0, smp('rpg/blade_03', 0.7), 0.8), (0, smp('rpg/misc_02', 0.6), 1.0), hall=0.4, level=0.6))
+    add('blade_break', make((0, smp('rpg/stones_02', 1.25), 0.8), (0, smp('rpg/item_gem_03', 1.1), 0.6),
+                            (0.05, smp('slime/splash_14'), 0.9), level=0.7))
+    # 血の技
+    add('blood_hit', make((0, smp('sq06', 1.1, sec=0.45), 1.0), (0, smp('rpg/blade_02', 0.9, sec=0.2), 0.45), level=0.65),
+        make((0, smp('sq03', 1.15, sec=0.45), 1.0), (0, smp('rpg/blade_01', 1.0, sec=0.2), 0.45), level=0.65))
+    add('blood_burst', make((0, smp('sq02'), 1.0), (0, smp('slime/splash_05'), 0.7), (0, smp('rpg/misc_02', 0.7), 0.8),
+                            level=0.75))
+    add('blood_splash', make((0, smp('slime/splash_06'), 1.0), level=0.55), make((0, smp('slime/splash_14'), 1.0), level=0.55),
+        make((0, smp('slime/splash_08'), 1.0), level=0.55))
+    add('blood_shoot', make((0, smp('slime/slime_07', 1.1), 1.0), (0, swish(0.22, 700, 2600), 0.6), level=0.6),
+        make((0, smp('slime/slime_02', 1.2), 1.0), (0, swish(0.22, 800, 2900), 0.6), level=0.6))
+    add('blood_place', make((0, smp('slime/slime_13', 0.85), 1.0), (0.04, smp('slime/splash_10', 0.8), 0.7), level=0.55))
+    add('blood_explode', make((0, s['rocket_explode'][0].astype(float), 1.0), (0, smp('slime/splash_07', 0.8), 0.6),
+                              (0, smp('sq05', 0.8, sec=0.9), 0.5), level=0.8))
+    add('blood_switch', make((0, smp('slime/slime_06'), 1.0), level=0.45))
+    add('bottle_fill', make((0, smp('slime/bubble_01', 1.2), 1.0), (0.25, smp('slime/bubble_02', 1.4), 0.8), level=0.5))
+    add('heat_shoot', make((0, smp('rpg/spell_fire_01', 1.15, sec=0.6), 1.0), (0, smp('slime/slime_07'), 0.6), level=0.65))
+    add('cold_shoot', make((0, smp('rpg/item_gem_01', 1.1), 0.8), (0, swish(0.25, 2200, 5200), 0.5),
+                           (0, smp('slime/slime_02'), 0.5), level=0.6))
+    add('boil', make((0, smp('slime/bubble_02', 0.9), 1.0), level=0.4), make((0, smp('slime/bubble_03', 1.0), 1.0), level=0.4))
+    add('frost_shatter', make((0, smp('rpg/item_gem_03', 0.9), 0.8), (0, smp('rpg/stones_02', 1.4), 0.7),
+                              (0.03, smp('rpg/item_gem_02', 0.8), 0.7), (0, smp('rpg/misc_02', 0.9), 0.7), level=0.75, hall=0.2))
+    add('switch_cold', make((0, smp('rpg/item_gem_04', 0.9), 1.0), level=0.45))
+    add('switch_heat', make((0, smp('rpg/spell_fire_07', 1.1), 1.0), level=0.45))
+    # 影の技: 低く、こもった音にする
+    add('shadow_rise', make((0, smp('rpg/spell_01', 0.55, hi=1800), 1.0),
+                            (0, smp('rpg/creature_roar_01', 0.6, hi=500), 0.6), hall=0.45, level=0.6))
+    add('shadow_stab', make((0, smp('rpg/blade_02', 0.6), 0.8), (0, smp('rpg/misc_02', 0.55), 1.0),
+                            (0, smp('rpg/stones_01', 0.7, hi=2500, sec=0.5), 0.5), hall=0.35, level=0.75))
+    add('shadow_growl', make((0, smp('rpg/creature_roar_02', 0.75), 1.0), (0, smp('rpg/creature_roar_01', 0.6), 0.5),
+                             hall=0.3, level=0.55))
+    add('shadow_bite', make((0, smp('rpg/creature_monster_03', 0.8), 0.5), (0.05, smp('sq04', 0.7, sec=0.7), 1.0),
+                            (0.05, smp('rpg/wood_03', 0.55), 0.8), (0.05, smp('rpg/misc_02', 0.5), 0.9), hall=0.3, level=0.75))
+    add('shadow_swallow', make((0, smp('slime/slime_16', 0.55), 1.0), (0.12, smp('slime/bubble_01', 0.55), 0.7),
+                               (0, smp('rpg/creature_misc_01', 0.6), 0.5), hall=0.25, level=0.6))
+    add('shadow_hit', make((0, smp('rpg/misc_02', 0.85), 1.0), (0, smp('sq07', 0.7, hi=2200), 0.5), level=0.55),
+        make((0, smp('rpg/misc_02', 0.95), 1.0), (0, smp('rpg/wood_03', 0.7), 0.4), level=0.55))
+    add('shadow_smash', make((0, smp('rpg/misc_02', 0.65), 1.0), (0, smp('rpg/wood_01', 0.5), 0.7),
+                             (0, smp('sq03', 0.7, sec=0.4), 0.5), hall=0.2, level=0.7))
+    add('shadow_step', make((0, smp('rpg/misc_02', 1.3, hi=600, sec=0.12), 1.0), level=0.3))
+    add('shadow_swing', make((0, swish(0.24, 300, 1300), 1.0), level=0.4), make((0, swish(0.2, 400, 1700), 1.0), level=0.4))
+    add('shadow_break', make((0, smp('rpg/stones_02', 0.65, hi=3000), 1.0), (0, smp('rpg/item_gem_03', 0.55), 0.5),
+                             (0, smp('rpg/spell_02', 0.6, hi=1500), 0.4), hall=0.35, level=0.65))
+    add('shadow_bind', make((0, smp('rpg/spell_02', 0.6, hi=2200, back=True), 1.0),
+                            (0.3, smp('slime/slime_10', 0.5), 0.8), hall=0.4, level=0.6))
+    add('shadow_bloom', make((0, smp('rpg/spell_01', 0.5, hi=1500, back=True), 1.0),
+                             (0.2, smp('rpg/creature_roar_03', 0.65, hi=700), 0.8), hall=0.45, level=0.65))
+    add('shadow_change', make((0, smp('rpg/spell_02', 0.75, hi=2500), 1.0), level=0.45))
+    add('shadow_store', make((0, smp('slime/slime_04', 0.6, hi=1800), 1.0), (0, smp('rpg/misc_02', 1.1, hi=800), 0.6), level=0.45))
 
 
 def main(out=OUT):

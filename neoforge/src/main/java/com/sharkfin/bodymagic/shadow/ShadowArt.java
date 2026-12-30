@@ -1,5 +1,6 @@
 package com.sharkfin.bodymagic.shadow;
 
+import com.sharkfin.bodymagic.blood.BloodSounds;
 import com.sharkfin.bodymagic.Net;
 import com.sharkfin.bodymagic.blood.BloodShapes;
 import net.minecraft.core.Direction;
@@ -8,7 +9,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -145,7 +145,7 @@ public final class ShadowArt {
             // 潜り型だけが潜れるので、不意打ちは4倍
             event.setAmount(event.getAmount() * 4F);
             ShadowShards.burst(p.serverLevel(), event.getEntity().position().add(0, event.getEntity().getBbHeight() * 0.6, 0), 24);
-            sound(p.serverLevel(), event.getEntity().position(), SoundEvents.PLAYER_ATTACK_CRIT, 1.4F, 0.6F);
+            sound(p.serverLevel(), event.getEntity().position(), BloodSounds.SHADOW_STAB.get(), 1.4F, 1.0F);
         });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
             if (event.getEntity() instanceof ServerPlayer p) shadow(p).sent = "";
@@ -214,8 +214,7 @@ public final class ShadowArt {
                 return;
             }
             s.binds.add(new Bind(target));
-            sound(p.serverLevel(), p.position(), SoundEvents.SCULK_BLOCK_SPREAD, 1.4F, 0.5F);
-            sound(p.serverLevel(), p.position(), SoundEvents.SOUL_ESCAPE.value(), 0.8F, 0.6F);
+            sound(p.serverLevel(), p.position(), BloodSounds.SHADOW_BIND.get(), 1.4F, 1.0F);
             return;
         }
         if (s.binds.isEmpty()) {
@@ -223,7 +222,7 @@ public final class ShadowArt {
             return;
         }
         recall(p);
-        sound(p.serverLevel(), p.position(), SoundEvents.SCULK_BLOCK_BREAK, 1.2F, 0.5F);
+        sound(p.serverLevel(), p.position(), BloodSounds.SHADOW_BREAK.get(), 1.2F, 1.0F);
     }
 
     /** 暗いうちは全部使える。明るくなるほど、自分の影しか使えなくなって上限が下がる */
@@ -266,8 +265,8 @@ public final class ShadowArt {
             return;
         }
         s.maw = new ShadowMaw(ground(p.serverLevel(), p, p.position()));
-        sound(p.serverLevel(), p.position(), SoundEvents.WARDEN_AGITATED, 1.0F, 0.6F);
-        sound(p.serverLevel(), p.position(), SoundEvents.SCULK_CATALYST_BLOOM, 1.4F, 0.5F);
+        sound(p.serverLevel(), p.position(), BloodSounds.SHADOW_GROWL.get(), 1.0F, 1.0F);
+        sound(p.serverLevel(), p.position(), BloodSounds.SHADOW_RISE.get(), 1.4F, 1.0F);
         say(p, "影の口が開いた");
     }
 
@@ -291,8 +290,8 @@ public final class ShadowArt {
         s.aura = true;
         sendAura(p, 40);
         ShadowShards.burst(p.serverLevel(), p.position().add(0, 0.9, 0), 24);
-        sound(p.serverLevel(), p.position(), SoundEvents.SCULK_CATALYST_BLOOM, 1.6F, 0.5F);
-        sound(p.serverLevel(), p.position(), SoundEvents.WARDEN_HEARTBEAT, 2.0F, 1.0F);
+        sound(p.serverLevel(), p.position(), BloodSounds.SHADOW_BLOOM.get(), 1.6F, 1.0F);
+        sound(p.serverLevel(), p.position(), BloodSounds.HEARTBEAT.get(), 2.0F, 1.0F);
         say(p, "影を纏った");
     }
 
@@ -335,7 +334,7 @@ public final class ShadowArt {
         ShadowStore.style(p, s.style.ordinal());
         PacketDistributor.sendToPlayer(p, new Net.Style(s.style.ordinal()));
         say(p, "型: " + s.style.label + " — " + s.style.summary);
-        sound(p.serverLevel(), p.position(), SoundEvents.SCULK_BLOCK_CHARGE, 1.0F, 1.2F);
+        sound(p.serverLevel(), p.position(), BloodSounds.SHADOW_CHANGE.get(), 1.0F, 1.0F);
     }
 
     /** Nキー: 外影の共通技、影の槍。暗い所では地面を走って何本も突き上がる */
@@ -390,8 +389,7 @@ public final class ShadowArt {
         while (s.clones.size() < most && s.free() >= ShadowStyle.CLONE_COST) {
             s.clones.add(new ShadowClone(p, 1.4F, s.clones.size()));
         }
-        sound(p.serverLevel(), p.position(), SoundEvents.SCULK_CATALYST_BLOOM, 1.4F, 0.6F);
-        sound(p.serverLevel(), p.position(), SoundEvents.ILLUSIONER_MIRROR_MOVE, 0.8F, 0.6F);
+        sound(p.serverLevel(), p.position(), BloodSounds.SHADOW_BLOOM.get(), 1.4F, 1.0F);
     }
 
     /** 影潜り。暗い所で、影が全部そろっている時だけの大技。もう一度で出る */
@@ -425,8 +423,7 @@ public final class ShadowArt {
             if (mob.getTarget() == p) mob.setTarget(null);
         }
         ShadowShards.burst(p.serverLevel(), p.position().add(0, 0.6, 0), 30);
-        sound(p.serverLevel(), p.position(), SoundEvents.SCULK_BLOCK_SPREAD, 1.6F, 0.5F);
-        sound(p.serverLevel(), p.position(), SoundEvents.SOUL_ESCAPE.value(), 1.2F, 0.5F);
+        sound(p.serverLevel(), p.position(), BloodSounds.SHADOW_RISE.get(), 1.6F, 1.0F);
         sendDive(p, 40);
     }
 
@@ -443,7 +440,7 @@ public final class ShadowArt {
         p.removeEffect(MobEffects.INVISIBILITY);
         sendDive(p, 0);
         ShadowShards.burst(p.serverLevel(), p.position().add(0, 0.4, 0), 30);
-        sound(p.serverLevel(), p.position(), SoundEvents.SCULK_BLOCK_BREAK, 1.6F, 0.6F);
+        sound(p.serverLevel(), p.position(), BloodSounds.SHADOW_BREAK.get(), 1.6F, 1.0F);
     }
 
     /** 見た目を消す時間を周りの人に伝える。0なら元に戻す */
@@ -523,7 +520,7 @@ public final class ShadowArt {
                 it.remove();
                 if (!p.isCreative()) s.torn += ShadowStyle.BIND_COST;
                 ShadowShards.burst(level, torn.add(0, 0.2, 0), 28);
-                sound(level, torn, SoundEvents.SCULK_SHRIEKER_BREAK, 1.4F, 1.4F);
+                sound(level, torn, BloodSounds.SHADOW_BREAK.get(), 1.4F, 1.0F);
                 say(p, "光で影がちぎれた");
                 continue;
             }
@@ -705,7 +702,7 @@ public final class ShadowArt {
         LivingEntity target = b.target;
         if (b.anchor == null) {
             b.anchor = target.position();
-            sound((ServerLevel) target.level(), b.anchor, SoundEvents.WARDEN_TENDRIL_CLICKS, 1.6F, 0.6F);
+            sound((ServerLevel) target.level(), b.anchor, BloodSounds.SHADOW_GROWL.get(), 1.6F, 1.0F);
         }
         target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 5, 6, false, false, false));
         target.setDeltaMovement(0, Math.min(0, target.getDeltaMovement().y), 0);

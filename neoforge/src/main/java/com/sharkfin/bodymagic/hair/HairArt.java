@@ -194,7 +194,7 @@ public final class HairArt {
         for (int i = -2; i <= 2; i++) {
             Vec3 from = eye.add(right.scale(i * 0.22)).add(0, -0.12 - Math.abs(i) * 0.04, 0).add(look.scale(0.4));
             Vec3 aim = look.add(right.scale(i * 0.035)).normalize();
-            h.needles.add(new Needle(from, aim.scale(2.0)));
+            h.needles.add(new Needle(from, aim.scale(1.4)));
         }
         p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
         sound(p.serverLevel(), eye, BloodSounds.HAIR_NEEDLE.get(), 1.1F);
@@ -257,9 +257,9 @@ public final class HairArt {
         return new Vec3(-Math.sin(a), 0, Math.cos(a));
     }
 
-    /** 髪の生え際。頭の後ろ */
+    /** 髪の生え際。うなじのあたり */
     private static Vec3 root(ServerPlayer p, double across) {
-        return p.getEyePosition().add(front(p.getYRot()).scale(-0.24)).add(side(p.getYRot()).scale(across)).add(0, 0.02, 0);
+        return p.getEyePosition().add(front(p.getYRot()).scale(-0.3)).add(side(p.getYRot()).scale(across)).add(0, -0.3, 0);
     }
 
     private static Item strand(int i) {
@@ -282,7 +282,7 @@ public final class HairArt {
             Vec3 at = a.add(d.scale(k)).add(bend.scale(swell))
                     .add(x.scale(Math.cos(turn) * wave * swell)).add(y.scale(Math.sin(turn) * wave * swell));
             // 毛先ほど細い
-            shapes.seg(level, last, at, width * (1.15 - 0.6 * k), item);
+            shapes.seg(level, last, at, width * (1.15 - 0.6 * k) * (0.3 + 0.7 * Math.min(1, k * 2.5)), item);
             last = at;
         }
     }
@@ -297,7 +297,7 @@ public final class HairArt {
         Vec3 grab = feet.add(0, height * 0.55, 0);
         b.shapes.begin();
         for (int i = 0; i < 6; i++) {
-            double across = (i - 2.5) * 0.11;
+            double across = (i - 2.5) * 0.09;
             Vec3 from = root(p, across);
             Vec3 to = from.lerp(grab.add(side(p.getYRot()).scale(across * 0.8)).add(0, (i % 3 - 1) * 0.2, 0), reach);
             Vec3 bend = side(p.getYRot()).scale(across * 1.6).add(0, -0.25 + (i % 2) * 0.45, 0);
@@ -314,7 +314,7 @@ public final class HairArt {
                     double k = i / (double) pieces;
                     double a = k * Math.PI * 4 + c * Math.PI * 2 / 3;
                     Vec3 at = feet.add(Math.cos(a) * squeeze, height * (0.12 + 0.62 * k) + c * 0.06, Math.sin(a) * squeeze);
-                    if (last != null) b.shapes.seg(level, last, at, 0.05, strand(c));
+                    if (last != null) b.shapes.seg(level, last, at, 0.085, c == 0 ? BloodRegistry.HAIR.get() : BloodRegistry.HAIR_LIGHT.get());
                     last = at;
                 }
             }
@@ -367,11 +367,11 @@ public final class HairArt {
         }
         Vec3 way = n.step.normalize();
         n.shapes.begin();
-        n.shapes.seg(level, next.subtract(way.scale(0.9)), next, 0.07, BloodRegistry.HAIR_NEEDLE.get());
+        n.shapes.seg(level, next.subtract(way.scale(0.9)), next, 0.09, BloodRegistry.HAIR_NEEDLE.get());
         n.shapes.seg(level, next.subtract(way.scale(1.5)), next.subtract(way.scale(0.9)), 0.016, BloodRegistry.HAIR.get());
         n.shapes.end();
         n.pos = next;
-        return !stop && ++n.age < 8;
+        return !stop && ++n.age < 11;
     }
 
     private static boolean tickWhip(ServerPlayer p, Whip w) {
@@ -389,8 +389,8 @@ public final class HairArt {
         Vec3 lag = r.scale(Math.cos(sweep)).subtract(f.scale(Math.sin(sweep))).scale(1.1).add(0, 0.35, 0);
         w.shapes.begin();
         for (int i = 0; i < 5; i++) {
-            lock(w.shapes, level, from, tip.add(0, (i - 2) * 0.03, 0), lag, 0.11, i * Math.PI * 2 / 5 + w.age,
-                    0.08, 14, strand(i));
+            lock(w.shapes, level, from, tip.add(0, (i - 2) * 0.03, 0), lag, 0.07, i * Math.PI * 2 / 5 + w.age,
+                    0.095, 14, strand(i));
         }
         w.shapes.end();
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(5.5, 2, 5.5))) {
@@ -409,6 +409,12 @@ public final class HairArt {
         return true;
     }
 
+    /** 盾の上の1点。xは横、yは縦。丸い形に寄せて、中ほどを膨らませる */
+    private static Vec3 woven(Vec3 middle, Vec3 r, float yaw, double x, double y, double over) {
+        double bulge = 0.25 * (1 - x * x / 0.6 - y * y / 1.0) + over;
+        return middle.add(r.scale(x * (1 - 0.3 * y * y))).add(0, y * (1 - 0.35 * x * x), 0).add(front(yaw).scale(bulge));
+    }
+
     private static void drawShield(Head h) {
         ServerPlayer p = h.owner;
         ServerLevel level = p.serverLevel();
@@ -417,26 +423,24 @@ public final class HairArt {
         Vec3 r = side(yaw);
         BloodShapes s = h.shieldShapes;
         s.begin();
-        // 縦と横に編む。中ほどが手前に膨らむ
-        for (int i = 0; i < 7; i++) {
-            double x = (i - 3) * 0.22;
+        // 細い束を詰めて、縦と横に編む。中ほどが手前に膨らむ
+        for (int i = 0; i < 11; i++) {
+            double x = (i - 5) * 0.135;
             Vec3 last = null;
             for (int j = 0; j <= 6; j++) {
-                double y = (j - 3) * 0.26;
-                double bulge = 0.22 * (1 - x * x / 0.6 - y * y / 1.0) + ((i + j) % 2 == 0 ? 0.03 : -0.03);
-                Vec3 at = middle.add(r.scale(x * (1 - 0.18 * Math.abs(y)))).add(0, y, 0).add(front(yaw).scale(bulge));
-                if (last != null) s.seg(level, last, at, 0.075, strand(i));
+                double y = (j - 3) * 0.26 + Math.sin(i * 2.3) * 0.05;
+                Vec3 at = woven(middle, r, yaw, x, y, ((i + j) % 2 == 0 ? 0.025 : -0.025));
+                if (last != null) s.seg(level, last, at, 0.048, strand(i));
                 last = at;
             }
         }
-        for (int j = 0; j < 6; j++) {
-            double y = (j - 2.5) * 0.29;
+        for (int j = 0; j < 9; j++) {
+            double y = (j - 4) * 0.18;
             Vec3 last = null;
             for (int i = 0; i <= 6; i++) {
-                double x = (i - 3) * 0.23;
-                double bulge = 0.22 * (1 - x * x / 0.6 - y * y / 1.0) + ((i + j) % 2 == 0 ? -0.03 : 0.03);
-                Vec3 at = middle.add(r.scale(x * (1 - 0.18 * Math.abs(y)))).add(0, y, 0).add(front(yaw).scale(bulge));
-                if (last != null) s.seg(level, last, at, 0.06, strand(j + 1));
+                double x = (i - 3) * 0.235;
+                Vec3 at = woven(middle, r, yaw, x, y + Math.sin(i * 1.7 + j) * 0.035, ((i + j) % 2 == 0 ? -0.025 : 0.025));
+                if (last != null) s.seg(level, last, at, 0.034, BloodRegistry.HAIR.get());
                 last = at;
             }
         }

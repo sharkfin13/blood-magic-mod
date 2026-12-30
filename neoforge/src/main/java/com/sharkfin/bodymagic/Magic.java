@@ -1,5 +1,7 @@
 package com.sharkfin.bodymagic;
 
+import com.sharkfin.bodymagic.art.EyeArt;
+import com.sharkfin.bodymagic.art.WaterArt;
 import com.sharkfin.bodymagic.blood.BloodSounds;
 import com.sharkfin.bodymagic.blood.Lineage;
 import com.sharkfin.bodymagic.hair.HairArt;
@@ -15,11 +17,11 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/** 能力の魔法(血・影・髪・音)。ワールドに初めて入った時に1つだけ決まる。Vキーはその魔法の技になる */
+/** 能力の魔法(血・影・髪・音・目・水)。ワールドに初めて入った時に1つだけ決まる。Vキーはその魔法の技になる */
 public final class Magic {
-    public static final int BLOOD = 0, SHADOW = 1, HAIR = 2, VOICE = 3;
-    private static final String[] NAMES = {"血魔法", "影魔法", "髪魔法", "音魔法"};
-    private static final int[] COLORS = {0xFF6070, 0xB490F0, 0xD8A860, 0x60E0D0};
+    public static final int BLOOD = 0, SHADOW = 1, HAIR = 2, VOICE = 3, EYE = 4, WATER = 5;
+    private static final String[] NAMES = {"血魔法", "影魔法", "髪魔法", "音魔法", "目魔法", "水魔法"};
+    private static final int[] COLORS = {0xFF6070, 0xB490F0, 0xD8A860, 0x60E0D0, 0xE8C040, 0x60A8FF};
 
     public static int get(ServerPlayer p) {
         return p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getInt("bodymagic_magic");
@@ -37,6 +39,8 @@ public final class Magic {
         if (!p.isAlive() || p.isSpectator() || types == null || next < 0 || next >= types.length || next == type(p, magic)) return;
         if (magic == HAIR) HairArt.recall(p);
         if (magic == VOICE) VoiceArt.recall(p);
+        if (magic == EYE) EyeArt.recall(p);
+        if (magic == WATER) WaterArt.recall(p);
         CompoundTag kept = p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
         kept.putInt("bodymagic_type" + magic, next);
         p.getPersistentData().put(Player.PERSISTED_NBT_TAG, kept);
@@ -46,7 +50,7 @@ public final class Magic {
     }
 
     public static void set(ServerPlayer p, int next) {
-        if (!p.isAlive() || p.isSpectator() || next < BLOOD || next > VOICE || next == get(p)) return;
+        if (!p.isAlive() || p.isSpectator() || next < BLOOD || next > WATER || next == get(p)) return;
         // 死んでも残る場所に覚えておく
         CompoundTag kept = p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
         kept.putInt("bodymagic_magic", next);
@@ -55,11 +59,13 @@ public final class Magic {
         if (next != SHADOW) ShadowArt.recall(p);
         if (next != HAIR) HairArt.recall(p);
         if (next != VOICE) VoiceArt.recall(p);
+        if (next != EYE) EyeArt.recall(p);
+        if (next != WATER) WaterArt.recall(p);
         p.displayClientMessage(Component.literal(NAMES[next] + "に切り替えた")
                 .withStyle(style -> style.withColor(COLORS[next])), true);
         p.level().playSound(null, p.getX(), p.getY(), p.getZ(),
                 next == SHADOW ? BloodSounds.SHADOW_CHANGE.get() : next == HAIR ? BloodSounds.HAIR_SWITCH.get()
-                        : next == VOICE ? BloodSounds.VOICE_SNAP.get() : BloodSounds.BLOOD_SWITCH.get(),
+                        : next >= VOICE ? BloodSounds.VOICE_SNAP.get() : BloodSounds.BLOOD_SWITCH.get(),
                 SoundSource.PLAYERS, 1, 1.0F);
         sync(p);
     }
@@ -78,9 +84,9 @@ public final class Magic {
         });
     }
 
-    /** 生まれ持った能力を1つだけ決める。血・影・髪・音は同じ確率で、その中の型も同じ確率 */
+    /** 生まれ持った能力を1つだけ決める。どの魔法も同じ確率で、その中の型も同じ確率 */
     private static void born(ServerPlayer p) {
-        int magic = p.getRandom().nextInt(4);
+        int magic = p.getRandom().nextInt(6);
         set(p, magic);
         String name;
         if (magic == SHADOW) {
@@ -88,7 +94,7 @@ public final class Magic {
             ShadowArt.chooseStyle(p, style);
             ShadowStyle own = ShadowStyle.of(style);
             name = "影魔法・" + own.side() + "(" + own.label + ")";
-        } else if (magic == HAIR || magic == VOICE) {
+        } else if (magic >= HAIR) {
             Moves.Type[] types = Moves.of(magic);
             int type = p.getRandom().nextInt(types.length);
             setType(p, type);

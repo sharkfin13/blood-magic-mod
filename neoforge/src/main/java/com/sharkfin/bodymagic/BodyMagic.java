@@ -64,6 +64,8 @@ public class BodyMagic {
         ShadowStore.register();
         com.sharkfin.bodymagic.hair.HairArt.register();
         com.sharkfin.bodymagic.voice.VoiceArt.register();
+        com.sharkfin.bodymagic.art.EyeArt.register();
+        com.sharkfin.bodymagic.art.WaterArt.register();
         Magic.register();
         if (FMLEnvironment.dist == Dist.CLIENT) BodyMagicClient.register(bus);
     }

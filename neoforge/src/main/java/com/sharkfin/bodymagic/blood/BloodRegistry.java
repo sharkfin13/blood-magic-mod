@@ -57,6 +57,10 @@ public final class BloodRegistry {
     public static final DeferredItem<Item> HAIR_LIGHT = ITEMS.registerSimpleItem("hair_light");
     public static final DeferredItem<Item> HAIR_NEEDLE = ITEMS.registerSimpleItem("hair_needle");
 
+    /** 目魔法の光と、水魔法の水 */
+    public static final DeferredItem<Item> EYE = ITEMS.registerSimpleItem("eye_light");
+    public static final DeferredItem<Item> WATER = ITEMS.registerSimpleItem("magic_water");
+
     /** 硬め髪型の刀 */
     public static final DeferredItem<Item> HAIR_BLADE = ITEMS.registerItem("hair_blade",
             properties -> new com.sharkfin.bodymagic.hair.HairBlade(properties.stacksTo(1)

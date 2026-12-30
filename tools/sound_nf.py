@@ -343,6 +343,19 @@ def others_from_samples(s):
     add('shadow_bloom', make((0, smp('rpg/spell_01', 0.5, hi=1500, back=True), 1.0),
                              (0.2, smp('rpg/creature_roar_03', 0.65, hi=700), 0.8), hall=0.45, level=0.65))
     add('shadow_change', make((0, smp('rpg/spell_02', 0.75, hi=2500), 1.0), level=0.45))
+    # 髪の技: 糸や布がこすれる乾いた音
+    add('hair_bind', make((0, swish(0.28, 900, 3800), 0.8), (0.16, smp('rpg/chain_01', 0.55, hi=5000), 0.5),
+                          (0.18, smp('rpg/wood_03', 0.6), 0.6), level=0.6))
+    add('hair_whip', make((0, swish(0.3, 500, 4200), 1.0), (0.24, smp('rpg/wood_02', 1.3), 0.8), level=0.7))
+    add('hair_needle', make((0, swish(0.16, 2600, 7000), 1.0), (0, smp('rpg/blade_02', 1.6, lo=1500), 0.5), level=0.55),
+        make((0, swish(0.16, 3000, 7600), 1.0), (0, smp('rpg/blade_01', 1.7, lo=1500), 0.5), level=0.55))
+    add('hair_hit', make((0, smp('rpg/wood_01', 0.9), 1.0), (0, smp('rpg/blade_01', 1.3, sec=0.1), 0.35), level=0.5))
+    add('hair_shield', make((0, swish(0.35, 600, 2200), 0.9), (0.1, swish(0.3, 900, 2800), 0.7),
+                            (0.22, smp('rpg/wood_05', 0.7), 0.5), level=0.55))
+    add('hair_block', make((0, smp('rpg/wood_02', 0.65), 1.0), (0, smp('rpg/wood_01', 0.6, hi=2500), 0.6), level=0.6))
+    add('hair_snap', make((0, smp('rpg/wood_01', 1.4), 1.0), (0.05, smp('rpg/wood_03', 1.6), 0.7),
+                          (0.02, swish(0.2, 4000, 1200), 0.5), level=0.65))
+    add('hair_switch', make((0, swish(0.22, 1200, 3000), 1.0), level=0.35))
     add('shadow_store', make((0, smp('slime/slime_04', 0.6, hi=1800), 1.0), (0, smp('rpg/misc_02', 1.1, hi=800), 0.6), level=0.45))
 
 

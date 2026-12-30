@@ -10,6 +10,7 @@ import com.sharkfin.bodymagic.blood.Thermal;
 import com.sharkfin.bodymagic.client.BodyMagicClient;
 import com.sharkfin.bodymagic.client.ForgeAnim;
 import com.sharkfin.bodymagic.client.GunTracer;
+import com.sharkfin.bodymagic.hair.HairArt;
 import com.sharkfin.bodymagic.shadow.ShadowArt;
 import com.sharkfin.bodymagic.shadow.ShadowStore;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -240,11 +241,24 @@ public final class Net {
         }
     }
 
+    /** サーバー→クライアント。自分の髪の量と、出している物(1: 縛り、2: 盾) */
+    public record Hair(int value, int flags) implements CustomPacketPayload {
+        public static final Type<Hair> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "hair"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Hair> CODEC =
+                StreamCodec.composite(ByteBufCodecs.VAR_INT, Hair::value, ByteBufCodecs.VAR_INT, Hair::flags, Hair::new);
+
+        @Override
+        public Type<Hair> type() {
+            return TYPE;
+        }
+    }
+
     static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar("1");
         registrar.playToServer(Weapon.TYPE, Weapon.CODEC, (payload, context) -> {
             if (!(context.player() instanceof ServerPlayer p)) return;
             if (Magic.get(p) == Magic.SHADOW) ShadowArt.use(p);
+            else if (Magic.get(p) == Magic.HAIR) HairArt.use(p);
             // しゃがみながら: 能力の中で、次に作る刃や熱と冷を選ぶ
             else if (p.isShiftKeyDown()) {
                 if (!p.isAlive() || p.isSpectator()) return;
@@ -263,7 +277,7 @@ public final class Net {
             int value = payload.value();
             switch (payload.what()) {
                 case Choose.MAGIC -> {
-                    if (value != Magic.get(p)) Magic.toggle(p);
+                    Magic.set(p, value);
                 }
                 case Choose.LINEAGE -> Lineage.choose(p, value);
                 case Choose.BLADE -> Mastery.choose(p, value);
@@ -277,6 +291,11 @@ public final class Net {
             if (!(context.player() instanceof ServerPlayer p)) return;
             // 影の技はVだけ
             if (Magic.get(p) == Magic.SHADOW) return;
+            if (Magic.get(p) == Magic.HAIR) {
+                if (payload.id() == 0) HairArt.needles(p);
+                else HairArt.shield(p);
+                return;
+            }
             if (Lineage.kind(p) == 3) {
                 if (payload.id() == 0) Blast.pool(p);
                 else Blast.detonate(p);
@@ -290,6 +309,8 @@ public final class Net {
             if (payload.id() == 0) ShadowStore.use(p);
             else if (payload.id() == 1) ShadowArt.spear(p);
         });
+        registrar.playToClient(Hair.TYPE, Hair.CODEC,
+                (payload, context) -> BodyMagicClient.hair(payload.value(), payload.flags()));
         registrar.playToClient(Shot.TYPE, Shot.CODEC, (payload, context) -> GunTracer.add(payload));
         registrar.playToClient(OpenMenu.TYPE, OpenMenu.CODEC, (payload, context) -> BodyMagicClient.openMenu());
         registrar.playToClient(Kind.TYPE, Kind.CODEC,

@@ -953,6 +953,11 @@ public class Shoot {
             command(mc, "tp @s 0 -60 2.5 0 15");
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
         }
+        if (t == 14242) {
+            command(mc, "kill @e[type=!player]");
+            command(mc, "tp @s 0 -60 2.5 0 15");
+            command(mc, "summon minecraft:husk 0 -60 5.5 {Silent:1b,NoAI:1b,Health:100f,attributes:[{id:\"minecraft:generic.max_health\",base:100}]}");
+        }
         if (t == 14250) KeyMapping.set(mc.options.keyShift.getKey(), true);
         if (t == 14254) weapon(mc);
         if (t == 14257 || t == 14259 || t == 14261) shot(mc, "hair_whip_" + t);

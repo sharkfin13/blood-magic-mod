@@ -1,4 +1,4 @@
-"""銃の音を計算で作る(素材は使わない)。CIで実行して assets に ogg と sounds.json を書く。"""
+"""銃の音を作る。撃つ音はCC0の録音から切り出し、ほかは計算で作る。CIで実行して assets に ogg と sounds.json を書く。"""
 import json
 import os
 import sys
@@ -97,63 +97,57 @@ def room(x, sec, wet_gain, hi=3800):
     return out + tail * wet_gain
 
 
-def gunshot(sec, t0, body, low, echo, action, level):
-    """銃声。t0=衝撃波の長さ(短いほど鋭い)、level=聞こえる大きさ"""
-    n = int(SR * sec)
-    t = t_(sec)
-    # 衝撃波: 一瞬で立ち上がって、すぐ下へ振れる圧力の波
-    wave = np.where(t < t0 * 6, (1 - t / t0) * np.exp(-1.6 * t / t0), 0.0)
-    crack = noise(0.05, 0.0045, 900, 11000, attack=0.0001)
-    blastn = noise(min(sec, body[0] * 8), body[0], 110, body[1], attack=0.0002)
-    boom = noise(min(sec, low[0] * 8), low[0], 45, 240, attack=0.002)
-    dry = mix(sec, (0, wave, 1.4), (0, crack, 0.9), (0, blastn, 1.0), (0.001, boom, low[1]))
-    dry = np.tanh(dry / (np.abs(dry).max() + 1e-9) * 3.2)
-    out = dry.copy()
-    # 壁や地面からの跳ね返り。遅いほど小さく、こもる
-    amount, tail = echo
-    for delay, gain, hi in ((0.031, 0.55, 3600), (0.074, 0.42, 2800), (0.137, 0.34, 2100),
-                            (0.233, 0.25, 1500), (0.381, 0.18, 1100), (0.62, 0.12, 800)):
-        at = int((delay + rng.uniform(-0.006, 0.006)) * SR)
-        if at < n:
-            copy = filt(dry[:int(SR * 0.09)], 120, hi)
-            m = min(len(copy), n - at)
-            out[at:at + m] += copy[:m] * gain * min(1.0, amount * 2.4)
-    # 遠くまで広がって消えていく残響(高い音から先に消える)
-    late = filt(rng.uniform(-1, 1, n), 80, 2400) * 0.6 * np.exp(-t / (tail * 0.6)) \
-        + filt(rng.uniform(-1, 1, n), 60, 600) * np.exp(-t / tail)
-    out += late / (np.abs(late).max() + 1e-9) * np.minimum(1, t / 0.05) * amount * 0.55
-    if action:
-        at, f, gain = action
-        part = mix(0.06, (0, noise(0.02, 0.0025, lo=2500), 0.8), (0, noise(0.06, 0.008, f * 0.8, f * 1.3), 1.0),
-                   (0.022, noise(0.02, 0.004, f, f * 2), 0.6))
-        i = int(at * SR)
-        out[i:i + len(part)] += part[:n - i] * gain
-    out = filt(out, lo=40)
-    fade = int(SR * 0.03)
-    out[-fade:] *= np.linspace(1, 0, fade)
-    return (out / (np.abs(out).max() + 1e-9) * level).astype(np.float32)
+# 撃つ音は本物の録音(CC0: The Free Firearm Sound Library)。CIが sfx-lib ブランチを LIB に取ってくる
+LIB = os.environ.get('SFX_DIR', 'sfxlib') + '/Prepared SFX Library'
+# 名前: (使う録音と何発目か, 長さ秒, 大きさ)。大きさは銃の見た目に合わせる
+SHOTS = {
+    'gun_pistol': ([('Walther PPQ/X_31P', 0), ('Walther PPQ/X_31P', 1)], 0.9, 0.66),
+    'gun_dual': ([('Ruger Mark III/R_30P', 0), ('Ruger Mark III/R_30P', 1)], 0.65, 0.56),
+    'gun_rifle': ([('AR-15/D_32P', 0)], 1.8, 0.76),
+    'gun_shotgun': ([('Nova/O_21P', 0)], 1.8, 0.80),
+    'gun_sniper': ([('Mosin Nagant/M_26P', 2)], 2.8, 0.80),
+    'gun_mg': ([('AK-47/C_31P', 0), ('AK-47/C_31P', 1), ('AK-47/C_28P', 1)], 0.35, 0.60),
+}
+
+
+def onsets(x):
+    """録音の中で弾が出た位置(秒)"""
+    hop = int(SR * 0.005)
+    env = np.array([np.abs(x[i:i + hop]).max() for i in range(0, len(x) - hop, hop)])
+    found, last = [], -1e9
+    for i, v in enumerate(env):
+        t = i * hop / SR
+        if v > env.max() * 0.3 and t - last > 0.08 and (i < 10 or env[max(0, i - 10):i].max() < v * 0.5):
+            found.append(t)
+            last = t
+    return found
+
+
+def record(name, index, sec, level):
+    x, sr = sf.read(f'{LIB}/{name}.ogg')
+    assert sr == SR, name
+    at = int(onsets(x)[index] * SR)
+    near = np.abs(x[max(0, at - 441):at + 1323])
+    start = max(0, at - 441) + int(np.argmax(near > near.max() * 0.45))
+    y = filt(x[max(0, start - int(SR * 0.002)):][:int(SR * sec)], lo=35)
+    # 録音は一瞬の山が高すぎて小さく聞こえるので、山を丸めて胴と響きを持ち上げる
+    y = np.tanh(y / (np.abs(y).max() + 1e-9) * 4.0)
+    fade = int(len(y) * 0.45)
+    y[-fade:] *= np.linspace(1, 0, fade) ** 2
+    return (y / (np.abs(y).max() + 1e-9) * level).astype(np.float32)
 
 
 def sounds():
     s = {}
-    # 撃つ音は実際の銃声に寄せる: 破裂、胴鳴り、部品の作動、周りからの反響
-    #           長さ  衝撃   胴(長さ,高さ)   重さ(長さ,大きさ) 反響(量,残り) 作動音(秒,高さ,量) 音量
-    s['gun_pistol'] = [gunshot(0.8, 0.0011, (0.028, 4800), (0.035, 0.45), (0.22, 0.16), (0.075, 1900, 0.16), 0.66)
-                       for _ in range(2)]
-    s['gun_dual'] = [gunshot(0.65, 0.0009, (0.022, 5200), (0.028, 0.35), (0.18, 0.13), (0.065, 2300, 0.15), 0.58)
-                     for _ in range(2)]
-    s['gun_rifle'] = [gunshot(1.7, 0.0008, (0.040, 6500), (0.070, 0.8), (0.42, 0.42), (0.11, 1500, 0.10), 0.74)]
-    s['gun_shotgun'] = [gunshot(1.6, 0.0028, (0.075, 3200), (0.110, 1.2), (0.34, 0.36), None, 0.76)]
-    s['gun_sniper'] = [gunshot(2.6, 0.0012, (0.060, 6800), (0.130, 1.1), (0.55, 0.70), None, 0.76)]
-    s['gun_mg'] = [gunshot(0.4, 0.0010, (0.022, 4500), (0.030, 0.55), (0.20, 0.08), (0.048, 1600 + i * 150, 0.2), 0.6)
-                   for i in range(3)]
+    for name, (takes, sec, level) in SHOTS.items():
+        s[name] = [record(file, index, sec, level) for file, index in takes]
     # ロケット: 発射の「ボン」と、噴射が遠ざかる音
     fade = np.exp(-np.maximum(0, t_(1.5) - 0.35) / 0.35)
     jet = noise(1.5, 9.0, 250, 3200, attack=0.07) * fade * (1 + 0.25 * filt(rng.uniform(-1, 1, int(SR * 1.5)), hi=40) * 8)
     s['gun_rocket'] = [finish(room(mix(1.5,
                                        (0, noise(0.12, 0.022, 60, 1800), 1.3),
                                        (0, thud(0.3, 0.06, 200), 1.0),
-                                       (0.015, jet, 0.7)), 0.6, 0.2, hi=2200), 1.8) * 0.95]
+                                       (0.015, jet, 0.7)), 0.6, 0.2, hi=2200), 1.8) * 0.75]
     other(s)
     return s
 

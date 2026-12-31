@@ -2,7 +2,7 @@
 
 髪魔法(Magic.HAIR)は J/hair/HairArt.java に全部ある(縛る V・鞭 しゃがみ+V・針 Z・盾 X、髪ゲージ、火に弱い)。見た目は BloodRegistry の hair_*(tools/blood_nf.py)、音は sound_nf.py の hair_*、画面は BodyMagicClient.hairGauge と MagicHud。
 
-音魔法(Magic.VOICE)は J/voice/VoiceArt.java(手拍子 V・大声 しゃがみ+V・指鳴らし Z・舌打ち X、喉ゲージと手のしびれ)。髪と音は型が2つずつ(操り髪/硬め髪、手鳴らし/声使い)。技の名前と説明は J/Moves.java にまとめてあり、画面・手引き・選ぶ画面はそこを読む。型は Magic.type / setType。硬め髪の刀は hair/HairBlade。目魔法(睨み/見抜き)と水魔法(汗/涙)は J/art/EyeArt, WaterArt(共通の道具は art/Meter、ゲージの通信は Net.Meter)。剣が当たった時の演出は art/HitFx(揺れは Net.Shake)。
+音魔法(Magic.VOICE)は J/voice/VoiceArt.java(手拍子 V・大声 しゃがみ+V・指鳴らし Z・舌打ち X、喉ゲージと手のしびれ)。髪と音は型が2つずつ(操り髪/硬め髪、手鳴らし/声使い)。技の名前と説明は J/Moves.java にまとめてあり、画面・手引き・選ぶ画面はそこを読む。型は Magic.type / setType。硬め髪の刀は hair/HairBlade。目魔法(睨み/見抜き)と水魔法(汗/涙)は J/art/EyeArt, WaterArt(共通の道具は art/Meter、ゲージの通信は Net.Meter)。剣が当たった時の演出は art/HitFx(揺れは Net.Shake)。WoM(任意)がある時は wom_pack(blade_nf.pyが作る)で血の刀・大刀・髪の刀の型をWoMに差し替える。WoMは撮影の時だけ -Pwom で読み込む。
 
 コードを直す前にまずこれを読む。直したら、ここの該当する行も一緒に直す。
 

@@ -45,8 +45,19 @@ public class BodyMagic {
         }
     }
 
+    /** Weapons of Miracles が入っていれば、血の刀・大刀・髪の刀の攻撃をそちらの動きにする */
+    private static void womPack(net.neoforged.neoforge.event.AddPackFindersEvent event) {
+        if (!net.neoforged.fml.ModList.get().isLoaded("wom")) return;
+        event.addPackFinders(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(ID, "wom_pack"),
+                net.minecraft.server.packs.PackType.SERVER_DATA,
+                net.minecraft.network.chat.Component.literal("体の魔法 x Weapons of Miracles"),
+                net.minecraft.server.packs.repository.PackSource.BUILT_IN, true,
+                net.minecraft.server.packs.repository.Pack.Position.TOP);
+    }
+
     public BodyMagic(IEventBus bus) {
         ITEMS.register(bus);
+        bus.addListener(BodyMagic::womPack);
         bus.addListener(this::tab);
         BloodRegistry.register(bus);
         com.sharkfin.bodymagic.blood.BloodSounds.register(bus);

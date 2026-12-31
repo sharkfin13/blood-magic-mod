@@ -907,6 +907,18 @@ for name, kind, attributes in [
     with open(f'{CAPS}/{name}.json', 'w') as f:
         json.dump({'attributes': attributes, 'type': 'epicfight:' + kind}, f)
 
+# Weapons of Miracles が入っている時だけ、その攻撃の動きに差し替える追加データ(名前で呼ぶだけで中身は持たない)
+WOM = 'neoforge/src/main/resources/wom_pack'
+os.makedirs(WOM + '/data/bodymagic/capabilities/weapons', exist_ok=True)
+with open(WOM + '/pack.mcmeta', 'w') as f:
+    json.dump({'pack': {'description': 'bodymagic x Weapons of Miracles', 'pack_format': 48}}, f)
+for name, kind, attributes in [
+        ('blood_katana', 'satsujin', {'common': {'impact': 0.6, 'max_strikes': 1}}),
+        ('blood_great', 'ruine', {'common': {'impact': 3.6, 'max_strikes': 4}}),
+        ('hair_blade', 'evil_tachi', {'common': {'impact': 0.8, 'max_strikes': 1}})]:
+    with open(f'{WOM}/data/bodymagic/capabilities/weapons/{name}.json', 'w') as f:
+        json.dump({'attributes': attributes, 'type': 'wom:' + kind}, f)
+
 # 血の瓶の絵(16x16)
 from PIL import Image as _Image
 _rows = [

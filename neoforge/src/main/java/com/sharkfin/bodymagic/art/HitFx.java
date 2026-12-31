@@ -27,11 +27,6 @@ public final class HitFx {
     private static final Map<UUID, int[]> COMBO = new HashMap<>(); // 最後に当てた時刻と、続けた回数
 
     private static void hit(LivingDamageEvent.Post event) {
-        if (event.getSource().getEntity() instanceof ServerPlayer who) {
-            System.out.println("[hitfx] type=" + event.getSource().type().msgId() + " direct="
-                    + (event.getSource().getDirectEntity() == who) + " dmg=" + event.getNewDamage() + " held="
-                    + who.getMainHandItem().getItem() + " time=" + who.level().getGameTime());
-        }
         if (!(event.getSource().getEntity() instanceof ServerPlayer p) || event.getSource().getDirectEntity() != p
                 || !event.getSource().is(DamageTypes.PLAYER_ATTACK) || event.getNewDamage() <= 0) return;
         ItemStack held = p.getMainHandItem();
@@ -51,15 +46,16 @@ public final class HitFx {
         Vec3 look = p.getLookAngle();
         Vec3 right = look.cross(new Vec3(0, 1, 0)).normalize();
         Vec3 up = right.cross(look).normalize();
-        Vec3 center = t.position().add(0, t.getBbHeight() * 0.62, 0).subtract(look.scale(0.45));
+        Vec3 center = t.position().add(0, t.getBbHeight() * 0.8, 0).subtract(look.scale(0.45));
         double tilt = (combo[1] % 2 == 0 ? 0.6 : -0.6) + (p.getRandom().nextDouble() - 0.5) * 0.4;
-        streak(level, center, right, up, tilt, strong ? 1.7 : 1.05, strong ? 0.13 : 0.08, color);
-        if (strong) streak(level, center, right, up, -tilt, 1.7, 0.13, color);
+        streak(level, center, right, up, tilt, strong ? 2.3 : 1.5, strong ? 0.3 : 0.18, color);
+        if (strong) streak(level, center, right, up, -tilt, 2.3, 0.3, color);
 
         // 斬り筋と垂直に飛ぶ線
         Vec3 along = right.scale(Math.cos(tilt)).add(up.scale(Math.sin(tilt)));
         Vec3 side = right.scale(-Math.sin(tilt)).add(up.scale(Math.cos(tilt)));
-        int count = strong ? 14 : 7;
+        // 血の武器は元からトゲと血しぶきが出るので、飛ぶ線は髪の刀だけ
+        int count = color == BloodRegistry.EDGE.get() ? 0 : strong ? 14 : 7;
         Vec3[] from = new Vec3[count];
         Vec3[] way = new Vec3[count];
         for (int i = 0; i < count; i++) {
@@ -75,8 +71,8 @@ public final class HitFx {
         });
         if (strong) {
             Vec3 ground = t.position().add(0, 0.08, 0);
-            EFFECTS.add(8, (shapes, age) -> Meter.ring(shapes, level, ground, new Vec3(0, 1, 0), 0.4 + age * 0.32,
-                    0.09 * (1 - age / 9.0), color));
+            EFFECTS.add(12, (shapes, age) -> Meter.ring(shapes, level, ground, new Vec3(0, 1, 0), 0.4 + age * 0.32,
+                    0.16 * (1 - age / 13.0), color));
             Meter.sound(level, center, SoundEvents.PLAYER_ATTACK_CRIT, 1.2F, 0.7F);
         }
         PacketDistributor.sendToPlayer(p, new Net.Shake(strong ? 10 : 4));
@@ -86,9 +82,10 @@ public final class HitFx {
     private static void streak(ServerLevel level, Vec3 center, Vec3 right, Vec3 up, double tilt, double half,
                                double width, Item color) {
         Vec3 along = right.scale(Math.cos(tilt)).add(up.scale(Math.sin(tilt)));
-        EFFECTS.add(6, (shapes, age) -> {
+        // 表示の物は出るのが数tick遅れるので、短すぎると見えない
+        EFFECTS.add(10, (shapes, age) -> {
             double reach = half * Math.min(1, age / 2.0);
-            double w = width * Math.min(1, (7 - age) / 4.0);
+            double w = width * Math.min(1, (11 - age) / 6.0);
             Vec3 a = center.subtract(along.scale(reach));
             Vec3 b = center.add(along.scale(reach));
             shapes.seg(level, a, a.lerp(b, 0.25), w * 0.35, color);

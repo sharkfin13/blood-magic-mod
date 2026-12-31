@@ -41,6 +41,11 @@ dependencies {
     }
 }
 
+// Weapons of Miracles は動作確認の時だけ読み込む(-Pwom)。jarにも配布にも入れない
+if (project.hasProperty('wom')) {
+    dependencies { runtimeOnly 'maven.modrinth:weapons-of-miracles:9A6sb3T8' }
+}
+
 tasks.processResources {
     def v = project.version
     inputs.property 'v', v

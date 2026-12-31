@@ -55,13 +55,36 @@ jobs:
           cp shoot/Shoot.java src/main/java/com/sharkfin/bodymagic/
           mkdir -p run
           printf 'onboardAccessibility:false\npauseOnLostFocus:false\ntutorialStep:none\nrenderDistance:2\nsimulationDistance:5\nsoundCategory_master:0.0\nskipMultiplayerWarning:true\n' > run/options.txt
-          timeout 900 xvfb-run -a -s "-screen 0 1280x720x24" gradle runClient --no-daemon > ../run.log 2>&1 || true
+          timeout 900 xvfb-run -a -s "-screen 0 1280x720x24" gradle runClient -Pwom --no-daemon > ../run.log 2>&1 || true
+      # WoMの武器の種類の名前だけを調べる(中身は持ち出さない)
+      - name: List the weapon types of the test-only mod
+        if: always()
+        run: |
+          python3 - <<'PY' > /tmp/wom.txt 2>&1 || true
+          import glob, json, os, zipfile, collections
+          found = glob.glob(os.path.expanduser('~/.gradle/**/*9A6sb3T8*.jar'), recursive=True)
+          print('[wom] jar', len(found), os.path.getsize(found[0]) if found else 0)
+          z = zipfile.ZipFile(found[0])
+          kinds = collections.defaultdict(list)
+          for n in z.namelist():
+              if n.startswith('data/') and '/capabilities/' in n and n.endswith('.json'):
+                  if '/types/' in n:
+                      print('[wom] type', n)
+                      continue
+                  t = json.loads(z.read(n)).get('type')
+                  kinds[str(t)].append(os.path.basename(n)[:-5])
+          for t, items in sorted(kinds.items()):
+              print('[wom] used', t, ','.join(items))
+          for n in z.namelist():
+              if 'WeaponCapabilityPresets' in n or ('Weapon' in n and 'Categor' in n):
+                  print('[wom] class', n)
+          PY
       - name: Save the result
         if: always()
         run: |
           mkdir -p /tmp/out
           cp neoforge/run/screenshots/*.png /tmp/out/ 2>/dev/null || true
-          (echo "commit $GITHUB_SHA status ${{ job.status }}"; grep -E "error:|symbol:|location:|BUILD|What went wrong" -A2 build.log | head -n 60; grep -E "\[shoot\]|Exception|Caused by|ERROR|bodymagic|BUILD|Could not" run.log | head -n 200) > /tmp/out/log.txt || true
+          (echo "commit $GITHUB_SHA status ${{ job.status }}"; grep -E "error:|symbol:|location:|BUILD|What went wrong" -A2 build.log | head -n 60; grep -E "\[shoot\]|Exception|Caused by|ERROR|bodymagic|BUILD|Could not" run.log | head -n 200; cat /tmp/wom.txt) > /tmp/out/log.txt || true
           git config user.name ci
           git config user.email ci@example.com
           git checkout -f --orphan nf-shots

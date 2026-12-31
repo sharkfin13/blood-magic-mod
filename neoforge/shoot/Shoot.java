@@ -1105,9 +1105,8 @@ public class Shoot {
             command(mc, "item replace entity @s weapon.mainhand with bodymagic:" + blades[at]);
         }
         if (u == 30 || u == 42 || u == 54 || u == 66) KeyMapping.click(mc.options.keyAttack.getKey());
-        for (int hit = 30; hit <= 66; hit += 12) {
-            if (u == hit + 5 || u == hit + 8) shot(mc, blades[at] + "_" + u);
-        }
+        // 当たる瞬間を逃さないように2tickごとに撮る
+        if (u >= 32 && u <= 76 && u % 2 == 0) shot(mc, blades[at] + "_" + u);
         if (u == 90) report(mc, blades[at]);
         if (u == 92 && at == 0) mc.options.setCameraType(CameraType.FIRST_PERSON);
         if (u == 100 && at == 0) KeyMapping.click(mc.options.keyAttack.getKey());

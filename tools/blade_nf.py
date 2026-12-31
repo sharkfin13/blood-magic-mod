@@ -717,8 +717,8 @@ def write(name, shape, trail, cut=None, overrides=None):
     # エピックファイトの軌跡の長さ
     os.makedirs(OUT + '/item_skins', exist_ok=True)
     with open(f'{OUT}/item_skins/{name}.json', 'w') as f:
-        json.dump({'trail': {'color': [150, 0, 18], 'begin_pos': [0, 0.1, -0.2], 'end_pos': [0, -0.05, -trail],
-                             'lifetime': 9, 'interpolations': 8,
+        json.dump({'trail': {'color': [215, 8, 30], 'begin_pos': [0, 0.1, -0.2], 'end_pos': [0, -0.05, -trail],
+                             'lifetime': 15, 'interpolations': 14,
                              'texture_path': 'epicfight:textures/particle/swing_trail.png',
                              'particle_type': 'epicfight:swing_trail'}}, f)
 

@@ -40,6 +40,7 @@ jobs:
           set -o pipefail
           gradle build --no-daemon 2>&1 | tee ../build.log
       - name: Release the jar
+        if: false # 持つ高さを調べる間は配らない
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -55,7 +56,7 @@ jobs:
           cp shoot/Shoot.java src/main/java/com/sharkfin/bodymagic/
           mkdir -p run
           printf 'onboardAccessibility:false\npauseOnLostFocus:false\ntutorialStep:none\nrenderDistance:2\nsimulationDistance:5\nsoundCategory_master:0.0\nskipMultiplayerWarning:true\n' > run/options.txt
-          timeout 900 xvfb-run -a -s "-screen 0 1280x720x24" gradle runClient -Pwom --no-daemon > ../run.log 2>&1 || true
+          timeout 900 xvfb-run -a -s "-screen 0 1280x720x24" gradle runClient --no-daemon > ../run.log 2>&1 || true
       # WoMの武器の種類の名前だけを調べる(中身は持ち出さない)
       - name: List the weapon types of the test-only mod
         if: always()

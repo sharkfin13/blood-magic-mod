@@ -1086,12 +1086,13 @@ public class Shoot {
         }
     }
 
-    /** 斬撃が当たった時の演出 */
+    /** 立っている時の刀の持ち方を、後ろ・前・横から撮る */
     private static void slashes(Minecraft mc) {
         int k = t - 17010;
         if (k < 0) return;
-        String[] blades = {"blood_katana", "blood_great", "hair_blade"};
-        int at = k / 120, u = k % 120;
+        String[] blades = {"bodymagic:blood_katana", "epicfight:uchigatana", "bodymagic:hair_blade"};
+        String[] names = {"katana", "reference", "hair"};
+        int at = k / 160, u = k % 160;
         if (at >= blades.length) {
             if (u == 5) mc.stop();
             return;
@@ -1101,25 +1102,25 @@ public class Shoot {
         if (u == 4) {
             command(mc, "time set day");
             command(mc, "gamerule doMobSpawning false");
-            scene(mc, 2);
-            command(mc, "item replace entity @s weapon.mainhand with bodymagic:" + blades[at]);
+            command(mc, "kill @e[type=!player]");
+            command(mc, "clear @s");
+            command(mc, "tp @s 0 -60 0 0 14");
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            command(mc, "item replace entity @s weapon.mainhand with " + blades[at]);
         }
-        if (u == 30 || u == 42 || u == 54 || u == 66) KeyMapping.click(mc.options.keyAttack.getKey());
-        // 当たる瞬間を逃さないように2tickごとに撮る
-        if (u >= 32 && u <= 76 && u % 2 == 0) shot(mc, blades[at] + "_" + u);
-        if (u == 90) {
-            report(mc, blades[at]);
-            var server = mc.getSingleplayerServer();
-            server.execute(() -> {
-                var held = server.getPlayerList().getPlayers().get(0).getMainHandItem();
-                var cap = yesman.epicfight.world.capabilities.EpicFightCapabilities.getItemStackCapability(held);
-                System.out.println("[shoot] cap " + held.getItem() + " " + cap.getWeaponCategory() + " "
-                        + cap.getClass().getSimpleName());
-            });
+        if (u == 30) shot(mc, names[at] + "_early");
+        if (u == 110) shot(mc, names[at] + "_back");
+        if (u == 112) mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+        if (u == 122) shot(mc, names[at] + "_front");
+        if (u == 124) command(mc, "summon minecraft:armor_stand -2.6 -60.4 0 {Invisible:1b,Marker:1b,NoGravity:1b,Rotation:[-90f,8f]}");
+        if (u == 130) watch(mc);
+        if (u == 140) shot(mc, names[at] + "_right");
+        if (u == 141) command(mc, "tp @e[type=minecraft:armor_stand] 2.6 -60.4 0 90 8");
+        if (u == 150) shot(mc, names[at] + "_left");
+        if (u == 152) {
+            mc.setCameraEntity(mc.player);
+            report(mc, names[at]);
         }
-        if (u == 92 && at == 0) mc.options.setCameraType(CameraType.FIRST_PERSON);
-        if (u == 100 && at == 0) KeyMapping.click(mc.options.keyAttack.getKey());
-        if (u == 105 && at == 0) shot(mc, "slash_first");
     }
 
     private static void watch(Minecraft mc) {

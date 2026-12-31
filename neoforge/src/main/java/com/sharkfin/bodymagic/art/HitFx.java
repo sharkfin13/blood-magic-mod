@@ -27,6 +27,11 @@ public final class HitFx {
     private static final Map<UUID, int[]> COMBO = new HashMap<>(); // 最後に当てた時刻と、続けた回数
 
     private static void hit(LivingDamageEvent.Post event) {
+        if (event.getSource().getEntity() instanceof ServerPlayer who) {
+            System.out.println("[hitfx] type=" + event.getSource().type().msgId() + " direct="
+                    + (event.getSource().getDirectEntity() == who) + " dmg=" + event.getNewDamage() + " held="
+                    + who.getMainHandItem().getItem() + " time=" + who.level().getGameTime());
+        }
         if (!(event.getSource().getEntity() instanceof ServerPlayer p) || event.getSource().getDirectEntity() != p
                 || !event.getSource().is(DamageTypes.PLAYER_ATTACK) || event.getNewDamage() <= 0) return;
         ItemStack held = p.getMainHandItem();

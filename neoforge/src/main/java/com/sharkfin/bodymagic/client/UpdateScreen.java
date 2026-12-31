@@ -12,14 +12,17 @@ final class UpdateScreen extends Screen {
     private final Screen parent;
     private final String current;
     private final Updater.Release release;
+    private boolean wom;
     private volatile Step step = Step.ASK;
+    private volatile boolean womFailed;
     private Step drawn;
 
-    UpdateScreen(Screen parent, String current, Updater.Release release) {
+    UpdateScreen(Screen parent, String current, Updater.Release release, boolean wom) {
         super(Component.literal("体の魔法MODの更新"));
         this.parent = parent;
         this.current = current;
-        this.release = release;
+        this.release = release; // 新しい版がなく、WoMだけ入れる時は null
+        this.wom = wom;
     }
 
     @Override
@@ -28,8 +31,16 @@ final class UpdateScreen extends Screen {
         int x = width / 2 - 100;
         int y = height / 2 + 10;
         if (step == Step.ASK) {
-            addRenderableWidget(Button.builder(Component.literal("更新する"), b -> download()).bounds(x, y, 200, 20).build());
+            addRenderableWidget(Button.builder(Component.literal(release != null ? "更新する" : "入れる"), b -> download()).bounds(x, y, 200, 20).build());
             addRenderableWidget(Button.builder(Component.literal("あとで"), b -> onClose()).bounds(x, y + 24, 200, 20).build());
+            if (wom) {
+                addRenderableWidget(Button.builder(Component.literal("WoMはいらない"), b -> {
+                    WomInstall.decline();
+                    wom = false;
+                    if (release == null) onClose();
+                    else rebuildWidgets();
+                }).bounds(x, y + 48, 200, 20).build());
+            }
         } else if (step == Step.DONE) {
             addRenderableWidget(Button.builder(Component.literal("ゲームを閉じる"), b -> minecraft.stop()).bounds(x, y, 200, 20).build());
         } else if (step == Step.FAILED) {
@@ -41,7 +52,15 @@ final class UpdateScreen extends Screen {
         step = Step.LOADING;
         Updater.start(() -> {
             try {
-                Updater.install(release);
+                if (wom) {
+                    try {
+                        WomInstall.install();
+                    } catch (Exception e) {
+                        if (release == null) throw e;
+                        womFailed = true; // 本体の更新は続ける
+                    }
+                }
+                if (release != null) Updater.install(release);
                 step = Step.DONE;
             } catch (Exception e) {
                 step = Step.FAILED;
@@ -58,13 +77,19 @@ final class UpdateScreen extends Screen {
     public void render(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
         super.render(ctx, mouseX, mouseY, delta);
         String message = switch (step) {
-            case ASK -> "新しいバージョンがあります  " + current + " → " + release.version();
+            case ASK -> release != null ? "新しいバージョンがあります  " + current + " → " + release.version()
+                    : "Weapons of Miracles を入れると、刀や大刀の攻撃の動きが変わります";
             case LOADING -> "ダウンロード中...";
-            case DONE -> "できました。ゲームを閉じて、もう一度開いてください";
-            case FAILED -> "更新できませんでした。今のバージョンのまま遊べます";
+            case DONE -> womFailed ? "更新しました(WoMは入れられませんでした)。ゲームを開き直してください"
+                    : "できました。ゲームを閉じて、もう一度開いてください";
+            case FAILED -> "ダウンロードできませんでした。今のバージョンのまま遊べます";
         };
         ctx.drawCenteredString(font, title, width / 2, height / 2 - 40, 0xFFFFE080);
-        ctx.drawCenteredString(font, message, width / 2, height / 2 - 16, 0xFFFFFF80);
+        ctx.drawCenteredString(font, message, width / 2, height / 2 - 24, 0xFFFFFF80);
+        if (wom && step == Step.ASK) {
+            ctx.drawCenteredString(font, "Weapons of Miracles(約21MB)を公式の配布元 Modrinth から入れます", width / 2, height / 2 - 12, 0xFFFFE080);
+            ctx.drawCenteredString(font, "マルチで遊ぶ時は、サーバーと全員に必要です", width / 2, height / 2, 0xFFFFC060);
+        }
     }
 
     @Override

@@ -38,6 +38,7 @@ public final class Updater {
     }
 
     private static volatile Release found;
+    private static volatile boolean checked;
     private static boolean shown;
 
     public static void register() {
@@ -45,9 +46,10 @@ public final class Updater {
         start(() -> check(current));
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
             Minecraft client = Minecraft.getInstance();
-            if (shown || found == null || !(client.screen instanceof TitleScreen)) return;
+            if (shown || !checked || !(client.screen instanceof TitleScreen)) return;
             shown = true;
-            client.setScreen(new UpdateScreen(client.screen, current, found));
+            boolean wom = WomInstall.wanted();
+            if (found != null || wom) client.setScreen(new UpdateScreen(client.screen, current, found, wom));
         });
     }
 
@@ -57,7 +59,7 @@ public final class Updater {
         thread.start();
     }
 
-    private static HttpURLConnection open(String url) throws IOException {
+    static HttpURLConnection open(String url) throws IOException {
         HttpURLConnection c = (HttpURLConnection) URI.create(url).toURL().openConnection();
         c.setConnectTimeout(8000);
         c.setReadTimeout(20000);
@@ -85,6 +87,8 @@ public final class Updater {
         } catch (Exception e) {
             // つながらない時は何もしないで普通に遊べるようにする
             LOG.info("更新を確認できませんでした: {}", e.toString());
+        } finally {
+            checked = true;
         }
     }
 

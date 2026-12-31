@@ -47,7 +47,7 @@
 | J/client/MenuScreen.java | クリエ専用の能力選び画面。選んだ物は Net.Choose で送る(サーバーでもクリエだけ受け付ける) |
 | J/client/ForgeAnim.java, FirstPersonBlood.java, mixin/ | 噛んで作る時の腕と血の見え方 |
 | J/client/ShadowClimb.java, ShadowAura.java, ShadowCloneRenderer.java | 壁と天井の移動 / 纏う / 分身の描画 |
-| J/client/Updater.java, UpdateScreen.java | 起動時の更新 |
+| J/client/Updater.java, UpdateScreen.java, WomInstall.java | 起動時の更新と、WoMの取り込み(Modrinthから直接。版を変える時は NAME・URL・SHA512 と build.gradle を揃える) |
 | tools/*.py | 絵とモデルを作る(ビルド前に自動で実行) |
 | neoforge/shoot/Shoot.java | 撮影テスト(配るjarには入らない) |
 

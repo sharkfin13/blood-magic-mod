@@ -1090,16 +1090,17 @@ public class Shoot {
     private static void slashes(Minecraft mc) {
         int k = t - 17010;
         if (k < 0) return;
-        String[] blades = {"bodymagic:blood_katana", "epicfight:uchigatana", "bodymagic:hair_blade"};
-        String[] names = {"katana", "reference", "hair"};
+        String[] blades = {"bodymagic:blood_katana", "bodymagic:hair_blade", "minecraft:iron_sword"};
+        String[] names = {"long", "one", "iron"};
         int at = k / 160, u = k % 160;
         if (at >= blades.length) {
             if (u == 5) mc.stop();
             return;
         }
         if (u == 0) command(mc, "gamemode creative");
-        if (u == 2) send(new Net.Choose(0, at == 2 ? 2 : 0));
+        if (u == 2) send(new Net.Choose(0, at == 1 ? 2 : 0));
         if (u == 4) {
+            mc.options.fov().set(40);
             command(mc, "time set day");
             command(mc, "gamerule doMobSpawning false");
             command(mc, "kill @e[type=!player]");
@@ -1112,10 +1113,10 @@ public class Shoot {
         if (u == 110) shot(mc, names[at] + "_back");
         if (u == 112) mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
         if (u == 122) shot(mc, names[at] + "_front");
-        if (u == 124) command(mc, "summon minecraft:armor_stand -2.6 -60.4 0 {Invisible:1b,Marker:1b,NoGravity:1b,Rotation:[-90f,8f]}");
+        if (u == 124) command(mc, "summon minecraft:armor_stand -3.5 -59.0 0.5 {Invisible:1b,Marker:1b,NoGravity:1b,Rotation:[-90f,0f]}");
         if (u == 130) watch(mc);
         if (u == 140) shot(mc, names[at] + "_right");
-        if (u == 141) command(mc, "tp @e[type=minecraft:armor_stand] 2.6 -60.4 0 90 8");
+        if (u == 141) command(mc, "tp @e[type=minecraft:armor_stand] 4.5 -59.0 0.5 90 0");
         if (u == 150) shot(mc, names[at] + "_left");
         if (u == 152) {
             mc.setCameraEntity(mc.player);

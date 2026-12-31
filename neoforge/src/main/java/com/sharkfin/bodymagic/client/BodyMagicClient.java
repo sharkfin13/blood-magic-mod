@@ -307,6 +307,7 @@ public final class BodyMagicClient {
 
     private static void tick() {
         Minecraft mc = Minecraft.getInstance();
+        if (shake > 0) shake--;
         if (mc.player == null) {
             restore = false;
             known = false;
@@ -336,10 +337,22 @@ public final class BodyMagicClient {
         }
     }
 
-    /** 武器が固まった瞬間、画面が揺れる */
+    /** 当てた時の揺れの残り */
+    private static int shake;
+
+    public static void shake(int power) {
+        shake = power;
+    }
+
+    /** 武器が固まった瞬間と、斬撃が当たった時に画面が揺れる */
     private static void quake(ViewportEvent.ComputeCameraAngles event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
+        if (shake > 0) {
+            float hit = (shake - (float) event.getPartialTick()) * 0.22F;
+            event.setRoll(event.getRoll() + (float) Math.sin(shake * 2.6) * hit);
+            event.setPitch(event.getPitch() + (float) Math.cos(shake * 3.3) * hit * 0.5F);
+        }
         float t = ForgeAnim.time(mc.player.getId());
         if (t < 38 || t > 46) return;
         float power = (46 - t) / 8F;

@@ -280,6 +280,18 @@ public final class Net {
         }
     }
 
+    /** サーバー→クライアント。当てた時に画面を揺らす */
+    public record Shake(int power) implements CustomPacketPayload {
+        public static final Type<Shake> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodyMagic.ID, "shake"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Shake> CODEC =
+                StreamCodec.composite(ByteBufCodecs.VAR_INT, Shake::power, Shake::new);
+
+        @Override
+        public Type<Shake> type() {
+            return TYPE;
+        }
+    }
+
     static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar("1");
         registrar.playToServer(Weapon.TYPE, Weapon.CODEC, (payload, context) -> {
@@ -363,6 +375,7 @@ public final class Net {
                 (payload, context) -> BodyMagicClient.aura(payload.entityId(), payload.ticks()));
         registrar.playToClient(Stored.TYPE, Stored.CODEC, (payload, context) -> BodyMagicClient.stored(payload.items()));
         registrar.playToClient(Style.TYPE, Style.CODEC, (payload, context) -> BodyMagicClient.style(payload.style()));
+        registrar.playToClient(Shake.TYPE, Shake.CODEC, (payload, context) -> BodyMagicClient.shake(payload.power()));
         registrar.playToClient(Meter.TYPE, Meter.CODEC,
                 (payload, context) -> BodyMagicClient.meter(payload.value(), payload.flags()));
         registrar.playToClient(Current.TYPE, Current.CODEC, (payload, context) -> BodyMagicClient.magic(payload.magic(), payload.form()));

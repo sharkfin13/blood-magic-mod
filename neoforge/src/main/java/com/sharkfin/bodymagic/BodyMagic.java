@@ -64,6 +64,7 @@ public class BodyMagic {
         ShadowStore.register();
         com.sharkfin.bodymagic.hair.HairArt.register();
         com.sharkfin.bodymagic.voice.VoiceArt.register();
+        com.sharkfin.bodymagic.art.HitFx.register();
         com.sharkfin.bodymagic.art.EyeArt.register();
         com.sharkfin.bodymagic.art.WaterArt.register();
         Magic.register();

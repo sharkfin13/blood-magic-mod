@@ -50,10 +50,7 @@ for name, colors in [('blood_fluid', ((30, 0, 4), (108, 0, 10), (220, 66, 66))),
                      ('sound_wave', ((28, 130, 140), (80, 214, 204), (190, 255, 244))),
                      # 目魔法の光(金)と、水魔法の水(青)
                      ('eye_light', ((150, 96, 8), (240, 188, 48), (255, 240, 150))),
-                     ('magic_water', ((22, 70, 170), (70, 150, 240), (196, 232, 255))),
-                     # 当たった時の斬り筋の光(赤と、髪の金)
-                     ('slash_red', ((236, 20, 44), (255, 72, 84), (255, 214, 214))),
-                     ('slash_gold', ((214, 150, 70), (250, 200, 116), (255, 238, 196)))]:
+                     ('magic_water', ((22, 70, 170), (70, 150, 240), (196, 232, 255)))]:
     size = 16 * RES
     deep, body, shine = colors
     im = Image.new('RGBA', (size, size * 8))
@@ -156,21 +153,6 @@ _mesh('blood_spike', 'blood_fluid', _quads)
 _mesh('blood_ice', 'blood_cold', _quads)
 # 髪の針も同じとがった形
 _mesh('hair_needle', 'hair_light', _quads)
-
-
-# 斬り筋の光: 両端が針のようにとがった細い紡錘形
-_rings = [(-0.5, 0.0), (-0.34, 0.16), (-0.17, 0.34), (0.0, 0.5), (0.17, 0.34), (0.34, 0.16), (0.5, 0.0)]
-_quads = []
-for (z0, r0), (z1, r1) in zip(_rings, _rings[1:]):
-    ring = lambda z, r: [(r, 0, z), (0, r, z), (-r, 0, z), (0, -r, z)]
-    low, high = ring(z0, r0), ring(z1, r1)
-    for j in range(4):
-        k = (j + 1) % 4
-        u0, u1 = j / 4, (j + 1) / 4
-        _quads.append([(low[j], (u0, z0 + 0.5)), (low[k], (u1, z0 + 0.5)),
-                       (high[k], (u1, z1 + 0.5)), (high[j], (u0, z1 + 0.5))])
-_mesh('slash_red', 'slash_red', _quads)
-_mesh('slash_gold', 'slash_gold', _quads)
 
 
 # 三日月: xが長さ(縦に立てて使う)、zが進む向き、yが厚み。丸い側(明るい刃)が前を向き、両端は後ろに流れる。

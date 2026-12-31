@@ -1094,7 +1094,9 @@ public class Shoot {
         String[] names = {"uchi", "tachi"};
         int at = k / 160, u = k % 160;
         if (at >= blades.length) {
-            if (u == 5) mc.stop();
+            if (u == 2) womTest(mc);
+            if (u == 30) shot(mc, "wom_ask");
+            if (u == 40) mc.stop();
             return;
         }
         if (u == 0) command(mc, "gamemode creative");
@@ -1121,6 +1123,28 @@ public class Shoot {
         if (u == 152) {
             mc.setCameraEntity(mc.player);
             report(mc, names[at]);
+        }
+    }
+
+    /** WoMを入れる画面を出して撮り、実際のダウンロードも試す */
+    private static void womTest(Minecraft mc) {
+        try {
+            var make = Class.forName("com.sharkfin.bodymagic.client.UpdateScreen").getDeclaredConstructors()[0];
+            make.setAccessible(true);
+            mc.setScreen((net.minecraft.client.gui.screens.Screen) make.newInstance(null, "test", null, true));
+            var get = Class.forName("com.sharkfin.bodymagic.client.WomInstall")
+                    .getDeclaredMethod("download", java.nio.file.Path.class);
+            get.setAccessible(true);
+            var dir = java.nio.file.Files.createTempDirectory("womtest");
+            get.invoke(null, dir);
+            try (var files = java.nio.file.Files.list(dir)) {
+                for (var f : files.toList()) {
+                    System.out.println("[shoot] wom " + f.getFileName() + " " + java.nio.file.Files.size(f));
+                    java.nio.file.Files.delete(f);
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("[shoot] wom FAILED " + e + " " + e.getCause());
         }
     }
 

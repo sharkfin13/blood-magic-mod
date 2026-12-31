@@ -77,7 +77,7 @@ public class Shoot {
         if (t == 61) t = 17000;
         hair(mc);
         types(mc);
-        eyes(mc);
+        slashes(mc);
         // 新しい型: 銃・爆・喰い
         if (t == 13005) {
             command(mc, "time set day");
@@ -1086,105 +1086,32 @@ public class Shoot {
         }
     }
 
-    /** 目と水: 1つの技ごとに、敵を並べ直して使い、2回撮る */
-    private static void eyes(Minecraft mc) {
-        int[][] list = {
-                {4, 0, 0, 1, 8},
-                {4, 0, 1, 0, 14},
-                {4, 0, 2, 1, 8},
-                {4, 0, 3, 0, 14},
-                {4, 1, 0, 0, 14},
-                {4, 1, 1, 1, 8},
-                {4, 1, 2, 0, 14},
-                {4, 1, 3, 1, 8},
-                {5, 0, 0, 0, 22},
-                {5, 0, 1, 0, 14},
-                {5, 0, 2, 0, 14},
-                {5, 0, 3, 0, 14},
-                {5, 1, 0, 1, 8},
-                {5, 1, 2, 1, 8},
-                {5, 1, 3, 1, 8},
-                {5, 1, 1, 0, 14}};
-        String[] names = {"eye_freeze", "eye_fear", "eye_press", "eye_daunt", "eye_through", "eye_weak", "eye_foresee", "eye_zoom", "water_slip", "water_veil", "water_mist", "water_glide", "water_drop", "water_lance", "water_bubble", "water_heal"};
-        if (t < 17010) return;
-        int at = (t - 17010) / 60;
-        int step = (t - 17010) % 60;
-        if (at >= list.length) {
-            // 一人称で剣が映るかを、鉄の剣と髪の刃で見比べる
-            int k = t - 17010 - list.length * 60;
-            if (k == 2) {
-                command(mc, "gamemode creative");
-                send(new Net.Choose(0, 2));
-                scene(mc, 5);
-                command(mc, "tp @s 0 -60 0 0 8");
-                mc.options.setCameraType(CameraType.FIRST_PERSON);
-                command(mc, "item replace entity @s weapon.mainhand with minecraft:iron_sword");
-            }
-            if (k == 50) shot(mc, "first_iron");
-            if (k == 52) command(mc, "item replace entity @s weapon.mainhand with bodymagic:hair_blade");
-            if (k == 100) shot(mc, "first_hair");
-            if (k == 101) command(mc, "gamemode creative");
-            if (k == 102) {
-                command(mc, "item replace entity @s weapon.mainhand with minecraft:air");
-                send(new Net.Choose(0, 4));
-            }
-            if (k == 110) com.sharkfin.bodymagic.client.BodyMagicClient.openMenu();
-            if (k == 120) shot(mc, "menu_eye");
-            if (k == 124) mc.stop();
+    /** 斬撃が当たった時の演出 */
+    private static void slashes(Minecraft mc) {
+        int k = t - 17010;
+        if (k < 0) return;
+        String[] blades = {"blood_katana", "blood_great", "hair_blade"};
+        int at = k / 120, u = k % 120;
+        if (at >= blades.length) {
+            if (u == 5) mc.stop();
             return;
         }
-        int[] row = list[at];
-        if (step == 0) {
-            command(mc, "gamemode creative");
-            gauges(mc, false, names[at]);
-        }
-        if (step == 2) {
-            send(new Net.Choose(0, row[0]));
-            send(new Net.Choose(5, row[1]));
-        }
-        if (step == 4) {
+        if (u == 0) command(mc, "gamemode creative");
+        if (u == 2) send(new Net.Choose(0, at == 2 ? 2 : 0));
+        if (u == 4) {
             command(mc, "time set day");
             command(mc, "gamerule doMobSpawning false");
-            // 恐怖・見切りは動く敵で確かめる
-            scene(mc, names[at].equals("eye_fear") || names[at].equals("eye_foresee") ? 4 : 5);
-            command(mc, "tp @s 0 -60 0 0 " + row[4]);
-            if (row[3] == 1) mc.options.setCameraType(CameraType.FIRST_PERSON);
+            scene(mc, 2);
+            command(mc, "item replace entity @s weapon.mainhand with bodymagic:" + blades[at]);
         }
-        if (step == 20 && row[2] == 1) KeyMapping.set(mc.options.keyShift.getKey(), true);
-        if (step == 24) {
-            if (row[2] < 2) weapon(mc);
-            else key(mc, row[2] == 2 ? "key.bodymagic.trap" : "key.bodymagic.detonate");
+        if (u == 30 || u == 42 || u == 54 || u == 66) KeyMapping.click(mc.options.keyAttack.getKey());
+        for (int hit = 30; hit <= 66; hit += 12) {
+            if (u == hit + 5 || u == hit + 8) shot(mc, blades[at] + "_" + u);
         }
-        if (step == 30 || step == 40) shot(mc, names[at] + "_" + step);
-        if (step == 42) {
-            KeyMapping.set(mc.options.keyShift.getKey(), false);
-            report(mc, names[at]);
-        }
-        if (step == 58) {
-            var server = mc.getSingleplayerServer();
-            String name = names[at];
-            server.execute(() -> {
-                var player = server.getPlayerList().getPlayers().get(0);
-                System.out.println("[shoot] after " + name + " hp=" + player.getHealth() + " husk=" + player.serverLevel()
-                        .getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, player.getBoundingBox().inflate(30))
-                        .stream().filter(h -> h.isAlive()).map(h -> String.format("%.1f/%.1f", h.getX(), h.getZ())).toList());
-            });
-            gauges(mc, true, names[at]);
-        }
-    }
-
-    /** 目と水のゲージを読む。readでなければ満タンに戻す */
-    private static void gauges(Minecraft mc, boolean read, String name) {
-        var server = mc.getSingleplayerServer();
-        server.execute(() -> {
-            var kept = server.getPlayerList().getPlayers().get(0).getPersistentData().getCompound("PlayerPersisted");
-            if (read) System.out.println("[shoot] gauge " + name + " eye=" + kept.getInt("bodymagic_eye")
-                    + " water=" + kept.getInt("bodymagic_water"));
-            else {
-                kept.remove("bodymagic_eye");
-                kept.remove("bodymagic_water");
-            }
-        });
+        if (u == 90) report(mc, blades[at]);
+        if (u == 92 && at == 0) mc.options.setCameraType(CameraType.FIRST_PERSON);
+        if (u == 100 && at == 0) KeyMapping.click(mc.options.keyAttack.getKey());
+        if (u == 105 && at == 0) shot(mc, "slash_first");
     }
 
     private static void watch(Minecraft mc) {

@@ -71,6 +71,12 @@ public class Shoot {
             }
             return;
         }
+        if (mc.screen != null && mc.screen.getClass().getSimpleName().equals("UpdateScreen")) {
+            // この画面の間は下の時計が止まるので、ここで撮って終わる
+            if (++womWait == 40) shot(mc, "wom_ask");
+            if (womWait == 60) mc.stop();
+            return;
+        }
         if (mc.player == null || mc.level == null || mc.screen != null) return;
         t++;
         // 今回は壁と纏いの確認だけ撮る
@@ -1095,8 +1101,6 @@ public class Shoot {
         int at = k / 160, u = k % 160;
         if (at >= blades.length) {
             if (u == 2) womTest(mc);
-            if (u == 30) shot(mc, "wom_ask");
-            if (u == 40) mc.stop();
             return;
         }
         if (u == 0) command(mc, "gamemode creative");
@@ -1125,6 +1129,8 @@ public class Shoot {
             report(mc, names[at]);
         }
     }
+
+    private static int womWait;
 
     /** WoMを入れる画面を出して撮り、実際のダウンロードも試す */
     private static void womTest(Minecraft mc) {

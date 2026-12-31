@@ -1107,7 +1107,16 @@ public class Shoot {
         if (u == 30 || u == 42 || u == 54 || u == 66) KeyMapping.click(mc.options.keyAttack.getKey());
         // 当たる瞬間を逃さないように2tickごとに撮る
         if (u >= 32 && u <= 76 && u % 2 == 0) shot(mc, blades[at] + "_" + u);
-        if (u == 90) report(mc, blades[at]);
+        if (u == 90) {
+            report(mc, blades[at]);
+            var server = mc.getSingleplayerServer();
+            server.execute(() -> {
+                var held = server.getPlayerList().getPlayers().get(0).getMainHandItem();
+                var cap = yesman.epicfight.world.capabilities.EpicFightCapabilities.getItemStackCapability(held);
+                System.out.println("[shoot] cap " + held.getItem() + " " + cap.getWeaponCategory() + " "
+                        + cap.getClass().getSimpleName());
+            });
+        }
         if (u == 92 && at == 0) mc.options.setCameraType(CameraType.FIRST_PERSON);
         if (u == 100 && at == 0) KeyMapping.click(mc.options.keyAttack.getKey());
         if (u == 105 && at == 0) shot(mc, "slash_first");

@@ -680,6 +680,13 @@ def write(name, shape, trail, cut=None, overrides=None):
     for part in (verts, uvs, normals, faces, mats):
         part.clear()
     shape()
+    if name.startswith(('blood_katana', 'hair_blade')):  # 刀は左右を返す: 手に持った時に刃が下、切っ先が上に反る
+        for v in verts:
+            v[0] = 1 - v[0]
+        for n in normals:
+            n[0] = -n[0]
+        for c in faces:
+            c.reverse()
     if cut is not None:  # 銃を組み上げる途中の形: 銃身の方向(y)の cut の所で切り落とす
         sliced(cut)
     with open(f'{OUT}/models/item/{name}.obj', 'w') as f:
@@ -899,11 +906,11 @@ os.makedirs(CAPS, exist_ok=True)
 for name, kind, attributes in [
         ('blood_dagger', 'dagger', {'one_hand': {'armor_negation': 10.0, 'max_strikes': 1, 'impact': 0.7},
                                     'two_hand': {'armor_negation': 10.0, 'max_strikes': 1, 'impact': 0.7}}),
-        ('blood_katana', 'longsword', {'common': {'impact': 0.6, 'max_strikes': 1}}),
+        ('blood_katana', 'uchigatana', {'common': {'impact': 0.6, 'max_strikes': 1}}),
         ('blood_great', 'greatsword', {'common': {'impact': 3.6, 'max_strikes': 4}}),
         ('blood_saw', 'longsword', {'common': {'impact': 2.0, 'max_strikes': 2}}),
         ('blood_chainsaw', 'greatsword', {'common': {'impact': 2.4, 'max_strikes': 4}}),
-        ('hair_blade', 'sword', {'common': {'impact': 0.8, 'max_strikes': 1}})]:
+        ('hair_blade', 'tachi', {'common': {'impact': 0.8, 'max_strikes': 1}})]:
     with open(f'{CAPS}/{name}.json', 'w') as f:
         json.dump({'attributes': attributes, 'type': 'epicfight:' + kind}, f)
 

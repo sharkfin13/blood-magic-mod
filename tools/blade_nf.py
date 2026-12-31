@@ -903,7 +903,7 @@ for name, kind, attributes in [
         ('blood_great', 'greatsword', {'common': {'impact': 3.6, 'max_strikes': 4}}),
         ('blood_saw', 'longsword', {'common': {'impact': 2.0, 'max_strikes': 2}}),
         ('blood_chainsaw', 'greatsword', {'common': {'impact': 2.4, 'max_strikes': 4}}),
-        ('hair_blade', 'uchigatana', {'common': {'impact': 0.8, 'max_strikes': 1}})]:
+        ('hair_blade', 'tachi', {'common': {'impact': 0.8, 'max_strikes': 1}})]:
     with open(f'{CAPS}/{name}.json', 'w') as f:
         json.dump({'attributes': attributes, 'type': 'epicfight:' + kind}, f)
 

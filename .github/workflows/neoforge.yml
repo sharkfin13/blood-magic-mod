@@ -40,7 +40,6 @@ jobs:
           set -o pipefail
           gradle build --no-daemon 2>&1 | tee ../build.log
       - name: Release the jar
-        if: false # 持つ高さを調べる間は配らない
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

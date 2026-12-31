@@ -717,9 +717,9 @@ def write(name, shape, trail, cut=None, overrides=None):
         textures['glow'] = 'bodymagic:item/blood_glow'
     model = {'loader': 'neoforge:obj', 'model': f'bodymagic:models/item/{name}.obj', 'flip_v': True,
              'textures': textures, 'gui_light': 'front', 'display': DISPLAY}
-    test = {'blood_katana': [0, 4, 2.5], 'hair_blade': [0, 2, 0.5]}.get(name)  # 持つ高さを調べる
-    if test:
-        model['display'] = dict(DISPLAY, thirdperson_righthand=dict(DISPLAY['thirdperson_righthand'], translation=test))
+    if name.startswith(('blood_katana', 'hair_blade')):  # 刀は拳の真ん中で握る(手首の高さにならないように下げる)
+        model['display'] = dict(DISPLAY, **{hand: dict(DISPLAY[hand], translation=[0, 4, -1.3])
+                                            for hand in ('thirdperson_righthand', 'thirdperson_lefthand')})
     if overrides:
         model['overrides'] = overrides
     with open(f'{OUT}/models/item/{name}.json', 'w') as f:
@@ -909,7 +909,7 @@ os.makedirs(CAPS, exist_ok=True)
 for name, kind, attributes in [
         ('blood_dagger', 'dagger', {'one_hand': {'armor_negation': 10.0, 'max_strikes': 1, 'impact': 0.7},
                                     'two_hand': {'armor_negation': 10.0, 'max_strikes': 1, 'impact': 0.7}}),
-        ('blood_katana', 'tachi', {'common': {'impact': 0.6, 'max_strikes': 1}}),
+        ('blood_katana', 'uchigatana', {'common': {'impact': 0.6, 'max_strikes': 1}}),
         ('blood_great', 'greatsword', {'common': {'impact': 3.6, 'max_strikes': 4}}),
         ('blood_saw', 'longsword', {'common': {'impact': 2.0, 'max_strikes': 2}}),
         ('blood_chainsaw', 'greatsword', {'common': {'impact': 2.4, 'max_strikes': 4}}),

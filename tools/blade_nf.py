@@ -899,7 +899,7 @@ os.makedirs(CAPS, exist_ok=True)
 for name, kind, attributes in [
         ('blood_dagger', 'dagger', {'one_hand': {'armor_negation': 10.0, 'max_strikes': 1, 'impact': 0.7},
                                     'two_hand': {'armor_negation': 10.0, 'max_strikes': 1, 'impact': 0.7}}),
-        ('blood_katana', 'uchigatana', {'common': {'impact': 0.6, 'max_strikes': 1}}),
+        ('blood_katana', 'tachi', {'common': {'impact': 0.6, 'max_strikes': 1}}),
         ('blood_great', 'greatsword', {'common': {'impact': 3.6, 'max_strikes': 4}}),
         ('blood_saw', 'longsword', {'common': {'impact': 2.0, 'max_strikes': 2}}),
         ('blood_chainsaw', 'greatsword', {'common': {'impact': 2.4, 'max_strikes': 4}}),

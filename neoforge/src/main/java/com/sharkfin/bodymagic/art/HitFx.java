@@ -41,6 +41,7 @@ public final class HitFx {
         combo[1] = now - combo[0] <= 30 ? combo[1] + 1 : 1;
         combo[0] = now;
         boolean strong = combo[1] % 3 == 0;
+        Item mark = color == BloodRegistry.EDGE.get() ? BloodRegistry.MARK_RED.get() : BloodRegistry.MARK_GOLD.get();
         LivingEntity t = event.getEntity();
 
         Vec3 look = p.getLookAngle();
@@ -48,8 +49,8 @@ public final class HitFx {
         Vec3 up = right.cross(look).normalize();
         Vec3 center = t.position().add(0, t.getBbHeight() * 0.8, 0).subtract(look.scale(0.45));
         double tilt = (combo[1] % 2 == 0 ? 0.6 : -0.6) + (p.getRandom().nextDouble() - 0.5) * 0.4;
-        streak(level, center, right, up, tilt, strong ? 2.3 : 1.5, strong ? 0.3 : 0.18, color);
-        if (strong) streak(level, center, right, up, -tilt, 2.3, 0.3, color);
+        streak(level, center, right, up, tilt, strong ? 1.9 : 1.25, strong ? 0.3 : 0.18, mark);
+        if (strong) streak(level, center, right, up, -tilt, 1.9, 0.3, mark);
 
         // 斬り筋と垂直に飛ぶ線
         Vec3 along = right.scale(Math.cos(tilt)).add(up.scale(Math.sin(tilt)));
@@ -80,17 +81,13 @@ public final class HitFx {
 
     /** 中ほどが太く、両端が細い一本の斬り筋。一瞬で伸びて細くなって消える */
     private static void streak(ServerLevel level, Vec3 center, Vec3 right, Vec3 up, double tilt, double half,
-                               double width, Item color) {
+                               double width, Item mark) {
         Vec3 along = right.scale(Math.cos(tilt)).add(up.scale(Math.sin(tilt)));
         // 表示の物は出るのが数tick遅れるので、短すぎると見えない
         EFFECTS.add(10, (shapes, age) -> {
             double reach = half * Math.min(1, age / 2.0);
             double w = width * Math.min(1, (11 - age) / 6.0);
-            Vec3 a = center.subtract(along.scale(reach));
-            Vec3 b = center.add(along.scale(reach));
-            shapes.seg(level, a, a.lerp(b, 0.25), w * 0.35, color);
-            shapes.seg(level, a.lerp(b, 0.25), a.lerp(b, 0.75), w, color);
-            shapes.seg(level, a.lerp(b, 0.75), b, w * 0.35, color);
+            shapes.seg(level, center.subtract(along.scale(reach)), center.add(along.scale(reach)), w, mark);
         });
     }
 

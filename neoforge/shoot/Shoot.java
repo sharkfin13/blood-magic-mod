@@ -1090,8 +1090,8 @@ public class Shoot {
     private static void slashes(Minecraft mc) {
         int k = t - 17010;
         if (k < 0) return;
-        String[] blades = {"bodymagic:blood_katana", "bodymagic:hair_blade", "minecraft:iron_sword"};
-        String[] names = {"long", "one", "iron"};
+        String[] blades = {"bodymagic:blood_katana", "bodymagic:hair_blade"};
+        String[] names = {"uchi", "tachi"};
         int at = k / 160, u = k % 160;
         if (at >= blades.length) {
             if (u == 5) mc.stop();
